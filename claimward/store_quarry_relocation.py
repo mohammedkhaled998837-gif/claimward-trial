@@ -24,7 +24,14 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_text, required_field
 from .store_identity import reason_too_long
-from .store_register import refuse_duplicate_reference, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -77,22 +84,11 @@ def quarry_relocation_standing(row: dict[str, Any]) -> str:
 
 
 def _list_quarry_relocation(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM quarry_relocation WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "quarry_relocation", contract_id, "reference")
 
 
 def _get_quarry_relocation(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM quarry_relocation WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_quarry_relocation(self, entry_id), "quarry relocation")
+    return get_entry(self.conn, "quarry_relocation", entry_id)
 
 
 def _create_quarry_relocation(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -115,7 +111,7 @@ def _create_quarry_relocation(self: Store, contract_id: int, fields: dict[str, A
 
 def _correct_quarry_relocation(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_quarry_relocation(self, entry_id), "quarry relocation")
         state, details = _state(fields)
         reason = _reason(str(fields.get("reason") or ""))
         history = (row["history"] + f"\ncorrected relocation (was {row['relocation_state']}): {reason}").strip()

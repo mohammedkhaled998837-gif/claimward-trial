@@ -33,7 +33,14 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import inspected_date_highlights, reason_text, required_field, text_field, whole_field
-from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -156,22 +163,11 @@ def worker_accommodations_standing(row: dict[str, Any]) -> str:
 
 
 def _list_worker_accommodations(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM worker_accommodations WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "worker_accommodations", contract_id, "reference")
 
 
 def _get_worker_accommodations(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM worker_accommodations WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_worker_accommodations(self, entry_id), "worker accommodations")
+    return get_entry(self.conn, "worker_accommodations", entry_id)
 
 
 def _create_worker_accommodations(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -209,7 +205,7 @@ def _create_worker_accommodations(self: Store, contract_id: int, fields: dict[st
 
 def _correct_worker_accommodations(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_worker_accommodations(self, entry_id), "worker accommodations")
         expats, locals_housed, inspection_state, last_date, highlights, actions_state, actions_text = _metric(fields)
         reason = _reason(str(fields.get("reason") or ""))
         history = (

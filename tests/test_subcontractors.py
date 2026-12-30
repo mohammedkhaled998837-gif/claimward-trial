@@ -117,7 +117,7 @@ class SubcontractorTest(unittest.TestCase):
         )
         self.assertEqual(status, 303, payload.decode())
 
-    def sub_claim(self, sub_id, period, quantities, deductions=(), certified_date="2026-02-05", main_received=""):
+    def sub_claim(self, sub_id, period, quantities, deductions=(), certified_date=None, main_received=""):
         status, _, payload, headers = self.post(
             f"/subcontractors/{sub_id}/claims", {"period_from": [period[0]], "period_to": [period[1]]}
         )
@@ -138,7 +138,7 @@ class SubcontractorTest(unittest.TestCase):
         status, _, payload, _ = self.post(
             f"/subclaims/{claim_id}/certify",
             {
-                "certified_date": [certified_date],
+                "certified_date": [certified_date or max("2026-02-05", period[0])],
                 "main_received_date": [main_received],
                 "certifier": ["مهندس المكتب الفني"],
             },

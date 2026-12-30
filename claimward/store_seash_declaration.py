@@ -32,7 +32,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_text, required_field, text_field
-from .store_register import refuse_duplicate_reference, set_entry_status, standing_entry, update_metric_entry
+from .store_register import (
+    get_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+    update_metric_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -142,22 +149,11 @@ def seash_declaration_standing(row: dict[str, Any]) -> str:
 
 
 def _list_seash_declarations(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM seash_declarations WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "seash_declarations", contract_id, "reference")
 
 
 def _get_seash_declaration(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM seash_declarations WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_seash_declaration(self, entry_id), "SEA/SH declaration")
+    return get_entry(self.conn, "seash_declarations", entry_id)
 
 
 _COLUMNS = (
@@ -196,7 +192,7 @@ def _create_seash_declaration(self: Store, contract_id: int, fields: dict[str, A
 
 def _correct_seash_declaration(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_seash_declaration(self, entry_id), "SEA/SH declaration")
         metric = _metric(fields)
         reason = _reason(str(fields.get("reason") or ""))
         history = (

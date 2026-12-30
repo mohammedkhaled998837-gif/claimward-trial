@@ -32,7 +32,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_text, required_field, text_field
-from .store_register import refuse_duplicate_reference, set_entry_status, standing_entry
+from .store_register import get_entry, list_entries, refuse_duplicate_reference, set_entry_status, standing_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -126,18 +126,11 @@ def award_notifications_standing(row: dict[str, Any]) -> str:
 
 
 def _list_award_notifications(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM award_notifications WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "award_notifications", contract_id, "reference")
 
 
 def _get_award_notifications(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM award_notifications WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "award_notifications", entry_id)
 
 
 def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:

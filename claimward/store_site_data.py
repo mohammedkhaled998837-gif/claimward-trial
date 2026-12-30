@@ -24,7 +24,15 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key
-from .store_register import correct_title_description, insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    correct_title_description,
+    get_entry,
+    insert_entry,
+    list_entries,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -56,22 +64,11 @@ ENTRY_FIELDS = (
 
 
 def _list_site_data(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM site_data WHERE contract_id=? ORDER BY received_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "site_data", contract_id, "received_date")
 
 
 def _get_site_data(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM site_data WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_site_data(self, entry_id), "site data")
+    return get_entry(self.conn, "site_data", entry_id)
 
 
 def _create_site_data(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -120,7 +117,7 @@ def _create_site_data(self: Store, contract_id: int, fields: dict[str, Any]) -> 
 
 def _examine_site_data(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_site_data(self, entry_id), "site data")
         if row["examined_date"]:
             raise ValueError(
                 f"entry {row['reference']} is already examined on "
@@ -167,7 +164,9 @@ def _withdraw_site_data_examination(self: Store, entry_id: int, reason: str) -> 
 
 def _correct_site_data(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        correct_title_description(self.conn, "site_data", _standing_row(self, entry_id), fields, entry_id)
+        correct_title_description(
+            self.conn, "site_data", standing_entry(_get_site_data(self, entry_id), "site data"), fields, entry_id
+        )
 
 
 def _set_site_data_status(self: Store, entry_id: int, status: str, reason: str) -> None:

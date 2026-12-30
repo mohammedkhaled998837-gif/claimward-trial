@@ -33,7 +33,9 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, reason_text, required_field, text_field
 from .store_register import (
+    get_entry,
     insert_entry,
+    list_entries,
     refuse_duplicate_reference,
     set_entry_status,
     standing_entry,
@@ -155,18 +157,11 @@ def beneficial_ownership_standing(row: dict[str, Any]) -> str:
 
 
 def _list_beneficial_ownership(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM beneficial_ownership WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "beneficial_ownership", contract_id, "reference")
 
 
 def _get_beneficial_ownership(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM beneficial_ownership WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "beneficial_ownership", entry_id)
 
 
 def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:

@@ -43,7 +43,15 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, date_field, incident_state_field, reason_text, required_field
 from .store_identity import name_too_long
-from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -161,22 +169,11 @@ def workers_organizations_standing(row: dict[str, Any]) -> str:
 
 
 def _list_workers_organizations(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM workers_organizations WHERE contract_id=? ORDER BY effective_date, reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "workers_organizations", contract_id, "effective_date, reference")
 
 
 def _get_workers_organizations(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM workers_organizations WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_workers_organizations(self, entry_id), "workers' organizations")
+    return get_entry(self.conn, "workers_organizations", entry_id)
 
 
 def _create_workers_organizations(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -224,7 +221,7 @@ def _create_workers_organizations(self: Store, contract_id: int, fields: dict[st
 
 def _correct_workers_organizations(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_workers_organizations(self, entry_id), "workers' organizations")
         arrangement_state, arrangement_date, arrangement_detail, not_influenced = _arrangement(
             fields, row["law_state"], row["effective_date"]
         )

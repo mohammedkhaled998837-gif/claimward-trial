@@ -31,7 +31,13 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key, name_too_long
-from .store_register import insert_entry, set_entry_status, standing_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    set_entry_status,
+    standing_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -204,22 +210,11 @@ def road_safety_standing(row: dict[str, Any]) -> str:
 
 
 def _list_road_safety(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM road_safety WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "road_safety", contract_id, "reference")
 
 
 def _get_road_safety(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM road_safety WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_road_safety(self, entry_id), "road safety")
+    return get_entry(self.conn, "road_safety", entry_id)
 
 
 def _create_road_safety(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -270,7 +265,7 @@ def _create_road_safety(self: Store, contract_id: int, fields: dict[str, Any]) -
 
 def _correct_road_safety(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_road_safety(self, entry_id), "road safety")
         monitoring = _monitoring(fields, row["effective_date"])
         if row["incident_state"] == "occurred":
             resolution = _resolution(fields, row["incident_date"])

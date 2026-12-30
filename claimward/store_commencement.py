@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 from .importing_table import parse_date
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key, name_too_long
-from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -170,18 +170,11 @@ def commencement_standing(row: dict[str, Any]) -> str:
 
 
 def _list_commencement(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM commencement_entries WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "commencement_entries", contract_id, "reference")
 
 
 def _get_commencement(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM commencement_entries WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "commencement_entries", entry_id)
 
 
 def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:

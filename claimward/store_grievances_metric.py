@@ -36,7 +36,9 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, reason_text, required_field, text_field, whole_field
 from .store_register import (
+    get_entry,
     insert_metric_entry,
+    list_entries,
     refuse_duplicate_reference,
     set_entry_status,
     standing_entry,
@@ -168,22 +170,11 @@ def grievances_metric_standing(row: dict[str, Any]) -> str:
 
 
 def _list_grievances_metric(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM grievances_metric WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "grievances_metric", contract_id, "reference")
 
 
 def _get_grievances_metric(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM grievances_metric WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_grievances_metric(self, entry_id), "grievances list")
+    return get_entry(self.conn, "grievances_metric", entry_id)
 
 
 _COLUMNS = (
@@ -221,7 +212,7 @@ def _create_grievances_metric(self: Store, contract_id: int, fields: dict[str, A
 
 def _correct_grievances_metric(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_grievances_metric(self, entry_id), "grievances list")
         metric = _metric(fields)
         reason = _reason(str(fields.get("reason") or ""))
         history = (

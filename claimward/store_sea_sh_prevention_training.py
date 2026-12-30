@@ -31,7 +31,9 @@ from typing import TYPE_CHECKING, Any
 from .store_fields import reason_text, required_field, whole_field
 from .store_identity import reason_too_long
 from .store_register import (
+    get_entry,
     insert_metric_entry,
+    list_entries,
     refuse_duplicate_reference,
     set_entry_status,
     standing_entry,
@@ -122,22 +124,11 @@ def sea_sh_prevention_training_standing(row: dict[str, Any]) -> str:
 
 
 def _list_sea_sh_prevention_training(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM sea_sh_prevention_training WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "sea_sh_prevention_training", contract_id, "reference")
 
 
 def _get_sea_sh_prevention_training(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM sea_sh_prevention_training WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_sea_sh_prevention_training(self, entry_id), "SEA/SH prevention training")
+    return get_entry(self.conn, "sea_sh_prevention_training", entry_id)
 
 
 _COLUMNS = (
@@ -168,7 +159,7 @@ def _create_sea_sh_prevention_training(self: Store, contract_id: int, fields: di
 
 def _correct_sea_sh_prevention_training(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_sea_sh_prevention_training(self, entry_id), "SEA/SH prevention training")
         metric = _metric(fields)
         reason = _reason(str(fields.get("reason") or ""))
         history = (

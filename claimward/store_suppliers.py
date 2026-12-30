@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_identity import identity_key
-from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -72,22 +72,11 @@ ENTRY_FIELDS = (
 
 
 def _list_suppliers(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM suppliers WHERE contract_id=? ORDER BY identified_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "suppliers", contract_id, "identified_date")
 
 
 def _get_supplier(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM suppliers WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_supplier(self, entry_id), "supplier")
+    return get_entry(self.conn, "suppliers", entry_id)
 
 
 def _create_supplier(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -122,7 +111,7 @@ def _create_supplier(self: Store, contract_id: int, fields: dict[str, Any]) -> i
 
 def _require_supplier_remedy(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_supplier(self, entry_id), "supplier")
         if row["remedy_required_date"]:
             raise ValueError(
                 f"entry {row['reference']} already has remedy required on "
@@ -142,7 +131,7 @@ def _require_supplier_remedy(self: Store, entry_id: int, fields: dict[str, Any])
 
 
 def _outcome_row(self: Store, entry_id: int, fact: str) -> dict[str, Any]:
-    row = _standing_row(self, entry_id)
+    row = standing_entry(_get_supplier(self, entry_id), "supplier")
     if not row["remedy_required_date"]:
         raise ValueError(
             f"entry {row['reference']} has no remedy required recorded; "
@@ -275,7 +264,7 @@ def _withdraw_supplier_fact(self: Store, entry_id: int, fact: str, reason: str) 
 
 def _correct_supplier(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_supplier(self, entry_id), "supplier")
         supplier = _required(fields, "supplier")
         description = _required(fields, "description")
         reason = _reason(str(fields.get("reason") or ""))

@@ -44,7 +44,14 @@ from typing import TYPE_CHECKING, Any
 from .importing_table import parse_date
 from .money import parse_decimal
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
-from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -239,22 +246,11 @@ def variation_quotation_standing(row: dict[str, Any]) -> str:
 
 
 def _list_variation_quotations(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM variation_quotations WHERE contract_id=? ORDER BY request_date, reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "variation_quotations", contract_id, "request_date, reference")
 
 
 def _get_variation_quotation(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM variation_quotations WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_variation_quotation(self, entry_id), "variation quotation")
+    return get_entry(self.conn, "variation_quotations", entry_id)
 
 
 def _history_quotation(quotation: dict[str, Any]) -> str:
@@ -316,7 +312,7 @@ def _create_variation_quotation(self: Store, contract_id: int, fields: dict[str,
 
 def _correct_variation_quotation(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_variation_quotation(self, entry_id), "variation quotation")
         quotation = _quotation(fields, row["request_date"])
         reason = _reason(str(fields.get("reason") or ""))
         history = (

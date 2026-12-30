@@ -26,6 +26,8 @@ from .store_fields import COMPLIANCE_FIELDS, blank_field, compliance_entry, reas
 from .store_register import (
     correct_compliance_entry,
     create_incident_entry,
+    get_entry,
+    list_entries,
     refuse_duplicate_reference,
     set_entry_status,
     standing_entry,
@@ -73,18 +75,11 @@ def cesmp_compliance_standing(row: dict[str, Any]) -> str:
 
 
 def _list_cesmp_compliance(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM cesmp_compliance WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "cesmp_compliance", contract_id, "reference")
 
 
 def _get_cesmp_compliance(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM cesmp_compliance WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "cesmp_compliance", entry_id)
 
 
 def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:

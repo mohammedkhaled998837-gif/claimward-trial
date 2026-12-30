@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key, name_too_long
-from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -119,22 +119,11 @@ def staff_facility_standing(row: dict[str, Any]) -> str:
 
 
 def _list_staff_facilities(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM staff_facilities WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "staff_facilities", contract_id, "reference")
 
 
 def _get_staff_facility(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM staff_facilities WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_staff_facility(self, entry_id), "staff facility")
+    return get_entry(self.conn, "staff_facilities", entry_id)
 
 
 def _create_staff_facility(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -241,7 +230,7 @@ def _create_staff_facility(self: Store, contract_id: int, fields: dict[str, Any]
 
 def _correct_staff_facility(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_staff_facility(self, entry_id), "staff facility")
         provided_date, last_checked_date = _provision(fields)
         reason = _reason(str(fields.get("reason") or ""))
         was = f"provided {row['provided_date']}" if row["provided_date"] else "awaiting provision"

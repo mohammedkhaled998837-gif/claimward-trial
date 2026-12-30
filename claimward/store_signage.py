@@ -31,7 +31,14 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
 from .store_identity import identity_key
-from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -95,22 +102,11 @@ ENTRY_FIELDS = (
 
 
 def _list_signage(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM signage WHERE contract_id=? ORDER BY posted_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "signage", contract_id, "posted_date")
 
 
 def _get_signage(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM signage WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_signage(self, entry_id), "signage")
+    return get_entry(self.conn, "signage", entry_id)
 
 
 def _create_signage(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -180,7 +176,7 @@ def _create_signage(self: Store, contract_id: int, fields: dict[str, Any]) -> in
 
 def _approve_signage(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_signage(self, entry_id), "signage")
         if row["removed_date"]:
             raise ValueError(
                 f"entry {row['reference']} was removed on {row['removed_date']}; "
@@ -214,7 +210,7 @@ def _approve_signage(self: Store, entry_id: int, fields: dict[str, Any]) -> None
 
 def _withdraw_signage_approval(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_signage(self, entry_id), "signage")
         reason = _reason(reason)
         if row["basis"] != "employer_approved":
             raise ValueError(
@@ -231,7 +227,7 @@ def _withdraw_signage_approval(self: Store, entry_id: int, reason: str) -> None:
 
 def _remove_signage(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_signage(self, entry_id), "signage")
         if row["removed_date"]:
             raise ValueError(
                 f"entry {row['reference']} is already removed on "
@@ -251,7 +247,7 @@ def _remove_signage(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
 
 def _withdraw_signage_removal(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_signage(self, entry_id), "signage")
         reason = _reason(reason)
         if not row["removed_date"]:
             raise ValueError(
@@ -267,7 +263,7 @@ def _withdraw_signage_removal(self: Store, entry_id: int, reason: str) -> None:
 
 def _correct_signage(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_signage(self, entry_id), "signage")
         location = _required(fields, "location")
         description = _required(fields, "description")
         reason = _reason(str(fields.get("reason") or ""))

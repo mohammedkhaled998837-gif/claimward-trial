@@ -28,7 +28,15 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, date_field, incident_state_field, reason_text, required_field
 from .store_identity import name_too_long
-from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -131,18 +139,11 @@ def arms_ammunition_standing(row: dict[str, Any]) -> str:
 
 
 def _list_arms_ammunition(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM arms_ammunition WHERE contract_id=? ORDER BY effective_date, reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "arms_ammunition", contract_id, "effective_date, reference")
 
 
 def _get_arms_ammunition(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM arms_ammunition WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "arms_ammunition", entry_id)
 
 
 def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:

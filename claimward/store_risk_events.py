@@ -43,7 +43,14 @@ from typing import TYPE_CHECKING, Any
 from .money import parse_decimal
 from .store_fields import choice_field, date_field, optional_date_field, reason_text, required_field
 from .store_identity import identity_key
-from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -196,22 +203,11 @@ def risk_standing(row: dict[str, Any]) -> str:
 
 
 def _list_risk_events(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM risk_events WHERE contract_id=? ORDER BY event_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "risk_events", contract_id, "event_date")
 
 
 def _get_risk_event(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM risk_events WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_risk_event(self, entry_id), "risk event")
+    return get_entry(self.conn, "risk_events", entry_id)
 
 
 def _create_risk_event(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -270,7 +266,7 @@ def _create_risk_event(self: Store, contract_id: int, fields: dict[str, Any]) ->
 
 def _record_risk_rectification(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_risk_event(self, entry_id), "risk event")
         if row["rectified_date"]:
             raise ValueError(
                 f"entry {row['reference']} already rectified on "
@@ -319,7 +315,7 @@ def _withdraw_risk_rectification(self: Store, entry_id: int, reason: str) -> Non
 
 def _correct_risk_event(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_risk_event(self, entry_id), "risk event")
         if row["rectified_date"]:
             raise ValueError(
                 f"entry {row['reference']} is rectified on "

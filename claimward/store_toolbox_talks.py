@@ -26,7 +26,15 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_text, required_field, whole_field
 from .store_identity import reason_too_long
-from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -105,22 +113,11 @@ def toolbox_talk_standing(row: dict[str, Any]) -> str:
 
 
 def _list_toolbox_talks(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM toolbox_talks WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "toolbox_talks", contract_id, "reference")
 
 
 def _get_toolbox_talk(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM toolbox_talks WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_toolbox_talk(self, entry_id), "toolbox talks")
+    return get_entry(self.conn, "toolbox_talks", entry_id)
 
 
 def _create_toolbox_talk(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -151,7 +148,7 @@ def _create_toolbox_talk(self: Store, contract_id: int, fields: dict[str, Any]) 
 
 def _correct_toolbox_talk(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_toolbox_talk(self, entry_id), "toolbox talks")
         talks = _count(fields, "talks")
         workers_trained = _count(fields, "workers_trained")
         state, dates = _talks(fields, talks)

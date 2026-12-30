@@ -12,6 +12,18 @@ from typing import Any, TypeVar
 T = TypeVar("T")
 
 
+def today() -> date:
+    """The one day every "this already happened" rule asks about.
+
+    The program always answers with the real calendar day; there is
+    no environment variable or setting that moves it. Tests pin this
+    one function from inside the tests (tests/__init__.py) so their
+    recorded 2027 submissions, certificates and payments stay in the
+    past of the pinned day.
+    """
+    return date.today()
+
+
 def future_date_error(value: str, label: str) -> str | None:
     """Refusal for an actual-event date after today, or None.
 
@@ -23,11 +35,11 @@ def future_date_error(value: str, label: str) -> str | None:
         parsed = date.fromisoformat(value)
     except (TypeError, ValueError):
         return None
-    today = date.today()
-    if parsed <= today:
+    current = today()
+    if parsed <= current:
         return None
     return (
-        f"{label} {value} is after today {today.isoformat()}; "
+        f"{label} {value} is after today {current.isoformat()}; "
         "a date that has not happened cannot be recorded as done; "
         "nothing saved"
     )

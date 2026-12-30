@@ -32,7 +32,14 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_text, required_field
 from .store_identity import field_date, identity_key, name_too_long
-from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -150,18 +157,11 @@ def cyber_standing(row: dict[str, Any]) -> str:
 
 
 def _list_cyber_security(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM cyber_security_measures WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "cyber_security_measures", contract_id, "reference")
 
 
 def _get_cyber_security(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM cyber_security_measures WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "cyber_security_measures", entry_id)
 
 
 def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:

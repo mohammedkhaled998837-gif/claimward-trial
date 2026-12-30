@@ -27,7 +27,13 @@ from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
 from .store_fields import date_field, reason_text, required_field, text_field
-from .store_register import refuse_duplicate_reference, set_entry_status, standing_entry
+from .store_register import (
+    get_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -107,22 +113,11 @@ def foodstuffs_standing(row: dict[str, Any]) -> str:
 
 
 def _list_foodstuffs(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM foodstuffs WHERE contract_id=? ORDER BY start_date, reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "foodstuffs", contract_id, "start_date, reference")
 
 
 def _get_foodstuffs(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM foodstuffs WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_foodstuffs(self, entry_id), "foodstuffs")
+    return get_entry(self.conn, "foodstuffs", entry_id)
 
 
 def _create_foodstuffs(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -183,7 +178,7 @@ def _create_foodstuffs(self: Store, contract_id: int, fields: dict[str, Any]) ->
 
 def _correct_foodstuffs(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_foodstuffs(self, entry_id), "foodstuffs")
         values = _supply(fields)
         reason = _reason(str(fields.get("reason") or ""))
         history = (

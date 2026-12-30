@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_identity import identity_key
-from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -78,22 +78,11 @@ ENTRY_FIELDS = (
 
 
 def _list_other_contractors(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM other_contractors WHERE contract_id=? ORDER BY schedule_start, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "other_contractors", contract_id, "schedule_start")
 
 
 def _get_other_contractor(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM other_contractors WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_other_contractor(self, entry_id), "other-contractor")
+    return get_entry(self.conn, "other_contractors", entry_id)
 
 
 def _create_other_contractor(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -136,7 +125,7 @@ def _create_other_contractor(self: Store, contract_id: int, fields: dict[str, An
 
 def _record_other_contractor_start(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_other_contractor(self, entry_id), "other-contractor")
         if row["started_date"]:
             raise ValueError(
                 f"entry {row['reference']} already has sharing started on "
@@ -157,7 +146,7 @@ def _record_other_contractor_start(self: Store, entry_id: int, fields: dict[str,
 
 def _record_other_contractor_finish(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_other_contractor(self, entry_id), "other-contractor")
         if not row["started_date"]:
             raise ValueError(
                 f"entry {row['reference']} has no sharing started date "
@@ -190,7 +179,7 @@ def _record_other_contractor_finish(self: Store, entry_id: int, fields: dict[str
 
 def _record_other_contractor_modification(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_other_contractor(self, entry_id), "other-contractor")
         if row["finished_date"]:
             raise ValueError(
                 f"entry {row['reference']} has sharing finished on "
@@ -281,7 +270,7 @@ def _withdraw_other_contractor_fact(self: Store, entry_id: int, fact: str, reaso
 
 def _correct_other_contractor(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_other_contractor(self, entry_id), "other-contractor")
         party = _required(fields, "party")
         facilities = _required(fields, "facilities")
         reason = _reason(str(fields.get("reason") or ""))

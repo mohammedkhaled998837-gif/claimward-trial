@@ -14,11 +14,11 @@ total -46,000.
 """
 
 import unittest
-from datetime import date
 from decimal import Decimal
 
 from claimward.store import Store
 from claimward.web import App
+from tests import PINNED_TODAY
 from tests.test_web_day import BOQ_CSV, CONTRACT_FORM
 
 D = Decimal
@@ -119,7 +119,7 @@ class CashReceiptsTest(unittest.TestCase):
             {
                 "2026-02": D("39000"),
                 "2026-03": D("10000"),
-                date.today().isoformat()[:7]: D("-5000"),
+                PINNED_TODAY.isoformat()[:7]: D("-5000"),
             },
         )
         status, _, payload, _ = self.get(f"/contracts/{self.cid}/cash-flow-forecasts")
@@ -148,7 +148,7 @@ class CashReceiptsTest(unittest.TestCase):
         self.assertIn("2026-01,30000,0,-30000,30000,0,-30000", lines[1])
         self.assertIn("2026-02,50000,39000,-11000,80000,39000,-41000", lines[2])
         self.assertIn("2026-03,10000,10000,0,90000,49000,-41000", lines[3])
-        reversal_month = date.today().isoformat()[:7]
+        reversal_month = PINNED_TODAY.isoformat()[:7]
         self.assertIn(f"{reversal_month},,-5000,,90000,44000,-46000", lines[4])
         self.assertIn("TOTAL,90000,44000,-46000", lines[5])
         self.assertIn("CF-2955", lines[1])

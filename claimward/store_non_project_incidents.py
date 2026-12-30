@@ -26,6 +26,8 @@ from .store_fields import follow_up_field, reason_text, required_field, text_fie
 from .store_register import (
     correct_incident_entry,
     create_vehicle_incident,
+    get_entry,
+    list_entries,
     set_entry_status,
     standing_entry,
 )
@@ -85,22 +87,11 @@ def non_project_incidents_standing(row: dict[str, Any]) -> str:
 
 
 def _list_non_project_incidents(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM non_project_incidents WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "non_project_incidents", contract_id, "reference")
 
 
 def _get_non_project_incidents(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM non_project_incidents WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_non_project_incidents(self, entry_id), "non-project incident")
+    return get_entry(self.conn, "non_project_incidents", entry_id)
 
 
 def _create_non_project_incidents(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -125,7 +116,7 @@ def _correct_non_project_incidents(self: Store, entry_id: int, fields: dict[str,
             self.conn,
             "non_project_incidents",
             ENTRY_FIELDS,
-            _standing_row(self, entry_id),
+            standing_entry(_get_non_project_incidents(self, entry_id), "non-project incident"),
             _incident(fields),
             fields,
             entry_id,

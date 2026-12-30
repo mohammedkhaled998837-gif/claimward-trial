@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
 from .store_identity import identity_key
-from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -103,22 +103,11 @@ ENTRY_FIELDS = (
 
 
 def _list_terminations(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM terminations WHERE contract_id=? ORDER BY notice_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "terminations", contract_id, "notice_date")
 
 
 def _get_termination(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM terminations WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_termination(self, entry_id), "termination")
+    return get_entry(self.conn, "terminations", entry_id)
 
 
 def _create_termination(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -170,7 +159,7 @@ def _create_termination(self: Store, contract_id: int, fields: dict[str, Any]) -
 
 def _pm_decide_termination(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_termination(self, entry_id), "termination")
         if row["ground"] != "other_breach":
             raise ValueError(
                 f"entry {row['reference']} stands on ground {row['ground']}; "
@@ -205,7 +194,7 @@ def _pm_decide_termination(self: Store, entry_id: int, fields: dict[str, Any]) -
 
 def _withdraw_pm_decision(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_termination(self, entry_id), "termination")
         reason = _reason(reason)
         if not row["pm_decision"]:
             raise ValueError(
@@ -230,7 +219,7 @@ def _withdraw_pm_decision(self: Store, entry_id: int, reason: str) -> None:
 
 def _terminate(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_termination(self, entry_id), "termination")
         if row["termination_date"]:
             raise ValueError(
                 f"entry {row['reference']} already terminated on "
@@ -265,7 +254,7 @@ def _terminate(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
 
 def _withdraw_termination(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_termination(self, entry_id), "termination")
         reason = _reason(reason)
         if not row["termination_date"]:
             raise ValueError(
@@ -288,7 +277,7 @@ def _withdraw_termination(self: Store, entry_id: int, reason: str) -> None:
 
 def _record_termination_duty(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_termination(self, entry_id), "termination")
         duty = _choice(fields, "duty", DUTIES)
         column = _DUTY_COLUMNS[duty]
         if not row["termination_date"]:
@@ -315,7 +304,7 @@ def _record_termination_duty(self: Store, entry_id: int, fields: dict[str, Any])
 
 def _withdraw_termination_duty(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_termination(self, entry_id), "termination")
         duty = _choice(fields, "duty", DUTIES)
         reason = _reason(str(fields.get("reason") or ""))
         column = _DUTY_COLUMNS[duty]
@@ -333,7 +322,7 @@ def _withdraw_termination_duty(self: Store, entry_id: int, fields: dict[str, Any
 
 def _correct_termination(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_termination(self, entry_id), "termination")
         description = _required(fields, "description")
         reason = _reason(str(fields.get("reason") or ""))
         history = (row["history"] + f"\ncorrected description (was {row['description']}): {reason}").strip()

@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_text, recorded_date_field
 from .store_identity import present
-from .store_register import insert_entry
+from .store_register import get_entry, insert_entry, list_entries
 
 if TYPE_CHECKING:
     from .store import Store
@@ -128,18 +128,12 @@ def _decorate(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _list_claim_calendar(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        _decorate(dict(r))
-        for r in self.conn.execute(
-            "SELECT * FROM claim_calendar_months WHERE contract_id=? ORDER BY month, id",
-            (contract_id,),
-        )
-    ]
+    return [_decorate(row) for row in list_entries(self.conn, "claim_calendar_months", contract_id, "month")]
 
 
 def _get_claim_calendar(self: Store, record_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM claim_calendar_months WHERE id=?", (record_id,)).fetchone()
-    return _decorate(dict(row)) if row else None
+    row = get_entry(self.conn, "claim_calendar_months", record_id)
+    return _decorate(row) if row else None
 
 
 def _standing_month(self: Store, contract_id: int, month: str, exclude_id: int = 0) -> bool:

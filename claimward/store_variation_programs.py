@@ -21,7 +21,15 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import name_too_long
-from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -88,22 +96,11 @@ def variation_programs_standing(row: dict[str, Any]) -> str:
 
 
 def _list_variation_programs(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM variation_programs WHERE contract_id=? ORDER BY ordered_date, reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "variation_programs", contract_id, "ordered_date, reference")
 
 
 def _get_variation_programs(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM variation_programs WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_variation_programs(self, entry_id), "variation program")
+    return get_entry(self.conn, "variation_programs", entry_id)
 
 
 def _create_variation_programs(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -133,7 +130,7 @@ def _create_variation_programs(self: Store, contract_id: int, fields: dict[str, 
 
 def _correct_variation_programs(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_variation_programs(self, entry_id), "variation program")
         inclusion_state, program_reference, program_date = _inclusion(fields, row["ordered_date"])
         reason = _reason(str(fields.get("reason") or ""))
         history = (row["history"] + f"\ncorrected inclusion (was {row['inclusion_state']}): {reason}").strip()

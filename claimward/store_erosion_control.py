@@ -25,7 +25,9 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, reason_text, required_field, text_field
 from .store_register import (
+    get_entry,
     insert_metric_entry,
+    list_entries,
     refuse_duplicate_reference,
     set_entry_status,
     standing_entry,
@@ -92,18 +94,11 @@ def erosion_control_standing(row: dict[str, Any]) -> str:
 
 
 def _list_erosion_control(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM erosion_control WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "erosion_control", contract_id, "reference")
 
 
 def _get_erosion_control(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM erosion_control WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "erosion_control", entry_id)
 
 
 def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:

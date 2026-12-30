@@ -13,6 +13,7 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, cast
 
+from . import store_identity
 from .domain import from_jsonable
 from .money import ZERO, fmt
 from .store_contracts import identity_key, name_too_long, reason_too_long
@@ -217,7 +218,7 @@ def _reverse_payment(self: Store, payment_id: int, reason: str) -> None:
     with self.conn:
         self.conn.execute(
             "UPDATE payments SET reversed=1, reverse_reason=?, reversed_on=? WHERE id=?",
-            (reason.strip(), date.today().isoformat(), payment_id),
+            (reason.strip(), store_identity.today().isoformat(), payment_id),
         )
     self.audit(row["contract_id"], "payment reversed", f"{row['reference']}: {reason.strip()}")
 

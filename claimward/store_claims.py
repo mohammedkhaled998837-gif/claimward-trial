@@ -73,7 +73,10 @@ class ClaimsMixin(ClaimStatusMixin, ClaimDeductionsMixin, StoreHost):
                 f" ({contract.get('archive_reason') or ''}); unarchive "
                 "it from the contract page first. Nothing was saved."
             )
-        with self.conn:
+        # BEGIN IMMEDIATE before reading the number: a second copy of
+        # the program on the same file waits here, then reads the
+        # number after this claim, never the same one.
+        with self.immediate():
             row = self.conn.execute(
                 "SELECT next_claim_number AS n FROM contracts WHERE id=?", (contract_id,)
             ).fetchone()

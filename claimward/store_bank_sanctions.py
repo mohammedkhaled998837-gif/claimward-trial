@@ -27,7 +27,15 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_text, required_field, text_field
-from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -101,18 +109,11 @@ def bank_sanction_standing(row: dict[str, Any]) -> str:
 
 
 def _list_bank_sanctions(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM bank_sanctions WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "bank_sanctions", contract_id, "reference")
 
 
 def _get_bank_sanction(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM bank_sanctions WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "bank_sanctions", entry_id)
 
 
 def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:

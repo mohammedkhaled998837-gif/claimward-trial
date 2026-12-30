@@ -37,7 +37,14 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import date_field, optional_date_field, reason_text, required_field
 from .store_identity import identity_key
-from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -90,22 +97,11 @@ ENTRY_FIELDS = (
 
 
 def _list_health_safety(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM health_safety_entries WHERE contract_id=? ORDER BY recorded_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "health_safety_entries", contract_id, "recorded_date")
 
 
 def _get_health_safety(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM health_safety_entries WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_health_safety(self, entry_id), "health and safety")
+    return get_entry(self.conn, "health_safety_entries", entry_id)
 
 
 def _create_health_safety(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -177,7 +173,7 @@ def _create_health_safety(self: Store, contract_id: int, fields: dict[str, Any])
 
 def _approve_health_safety_manual(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_health_safety(self, entry_id), "health and safety")
         if row["kind"] != "manual":
             raise ValueError(
                 f"entry {row['reference']} is a {row['kind']}, not a health and "
@@ -228,7 +224,7 @@ def _withdraw_health_safety_approval(self: Store, entry_id: int, reason: str) ->
 
 def _complete_health_safety(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_health_safety(self, entry_id), "health and safety")
         if row["kind"] == "manual":
             raise ValueError(
                 f"manual {row['reference']} is completed by Project Manager "
@@ -283,7 +279,7 @@ def _withdraw_health_safety_completion(self: Store, entry_id: int, reason: str) 
 
 def _record_health_safety_return(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_health_safety(self, entry_id), "health and safety")
         if row["kind"] != "unsafe_report" or row["worker_removed"] != "yes":
             raise ValueError(
                 f"entry {row['reference']} records nobody who removed "
@@ -334,7 +330,7 @@ def _withdraw_health_safety_return(self: Store, entry_id: int, reason: str) -> N
 
 def _correct_health_safety(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_health_safety(self, entry_id), "health and safety")
         if row["approval_date"] or row["completed_date"] or row["returned_date"]:
             raise ValueError(
                 f"entry {row['reference']} has an approval/completion/return "

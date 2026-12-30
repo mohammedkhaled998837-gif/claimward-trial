@@ -26,7 +26,14 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
-from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -118,22 +125,11 @@ def progress_es_metrics_standing(row: dict[str, Any]) -> str:
 
 
 def _list_progress_es_metrics(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM progress_es_metrics WHERE contract_id=? ORDER BY report_date, reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "progress_es_metrics", contract_id, "report_date, reference")
 
 
 def _get_progress_es_metrics(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM progress_es_metrics WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_progress_es_metrics(self, entry_id), "progress ES metrics")
+    return get_entry(self.conn, "progress_es_metrics", entry_id)
 
 
 def _create_progress_es_metrics(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -186,7 +182,7 @@ def _create_progress_es_metrics(self: Store, contract_id: int, fields: dict[str,
 
 def _correct_progress_es_metrics(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_progress_es_metrics(self, entry_id), "progress ES metrics")
         es_state, es_detail = _es(fields)
         cyber_state, cyber_status, cyber_risk, cyber_mitigation = _cyber(fields)
         reason = _reason(str(fields.get("reason") or ""))

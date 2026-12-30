@@ -14,7 +14,9 @@ clock-change day is refused as a duplicate.
 import unittest
 from datetime import date, timedelta
 from decimal import Decimal
+from unittest import mock
 
+from claimward import store_identity
 from claimward.store import Store
 from claimward.web import App
 from tests.test_hand_calculation import CONTRACT_FORM
@@ -24,6 +26,11 @@ D = Decimal
 
 class MoneySevenClaimwardTest(unittest.TestCase):
     def setUp(self):
+        # Money-seven runs on the real day, not the suite's pinned
+        # day (tests/__init__.py), so tomorrow is refused for real.
+        real = mock.patch.object(store_identity, "today", date.today)
+        real.start()
+        self.addCleanup(real.stop)
         self.store = Store(":memory:")
         self.app = App(self.store)
 

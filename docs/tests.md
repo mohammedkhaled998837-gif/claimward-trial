@@ -7,15 +7,16 @@ same interpreter.
 ## How the tests are split
 
 All tests live in `tests/`, one file per feature or fix, named
-`test_<topic>.py` (439 files). A file covers one screen, register, import, or
+`test_<topic>.py` (441 files). A file covers one screen, register, import, or
 rule end to end: it builds its own temporary database, drives the program
 through its screens or store functions, and checks the numbers against a
 hand calculation written in the test. Files do not depend on each other and
 can run in any order or alone.
 
 Four files in `tests/` are shared helpers, not tests, and are never collected
-on their own: `review_blockers_base.py` and the `week_*.py` modules hold
-fixtures for the full-week scenarios.
+on their own: `review_blockers_base.py`, `week_claims.py`,
+`week_registers.py`, and `week_site.py` hold fixtures for the full-week
+scenarios.
 
 Groups worth knowing by name pattern:
 

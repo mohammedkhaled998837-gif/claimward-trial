@@ -28,7 +28,15 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_text, required_field, text_field
 from .store_identity import reason_too_long
-from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry, update_entry
+from .store_register import (
+    get_entry,
+    insert_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+    update_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -117,22 +125,11 @@ def extraction_area_standing(row: dict[str, Any]) -> str:
 
 
 def _list_extraction_areas(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM extraction_areas WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "extraction_areas", contract_id, "reference")
 
 
 def _get_extraction_area(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM extraction_areas WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_extraction_area(self, entry_id), "extraction area")
+    return get_entry(self.conn, "extraction_areas", entry_id)
 
 
 def _create_extraction_area(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -162,7 +159,7 @@ def _create_extraction_area(self: Store, contract_id: int, fields: dict[str, Any
 
 def _correct_extraction_area(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_extraction_area(self, entry_id), "extraction area")
         area_type, area_name, activities, state, highlights = _area(fields)
         reason = _reason(str(fields.get("reason") or ""))
         history = (row["history"] + f"\ncorrected area (was protection {row['protection_state']}): {reason}").strip()

@@ -31,7 +31,14 @@ from typing import TYPE_CHECKING, Any
 from .importing_table import parse_date
 from .store_fields import reason_text, required_field, text_field
 from .store_identity import identity_key
-from .store_register import correct_title_description, insert_entry, set_entry_status, standing_entry
+from .store_register import (
+    correct_title_description,
+    get_entry,
+    insert_entry,
+    list_entries,
+    set_entry_status,
+    standing_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -72,20 +79,13 @@ ENTRY_FIELDS = (
 
 
 def _list_contract_documents(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    rows = [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM contract_documents WHERE contract_id=? ORDER BY id",
-            (contract_id,),
-        )
-    ]
+    rows = list_entries(self.conn, "contract_documents", contract_id, "id")
     rows.sort(key=lambda r: (_RANK[r["kind"]], r["reference"]))
     return rows
 
 
 def _get_contract_document(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM contract_documents WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "contract_documents", entry_id)
 
 
 def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:

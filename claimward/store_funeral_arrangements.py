@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any
 from .money import parse_decimal
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
 from .store_identity import identity_key
-from .store_register import set_entry_status, standing_entry
+from .store_register import get_entry, list_entries, set_entry_status, standing_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -134,22 +134,11 @@ def funeral_arrangements_standing(row: dict[str, Any]) -> str:
 
 
 def _list_funeral_arrangements(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM funeral_arrangements WHERE contract_id=? ORDER BY death_date, reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "funeral_arrangements", contract_id, "death_date, reference")
 
 
 def _get_funeral_arrangements(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM funeral_arrangements WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_funeral_arrangements(self, entry_id), "funeral arrangements")
+    return get_entry(self.conn, "funeral_arrangements", entry_id)
 
 
 def _create_funeral_arrangements(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -219,7 +208,7 @@ def _create_funeral_arrangements(self: Store, contract_id: int, fields: dict[str
 
 def _correct_funeral_arrangements(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_funeral_arrangements(self, entry_id), "funeral arrangements")
         values = _arrangement(fields, row["death_date"])
         reason = _reason(str(fields.get("reason") or ""))
         history = (

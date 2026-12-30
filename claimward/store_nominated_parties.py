@@ -29,7 +29,13 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import blank_field, choice_field, reason_text, required_field, text_field
-from .store_register import refuse_duplicate_reference, set_entry_status, standing_entry
+from .store_register import (
+    get_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -99,22 +105,11 @@ def nominated_party_standing(row: dict[str, Any]) -> str:
 
 
 def _list_nominated_parties(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM nominated_parties WHERE contract_id=? ORDER BY reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "nominated_parties", contract_id, "reference")
 
 
 def _get_nominated_party(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM nominated_parties WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_nominated_party(self, entry_id), "nominated party")
+    return get_entry(self.conn, "nominated_parties", entry_id)
 
 
 _COLUMNS = (
@@ -140,7 +135,7 @@ def _create_nominated_party(self: Store, contract_id: int, fields: dict[str, Any
 
 def _correct_nominated_party(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_nominated_party(self, entry_id), "nominated party")
         values = _entry(fields)
         reason = _reason(str(fields.get("reason") or ""))
         history = (row["history"] + f"\ncorrected nominated party (was basis {row['basis']}): {reason}").strip()

@@ -38,7 +38,13 @@ from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
-from .store_register import refuse_duplicate_reference, set_entry_status, standing_entry
+from .store_register import (
+    get_entry,
+    list_entries,
+    refuse_duplicate_reference,
+    set_entry_status,
+    standing_entry,
+)
 
 if TYPE_CHECKING:
     from .store import Store
@@ -186,22 +192,11 @@ def variation_decision_standing(row: dict[str, Any]) -> str:
 
 
 def _list_variation_decisions(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM variation_decisions WHERE contract_id=? ORDER BY decision_date, reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "variation_decisions", contract_id, "decision_date, reference")
 
 
 def _get_variation_decision(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM variation_decisions WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_variation_decision(self, entry_id), "variation decision")
+    return get_entry(self.conn, "variation_decisions", entry_id)
 
 
 def _history_decision(decision: dict[str, Any]) -> str:
@@ -267,7 +262,7 @@ def _create_variation_decision(self: Store, contract_id: int, fields: dict[str, 
 
 def _correct_variation_decision(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_variation_decision(self, entry_id), "variation decision")
         decision = _decision(fields, row["decision_date"])
         reason = _reason(str(fields.get("reason") or ""))
         history = (

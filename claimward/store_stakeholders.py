@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_identity import identity_key
-from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -75,22 +75,11 @@ ENTRY_FIELDS = (
 
 
 def _list_stakeholder_requests(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM stakeholder_requests WHERE contract_id=? ORDER BY due_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "stakeholder_requests", contract_id, "due_date")
 
 
 def _get_stakeholder_request(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM stakeholder_requests WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_stakeholder_request(self, entry_id), "stakeholder")
+    return get_entry(self.conn, "stakeholder_requests", entry_id)
 
 
 def _create_stakeholder_request(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -134,7 +123,7 @@ def _create_stakeholder_request(self: Store, contract_id: int, fields: dict[str,
 
 def _fulfil_stakeholder_request(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_stakeholder_request(self, entry_id), "stakeholder")
         if row["fulfilled_date"]:
             raise ValueError(
                 f"entry {row['reference']} is already fulfilled on "
@@ -179,7 +168,7 @@ def _withdraw_stakeholder_fulfilment(self: Store, entry_id: int, reason: str) ->
 
 def _correct_stakeholder_request(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_stakeholder_request(self, entry_id), "stakeholder")
         party = _required(fields, "party")
         description = _required(fields, "description")
         reason = _reason(str(fields.get("reason") or ""))

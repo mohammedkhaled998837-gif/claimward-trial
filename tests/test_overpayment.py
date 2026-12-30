@@ -119,16 +119,22 @@ class OverpaymentTest(unittest.TestCase):
         self.assertEqual(status, 303, payload.decode())
         status, _, payload, _ = self.post(f"/subclaims/{claim_id}/submit", {})
         self.assertEqual(status, 303, payload.decode())
-        form = {"certified_date": ["2026-02-05"], "main_received_date": [""], "certifier": ["مهندس"]}
+        form = {
+            "certified_date": [max("2026-02-05", claim["period_from"])],
+            "main_received_date": [""],
+            "certifier": ["مهندس"],
+        }
         if confirm_overpaid:
             form["confirm_overpaid"] = ["1"]
         status, _, payload, _ = self.post(f"/subclaims/{claim_id}/certify", form)
         return claim_id, status, payload.decode()
 
     def pay(self, claim_id, amount, ref="PAY-1"):
+        claim = self.store.get_sub_claim(claim_id)
+        paid = max("2026-02-10", claim["certified_date"] or "")
         return self.post(
             f"/subclaims/{claim_id}/payments",
-            {"amount": [str(amount)], "paid_date": ["2026-02-10"], "reference": [ref]},
+            {"amount": [str(amount)], "paid_date": [paid], "reference": [ref]},
         )
 
     def corrected(self, rule="offset_next_claim"):

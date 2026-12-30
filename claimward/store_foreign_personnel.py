@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
 from .store_identity import identity_key
-from .store_register import standing_entry, update_entry
+from .store_register import get_entry, list_entries, set_entry_status, standing_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -175,22 +175,11 @@ def foreign_personnel_standing(row: dict[str, Any], as_of: str = "") -> str:
 
 
 def _list_foreign_personnel(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM foreign_personnel WHERE contract_id=? ORDER BY start_date, reference, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "foreign_personnel", contract_id, "start_date, reference")
 
 
 def _get_foreign_personnel(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM foreign_personnel WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
-
-
-def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
-    return standing_entry(_get_foreign_personnel(self, entry_id), "foreign personnel")
+    return get_entry(self.conn, "foreign_personnel", entry_id)
 
 
 def _create_foreign_personnel(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
@@ -260,7 +249,7 @@ def _create_foreign_personnel(self: Store, contract_id: int, fields: dict[str, A
 
 def _correct_foreign_personnel(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
-        row = _standing_row(self, entry_id)
+        row = standing_entry(_get_foreign_personnel(self, entry_id), "foreign personnel")
         values = _documents_and_assistance(fields)
         reason = _reason(str(fields.get("reason") or ""))
         history = (
@@ -302,8 +291,7 @@ def _set_foreign_personnel_status(self: Store, entry_id: int, status: str, reaso
                         f"as {other['reference']}; restoring would count "
                         "one person twice — nothing changed"
                     )
-        history = (row["history"] + f"\n{status}: {reason}").strip()
-        update_entry(self.conn, "foreign_personnel", ("status", "history"), (status, history), entry_id)
+        set_entry_status(self.conn, "foreign_personnel", row, status, reason, "foreign personnel")
 
 
 def _foreign_personnel_totals(self: Store, contract_id: int) -> dict[str, Any]:
