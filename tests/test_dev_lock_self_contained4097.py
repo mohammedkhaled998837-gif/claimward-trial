@@ -36,9 +36,9 @@ class DevLockSelfContained4097Test(unittest.TestCase):
             self.assertEqual(dev[name], versions, f"{name} version drift between locks")
 
     def test_readme_documents_both_locks_for_full_tests(self) -> None:
-        text = (ROOT / "README.md").read_text(encoding="utf-8") + (
-            ROOT / "docs" / "README.ar.md"
-        ).read_text(encoding="utf-8")
+        text = (ROOT / "README.md").read_text(encoding="utf-8") + (ROOT / "docs" / "README.ar.md").read_text(
+            encoding="utf-8"
+        )
         self.assertIn(".venv/bin/pip install -r requirements.lock -r requirements-dev.lock", text)
         self.assertIn("بيئة الاختبار الكاملة", text)
         self.assertIn("full-test environment", text)

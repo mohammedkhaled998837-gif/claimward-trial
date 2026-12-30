@@ -1,6 +1,6 @@
 # Rules and their sources
 
-[`fixtures/README.md`](fixtures/README.md).
+[`fixtures/README.md`](../fixtures/README.md).
 
   <https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>
   (The September 2025 SPD Small Works is used; it is newer than the

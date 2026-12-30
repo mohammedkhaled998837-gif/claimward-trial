@@ -17,9 +17,7 @@ EN_HEADING = "# Architecture and observability"
 
 
 def chapter_text() -> str:
-    english = (ROOT / "docs" / "architecture-and-observability.md").read_text(
-        encoding="utf-8"
-    )
+    english = (ROOT / "docs" / "architecture-and-observability.md").read_text(encoding="utf-8")
     arabic = (ROOT / "docs" / "README.ar.md").read_text(encoding="utf-8")
     assert english.count(EN_HEADING) == 1
     assert arabic.count(HEADING) == 1

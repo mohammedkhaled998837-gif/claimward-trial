@@ -51,10 +51,12 @@ class DependencyDocsTest(unittest.TestCase):
         self.assertIn("interval: weekly", dependabot)
 
     def test_no_automatic_update_claim(self) -> None:
-        text = docs_text()
-        section = text.split(HEADING, 1)[1].split("\n## ", 1)[0] + text
+        english = (ROOT / "docs" / "setup-and-running.md").read_text(encoding="utf-8")
+        section = english.split("## Dependencies, audit and updates", 1)[1].split("\n## ", 1)[0]
         self.assertIn("not applied automatically", section)
-        self.assertIn("لا تُطبَّق تلقائيًا", section)
+        arabic = (ROOT / "docs" / "README.ar.md").read_text(encoding="utf-8")
+        arabic_section = arabic.split(HEADING, 1)[1].split("\n## ", 1)[0]
+        self.assertIn("لا تُطبَّق تلقائيًا", arabic_section)
 
 
 if __name__ == "__main__":
