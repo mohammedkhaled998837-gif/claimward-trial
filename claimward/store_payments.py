@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, cast
 from .domain import from_jsonable
 from .money import ZERO, fmt
 from .store_contracts import identity_key, name_too_long, reason_too_long
-from .store_identity import future_date_error, present
+from .store_identity import checked_reverse_date, future_date_error, present
 
 if TYPE_CHECKING:
     from .store import Store
@@ -295,25 +295,7 @@ def _reverse_payment(self: Store, payment_id: int, reason: str, reversed_on: str
         raise ValueError("payment not found; nothing changed")
     if row["reversed"]:
         raise ValueError("payment already reversed; history is preserved")
-    # The reversal takes the date it happened, entered on screen:
-    # never in the future and never before the payment itself, so
-    # receipts land in the month the money went back. No date is
-    # refused by name; today is never filled in for the user.
-    reversed_on = (reversed_on or "").strip()
-    if not reversed_on:
-        raise ValueError("reverse date is required; nothing changed")
-    try:
-        # Normalize: fromisoformat also accepts 20261210 and
-        # 2026-W01-1, which would slip past the string compare
-        # below and slice into a bogus receipts month.
-        reversed_on = date.fromisoformat(reversed_on).isoformat()
-    except ValueError:
-        raise ValueError(f"reverse date {reversed_on!r} is not YYYY-MM-DD; nothing changed") from None
-    future = future_date_error(reversed_on, "reverse date")
-    if future:
-        raise ValueError(f"{future}; nothing changed")
-    if reversed_on < row["date_paid"]:
-        raise ValueError(f"reverse date {reversed_on} is before payment date {row['date_paid']}; nothing changed")
+    reversed_on = checked_reverse_date(reversed_on, row["date_paid"])
     with self.conn:
         self.conn.execute(
             "UPDATE payments SET reversed=1, reverse_reason=?, reversed_on=? WHERE id=?",

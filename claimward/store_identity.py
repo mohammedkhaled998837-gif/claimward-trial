@@ -45,6 +45,33 @@ def future_date_error(value: str, label: str) -> str | None:
     )
 
 
+def checked_reverse_date(reversed_on: str, payment_date: str) -> str:
+    """The reversal date both payment returns are checked by.
+
+    The reversal takes the date it happened, entered on screen:
+    mandatory, never today by default, never in the future and
+    never before the payment itself, so receipts land in the month
+    the money went back. Returns the normalized YYYY-MM-DD date;
+    every refusal names itself and changes nothing.
+    """
+    reversed_on = str(reversed_on or "").strip()
+    if not reversed_on:
+        raise ValueError("reverse date is required; nothing changed")
+    try:
+        # Normalize: fromisoformat also accepts 20261210 and
+        # 2026-W01-1, which would slip past the string compare
+        # below and slice into a bogus receipts month.
+        reversed_on = date.fromisoformat(reversed_on).isoformat()
+    except ValueError:
+        raise ValueError(f"reverse date {reversed_on!r} is not YYYY-MM-DD; nothing changed") from None
+    future = future_date_error(reversed_on, "reverse date")
+    if future:
+        raise ValueError(f"{future}; nothing changed")
+    if reversed_on < payment_date:
+        raise ValueError(f"reverse date {reversed_on} is before payment date {payment_date}; nothing changed")
+    return reversed_on
+
+
 def present(value: T | None, name: str) -> T:
     """Narrow a checked value without assert (asserts vanish under
     python -O): a missing value is refused by name in every run

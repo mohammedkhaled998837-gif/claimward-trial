@@ -9,14 +9,13 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Mapping
-from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .domain import from_jsonable
 from .money import ZERO
 from .store_contracts import identity_key, name_too_long, reason_too_long
-from .store_identity import future_date_error, present
+from .store_identity import checked_reverse_date, future_date_error, present
 
 if TYPE_CHECKING:
     from .store import Store
@@ -498,22 +497,7 @@ def _reverse_sub_payment(self: Store, payment_id: int, reason: str, reversed_on:
         raise ValueError("payment not found; nothing changed")
     if row["reversed"]:
         raise ValueError("payment already reversed; history is preserved")
-    # Same checks as a main-contract payment return: the date it
-    # happened is entered on screen and is mandatory, never today
-    # by default, never future, and never before the payment.
-    reversed_on = str(reversed_on or "").strip()
-    if not reversed_on:
-        raise ValueError("reverse date is required; nothing changed")
-    try:
-        # Normalize alternate ISO forms before comparing/slicing.
-        reversed_on = date.fromisoformat(reversed_on).isoformat()
-    except ValueError:
-        raise ValueError(f"reverse date {reversed_on!r} is not YYYY-MM-DD; nothing changed") from None
-    future = future_date_error(reversed_on, "reverse date")
-    if future:
-        raise ValueError(f"{future}; nothing changed")
-    if reversed_on < row["paid_date"]:
-        raise ValueError(f"reverse date {reversed_on} is before payment date {row['paid_date']}; nothing changed")
+    reversed_on = checked_reverse_date(reversed_on, row["paid_date"])
     with self.conn:
         self.conn.execute(
             "UPDATE sub_payments SET reversed=1, reverse_reason=?, reversed_on=? WHERE id=?",
