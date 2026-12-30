@@ -10,11 +10,11 @@ from ..money import fmt
 from .common import PageHost, Response, _safe_csv_cell, error_page, esc, page
 
 _STATE_AR = {
-    "certified": "معتمد — certified",
-    "pending_certification": "مقدّم ومنتظر الاعتماد — pending certification",
-    "not_submitted": "لسه ما اتقدّمش — not submitted",
-    "superseded": "نسخة مستبدلة بره الإجمالي — superseded, outside totals",
-    "returned": "مرتجع للتصحيح بره إجمالي المنتظر — returned, outside pending",
+    "certified": "certified",
+    "pending_certification": "pending certification",
+    "not_submitted": "not submitted",
+    "superseded": "superseded, outside totals",
+    "returned": "returned, outside pending",
 }
 
 
@@ -23,7 +23,7 @@ def _money(value: Decimal | None) -> str:
 
 
 def _pct(value: Decimal | None) -> str:
-    return "غير معرّفة — undefined" if value is None else f"{value:.4f}"
+    return "undefined" if value is None else f"{value:.4f}"
 
 
 class CertificatesMixin(PageHost):
@@ -46,41 +46,45 @@ class CertificatesMixin(PageHost):
             for r in register["rows"]
         )
         body = f"""
-<h1>سجل شهادات الدفع — Payment certificate register</h1>
-<p><a href='/contracts/{contract_id}'>رجوع للعقد — Back to contract</a></p>
-<p>كل مستخلص: الصافي المقدّم زي ما اتجمّد وقت التقديم قصاد الصافي
-المعتمد زي ما اتجمّد في الشهادة، والفرق بينهم بالمبلغ ونسبته من
-المقدّم (GCC 44: المعتمد هو اللي بيتدفع، والفرق هو خصم الاستشاري
-اللي محتاج سبب). المسودة مالها رقم مقدّم، والمقدّم المنتظر الاعتماد
-بره إجمالي المعتمد، والنسخة المستبدلة بره الإجمالي عشان مفيش
-مستخلص يتحسب مرتين. (Each claim: the net as frozen at submission
+<h1>Payment certificate register</h1>
+<p><a href='/contracts/{contract_id}'>Back to contract</a></p>
+<p>Each claim: the submitted net exactly as frozen at
+submission against the certified net exactly as frozen in
+the certificate, and the difference between them in amount
+and as a percentage of the submitted amount (GCC 44: the
+certified amount is what is paid, and the difference is
+the consultant's deduction, which needs a reason). A draft
+has no submitted figure, a submitted claim pending
+certification is outside the certified totals, and a
+superseded version is outside the totals so that no claim
+is counted twice. (Each claim: the net as frozen at submission
 against the net as frozen in its certificate, variance in money and
 as a percent of claimed, GCC 44. Drafts carry no claimed figure,
 pending claims stay out of the certified totals, superseded
 versions are named and excluded.)</p>
-<table><tr><th>رقم No.</th><th>الفترة Period</th><th>الحالة State</th>
-<th>اتقدّم Submitted</th>
-<th>المقدّم Claimed ({esc(contract["currency"])})</th>
-<th>الشهادة Certificate</th><th>المعتمد Certified</th>
-<th>الفرق Variance</th><th>الفرق % من المقدّم Variance %</th></tr>
+<table><tr><th>No.</th><th>Period</th><th>State</th>
+<th>Submitted</th>
+<th>Claimed ({esc(contract["currency"])})</th>
+<th>Certificate</th><th>Certified</th>
+<th>Variance</th><th>Variance %</th></tr>
 {rows}
-<tr><th colspan='4'>إجمالي المعتمد ({totals["certified_claims"]} مستخلص)
-— Certified totals ({totals["certified_claims"]} claims)</th>
+<tr><th colspan='4'>Certified totals ({totals["certified_claims"]} claims)</th>
 <th class='num'>{fmt(totals["claimed_net"])}</th><th></th>
 <th class='num'>{fmt(totals["certified_net"])}</th>
 <th class='num'>{fmt(totals["variance"])}</th><th></th></tr></table>
-<p>منتظر الاعتماد: {totals["pending_claims"]} مستخلص بمقدّم
-{fmt(totals["pending_claimed_net"])} {esc(contract["currency"])} —
-لسه ما اتقدّمش: {totals["not_submitted"]} — نسخ مستبدلة:
-{totals["superseded"]} — مرتجع للتصحيح: {totals["returned"]}.
+<p>Pending certification: {totals["pending_claims"]} claims
+claiming {fmt(totals["pending_claimed_net"])}
+{esc(contract["currency"])} — not yet submitted:
+{totals["not_submitted"]} — superseded versions:
+{totals["superseded"]} — returned for correction:
+{totals["returned"]}.
 (Pending certification:
 {totals["pending_claims"]} claims claiming
 {fmt(totals["pending_claimed_net"])}; not submitted:
 {totals["not_submitted"]}; superseded versions:
 {totals["superseded"]}; returned: {totals["returned"]}.)</p>
-<p><a href='/contracts/{contract_id}/certificates.csv'>تصدير CSV —
-Export CSV</a></p>"""
-        return page("سجل شهادات الدفع — Payment certificate register", body)
+<p><a href='/contracts/{contract_id}/certificates.csv'>Export CSV</a></p>"""
+        return page("Payment certificate register", body)
 
     def certificates_csv(self, contract_id: int) -> Response:
         contract = self.store.get_contract(contract_id)

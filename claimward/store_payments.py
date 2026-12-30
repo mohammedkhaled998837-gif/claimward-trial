@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, cast
 from .domain import from_jsonable
 from .money import ZERO, fmt
 from .store_contracts import identity_key, name_too_long, reason_too_long
+from .store_identity import present
 
 if TYPE_CHECKING:
     from .store import Store
@@ -45,16 +46,12 @@ def _allocation_refusal(claim: dict[str, Any], net: Decimal, already: Decimal, a
     and a negative allocation called negative, not 'exceeds net'."""
     if alloc <= 0:
         return (
-            f"التوزيع على مستخلص {claim['number']} سالب ({alloc})؛ "
-            "التوزيع لازم يكون موجبًا، ومفيش حاجة اتحفظت — "
             f"allocation to claim {claim['number']} is negative "
             f"({alloc}); allocations must be positive; refused, "
             "nothing saved"
         )
     excess = already + alloc - net
     return (
-        f"التوزيع بيعدّي صافي مستخلص {claim['number']} المعتمد؛ "
-        "مفيش حاجة اتحفظت — "
         f"allocation exceeds claim {claim['number']} certified net "
         f"{net} by excess {excess}; already allocated {already}, "
         f"attempted {alloc}; refused, nothing saved"
@@ -69,8 +66,6 @@ def _before_certificate_refusal(claim: dict[str, Any], date_paid: str) -> str | 
     cert = (claim.get("certificate_date") or "").strip()
     if cert and date_paid < cert:
         return (
-            f"تاريخ الدفعة {date_paid} قبل تاريخ شهادة المستخلص؛ "
-            "مفيش حاجة اتحفظت — "
             f"payment date {date_paid} is before claim "
             f"{claim['number']} certificate date {cert}; allocation "
             "refused, nothing saved"
@@ -89,31 +84,28 @@ def _record_payment(
     with self.immediate():
         reference = (reference or "").strip()
         if not reference:
-            raise ValueError("payment reference is required — رقم مرجع الدفعة مطلوب")
+            raise ValueError("payment reference is required")
         too_long = name_too_long("payment reference", reference)
         if too_long:
             raise ValueError(too_long)
         contract = self.get_contract(contract_id)
         if not contract:
-            raise ValueError("العقد مش موجود — contract not found; nothing saved")
+            raise ValueError("contract not found; nothing saved")
         if contract.get("archived"):
             # Same hidden-work guard as claim creation:
             # archived contracts are excluded from the portfolio.
             raise ValueError(
-                "العقد مؤرشف — contract is archived"
+                "contract is archived"
                 f" ({contract.get('archive_reason') or ''}); unarchive "
                 "it from the contract page first. Nothing was saved."
             )
         amount = Decimal(amount)
         if amount <= 0:
-            raise ValueError("مبلغ الدفعة لازم يكون موجبًا — payment amount must be positive; nothing saved")
+            raise ValueError("payment amount must be positive; nothing saved")
         try:
             date.fromisoformat(date_paid)
         except (TypeError, ValueError):
-            raise ValueError(
-                f"تاريخ الدفعة {date_paid!r} مش تاريخ صالح بصيغة YYYY-MM-DD؛ مفيش حاجة اتحفظت — "
-                f"payment date {date_paid!r} is not YYYY-MM-DD; nothing saved"
-            )
+            raise ValueError(f"payment date {date_paid!r} is not YYYY-MM-DD; nothing saved")
         # Reference identity ignores case, spaces and zero-width
         # characters: 'PAY369', 'pay369' and
         # 'PAY<ZWSP>369' are one payment document, never three.
@@ -129,8 +121,6 @@ def _record_payment(
         )
         if dup:
             raise ValueError(
-                f"مرجع الدفعة {dup['reference']} متسجل أصلًا على العقد ده؛ "
-                "التكرار مرفوض والإجماليات ما اتغيرتش — "
                 f"payment reference {dup['reference']} already recorded "
                 "on this contract (a reference differing only in letter "
                 "case, spaces or zero-width characters is the same "
@@ -141,8 +131,6 @@ def _record_payment(
         for claim_id, _ in allocations:
             if claim_id in seen:
                 raise ValueError(
-                    f"توزيع مكرر على مستخلص {claim_id} في دفعة واحدة؛ "
-                    "اجمعه في توزيع واحد لكل مستخلص، ومفيش حاجة اتحفظت — "
                     f"duplicate allocation to claim {claim_id} in one "
                     "payment; combine it into one allocation per claim; "
                     "refused, nothing saved"
@@ -154,31 +142,22 @@ def _record_payment(
         for claim_id, _ in allocations:
             claim = self.get_claim(claim_id)
             if not claim:
-                raise ValueError(
-                    f"المستخلص {claim_id} مش موجود؛ مفيش حاجة اتحفظت — claim {claim_id} does not exist; nothing saved"
-                )
+                raise ValueError(f"claim {claim_id} does not exist; nothing saved")
             if claim["contract_id"] != contract_id:
                 raise ValueError(
-                    f"المستخلص {claim['number']} بتاع عقد تاني مش العقد ده؛ "
-                    "مفيش حاجة اتحفظت — "
                     f"claim {claim['number']} (id {claim_id}) belongs "
                     f"to another contract (contract "
                     f"{claim['contract_id']}), not contract "
                     f"{contract_id}; allocation refused, nothing saved"
                 )
             if claim["status"] != "certified":
-                raise ValueError(
-                    f"المستخلص {claim['number']} مش معتمد؛ التوزيع مرفوض ومفيش حاجة اتحفظت — "
-                    f"claim {claim['number']} is not certified; allocation refused, nothing saved"
-                )
+                raise ValueError(f"claim {claim['number']} is not certified; allocation refused, nothing saved")
         if sum((a for _, a in allocations), ZERO) != amount:
-            raise ValueError(
-                "مجموع التوزيع لازم يساوي مبلغ الدفعة بالضبط؛ مفيش حاجة اتحفظت — allocations must sum exactly to the payment amount; nothing saved"
-            )
+            raise ValueError("allocations must sum exactly to the payment amount; nothing saved")
         already = _allocated_by_claim(self, contract_id)
         for claim_id, alloc in allocations:
             claim = self.get_claim(claim_id)
-            assert claim is not None
+            claim = present(claim, "claim")
             early = _before_certificate_refusal(claim, date_paid)
             if early:
                 raise ValueError(early)
@@ -195,7 +174,6 @@ def _record_payment(
             )
         except sqlite3.IntegrityError:
             raise ValueError(
-                f"مرجع الدفعة {reference} متسجل أصلًا على العقد ده؛ التكرار مرفوض والإجماليات ما اتغيرتش — "
                 f"payment reference {reference} already recorded on this contract; duplicate refused, totals unchanged"
             ) from None
         payment_id = cur.lastrowid
@@ -224,15 +202,15 @@ def _list_payments(self: Store, contract_id: int) -> list[dict[str, Any]]:
 
 def _reverse_payment(self: Store, payment_id: int, reason: str) -> None:
     if not (reason or "").strip():
-        raise ValueError("سبب إلغاء الدفعة مطلوب — reverse reason is required; nothing changed")
+        raise ValueError("reverse reason is required; nothing changed")
     too_long = reason_too_long("reverse reason", reason.strip())
     if too_long:
         raise ValueError(too_long)
     row = self.conn.execute("SELECT * FROM payments WHERE id=?", (payment_id,)).fetchone()
     if not row:
-        raise ValueError("الدفعة مش موجودة — payment not found; nothing changed")
+        raise ValueError("payment not found; nothing changed")
     if row["reversed"]:
-        raise ValueError("الدفعة ملغية أصلًا والتاريخ محفوظ — payment already reversed; history is preserved")
+        raise ValueError("payment already reversed; history is preserved")
     with self.conn:
         self.conn.execute("UPDATE payments SET reversed=1, reverse_reason=? WHERE id=?", (reason.strip(), payment_id))
     self.audit(row["contract_id"], "payment reversed", f"{row['reference']}: {reason.strip()}")
@@ -240,29 +218,25 @@ def _reverse_payment(self: Store, payment_id: int, reason: str) -> None:
 
 def _correct_allocation(self: Store, payment_id: int, allocations: Iterable[tuple[int, Decimal]], reason: str) -> None:
     if not (reason or "").strip():
-        raise ValueError("سبب تصحيح التوزيع مطلوب — correction reason is required; nothing changed")
+        raise ValueError("correction reason is required; nothing changed")
     too_long = reason_too_long("correction reason", reason.strip())
     if too_long:
         raise ValueError(too_long)
     row = self.conn.execute("SELECT * FROM payments WHERE id=?", (payment_id,)).fetchone()
     if not row or row["reversed"]:
-        raise ValueError("الدفعة مش موجودة أو ملغية أصلًا — payment not found or already reversed; nothing changed")
+        raise ValueError("payment not found or already reversed; nothing changed")
     allocations = [(int(c), Decimal(a)) for c, a in allocations if Decimal(a) != 0]
     seen: set[int] = set()
     for claim_id, _ in allocations:
         if claim_id in seen:
             raise ValueError(
-                f"توزيع مكرر على مستخلص {claim_id} في دفعة واحدة؛ "
-                "اجمعه في توزيع واحد لكل مستخلص، ومفيش حاجة اتحفظت — "
                 f"duplicate allocation to claim {claim_id} in one "
                 "payment; combine it into one allocation per claim; "
                 "refused, nothing saved"
             )
         seen.add(claim_id)
     if sum((a for _, a in allocations), ZERO) != Decimal(row["amount"]):
-        raise ValueError(
-            "مجموع التوزيع لازم يساوي مبلغ الدفعة بالضبط؛ مفيش حاجة اتغيرت — allocations must sum exactly to the payment amount; nothing changed"
-        )
+        raise ValueError("allocations must sum exactly to the payment amount; nothing changed")
     already = _allocated_by_claim(self, row["contract_id"])
     old_allocations = [
         (a["claim_id"], Decimal(a["amount"]))
@@ -275,10 +249,7 @@ def _correct_allocation(self: Store, payment_id: int, allocations: Iterable[tupl
     for claim_id, alloc in allocations:
         claim = self.get_claim(claim_id)
         if not claim or claim["contract_id"] != row["contract_id"] or claim["status"] != "certified":
-            raise ValueError(
-                f"المستخلص {claim_id} مش مستخلص معتمد على العقد ده؛ مفيش حاجة اتحفظت — "
-                f"claim {claim_id} is not a certified claim of this contract; nothing saved"
-            )
+            raise ValueError(f"claim {claim_id} is not a certified claim of this contract; nothing saved")
         early = _before_certificate_refusal(claim, row["date_paid"])
         if early:
             raise ValueError(early)

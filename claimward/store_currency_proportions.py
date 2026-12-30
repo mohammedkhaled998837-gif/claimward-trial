@@ -29,10 +29,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 PROPORTION_BASES = {
-    "contract_price": (
-        "proportion of currencies comprising the Contract Price (GCC 45.3) — نسبة من العملات المكوّنة لسعر العقد"
-    ),
-    "otherwise_stated": ("otherwise stated (GCC 45.3) — مذكور خلاف ذلك في العقد"),
+    "contract_price": "proportion of currencies comprising the Contract Price (GCC 45.3)",
+    "otherwise_stated": "otherwise stated (GCC 45.3)",
 }
 
 _HUNDRED = Decimal("100")

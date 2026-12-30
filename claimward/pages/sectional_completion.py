@@ -21,89 +21,87 @@ class SectionalCompletionMixin(PageHost):
         totals = self.store.sectional_completion_totals(contract_id)
         blocks = [self._sectional_completion_block(row) for row in rows]
         body = f"""
-<h1>الإتمام القطاعي — Sectional completion</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>لو الإتمام القطاعي منصوص عليه في PCC، إشارات GCC للأعمال
-وتاريخ الإتمام وتاريخ الإتمام المقصود بتسري على أي قسم من
-الأعمال، ما عدا إشارات تاريخ الإتمام وتاريخ الإتمام المقصود
-للأعمال كلها (GCC 2.2). كل سجل قسم واحد من الأعمال: اسم
-القسم ونطاقه زي ما اتكتبوا، ومرجع PCC اللي منصوص فيه على
-الإتمام القطاعي زي ما اتكتب من غير نص بيتخترع، وتاريخ الإتمام
-المقصود الخاص بالقسم. سجل واقف باسم الأعمال كلها بيترفض
-مسمّيًا GCC 2.2 لأن تواريخ الأعمال كلها هي الاستثناء المنصوص
-عليه مش قسم. الإتمام مختار صراحة من غير افتراضي: اكتمل
-بتاريخ إتمامه ومرجع شهادته مع بعض، أو لسه ما اكتملش من غير
-خانات وبيتمسّى مستني تاريخ إتمامه الخاص. القسم المكتمل
-بيتمسّى في معاده لو تاريخه في التاريخ المقصود أو قبله،
-ومتأخر بعدد الأيام بالظبط لو بعده، ومفيش مبلغ تعويض بيتخترع.
-المصدر: World Bank SPD Small Works GCC 2.2
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(If sectional completion is specified in the PCC, references to
-the Works, the Completion Date and the Intended Completion Date
-apply to any Section of the Works, other than the whole-Works
-dates, GCC 2.2.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اكتمل Completed</th>
-<th>لسه ما اكتملش Not yet completed</th><th>في معاده On time</th>
-<th>متأخر Late</th><th>أيام التأخير Late days</th></tr>
+<h1>Sectional completion</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>If sectional completion is specified in the PCC, references in
+the GCC to the Works, the Completion Date and the Intended
+Completion Date apply to any Section of the Works, other than
+references to the Completion Date and the Intended Completion
+Date for the whole Works (GCC 2.2). Each record is one Section of
+the Works: the section name and its scope as written, the PCC
+reference in which sectional completion is specified as written
+with no text invented, and the section's own Intended Completion
+Date. A standing record named for the whole Works is refused,
+naming GCC 2.2, because the whole-Works dates are the stated
+exception, not a Section. Completion is chosen explicitly with
+no default: completed, with its Completion Date and certificate
+reference together, or not yet completed, with neither field, and
+named as awaiting its own Completion Date. A completed Section is
+named on time if its date is on or before the Intended Completion
+Date, and late by the exact number of days if after it, and no
+compensation amount is invented.
+Source: World Bank SPD Small Works GCC 2.2
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Completed</th>
+<th>Not yet completed</th><th>On time</th>
+<th>Late</th><th>Late days</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["completed"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
 <td class='num'>{totals["on_time"]}</td>
 <td class='num'>{totals["late"]}</td>
 <td class='num'>{totals["late_days"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش أقسام — no sections yet.</p>"}
-<div class='card'><h2>قسم جديد — New section</h2>
+{"".join(blocks) or "<p>no sections yet.</p>"}
+<div class='card'><h2>New section</h2>
 <form method='post' action='/contracts/{contract_id}/sectional-completion'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>اسم القسم Section name *</label><input name='section_name' required></div>
-<div><label>النطاق Scope *</label><input name='scope' required></div>
-<div><label>مرجع PCC PCC reference *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Section name *</label><input name='section_name' required></div>
+<div><label>Scope *</label><input name='scope' required></div>
+<div><label>PCC reference *</label>
 <input name='pcc_reference' required></div>
-<div><label>تاريخ الإتمام المقصود Intended Completion Date *</label>
+<div><label>Intended Completion Date *</label>
 <input name='intended_completion_date' type='date' required></div>
-<div><label>الإتمام Completion *</label>
+<div><label>Completion *</label>
 <select name='completion_state' required>
-<option value=''>اختر — choose</option>
-<option value='completed'>اكتمل — completed</option>
-<option value='not_yet'>لسه ما اكتملش — not yet completed</option></select></div>
-<div><label>تاريخ الإتمام Completion Date</label>
+<option value=''>choose</option>
+<option value='completed'>completed</option>
+<option value='not_yet'>not yet completed</option></select></div>
+<div><label>Completion Date</label>
 <input name='completion_date' type='date'></div>
-<div><label>مرجع الشهادة Certificate reference</label>
+<div><label>Certificate reference</label>
 <input name='certificate_reference'></div>
 </div>
-<button>سجل القسم — Record section</button></form></div>"""
-        return page("الإتمام القطاعي", body)
+<button>Record section</button></form></div>"""
+        return page("Sectional completion", body)
 
     def _sectional_completion_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
-<div class='card'><h2>قسم Section {esc(row["reference"])} — {esc(row["section_name"])}</h2>
+<div class='card'><h2>Section {esc(row["reference"])} — {esc(row["section_name"])}</h2>
 <p>{esc(row["scope"])}<br>
-مرجع PCC PCC reference: {esc(row["pcc_reference"])}<br>
-المقصود Intended {esc(row["intended_completion_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(sectional_completion_standing(row))}</strong></p>
+PCC reference: {esc(row["pcc_reference"])}<br>
+Intended {esc(row["intended_completion_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(sectional_completion_standing(row))}</strong></p>
 <form method='post' action='/sectional-completion/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>الإتمام Completion *</label>
+<div><label>Completion *</label>
 <select name='completion_state' required>
-<option value=''>اختر — choose</option>
-<option value='completed'>اكتمل — completed</option>
-<option value='not_yet'>لسه ما اكتملش — not yet completed</option></select></div>
-<div><label>تاريخ الإتمام Completion Date</label>
+<option value=''>choose</option>
+<option value='completed'>completed</option>
+<option value='not_yet'>not yet completed</option></select></div>
+<div><label>Completion Date</label>
 <input name='completion_date' type='date'></div>
-<div><label>مرجع الشهادة Certificate reference</label>
+<div><label>Certificate reference</label>
 <input name='certificate_reference'></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الإتمام — Correct completion</button></form>
+<button class='secondary'>Correct completion</button></form>
 <form method='post' action='/sectional-completion/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

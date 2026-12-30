@@ -11,3 +11,14 @@ Equipment, repatriation of personnel employed solely on the
 Works, and protecting and securing the Works, less advance
 payments, GCC 62.2, with no debt invented for a negative
 result.)
+
+- Each certificate is recorded at `/contracts/{id}/termination-payments`
+  with its basis chosen explicitly with no default and its money as
+  Decimal in a named currency; the PCC percentage is typed from the PCC
+  itself.
+- Fields belonging to the other basis are refused on the wrong basis,
+  and a certificate dated before the termination date is refused.
+- Correcting the description, cancelling, and restoring each need a
+  written reason and preserve the history; totals are kept per currency
+  separately, never mixed.
+- Source: SPD Small Works Sep 2025 GCC 62.1–62.2.

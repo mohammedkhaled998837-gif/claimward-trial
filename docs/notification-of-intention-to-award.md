@@ -9,3 +9,21 @@ during which a debriefing may be requested and/or a
 Procurement-related Complaint submitted; transmission
 method, recipient standing and response are explicit
 with no default and crossed fields refused.)
+
+## Record rules
+
+The notification is transmitted to every Bidder that submitted a bid
+(unless it already received an exclusion notification at an intermediate
+stage), to all Bidders at the same time by email or fax on a written
+date. It names the successful Bidder and the reason or reasons the
+recipient's bid was unsuccessful. Each record is one notification to one
+Bidder: the reference, the transmission date, the recipient and the
+successful Bidder are written as they are, and no Standstill Period date
+or deadline is calculated or invented. Successful is recorded with no
+unsuccessful reason, or unsuccessful with a written reason; no response
+is recorded with its basis and with no response date or details, or a
+debriefing request or complaint is recorded with its date and details
+and with no no-response basis. Correction, cancellation and restoration
+take a written reason and the history is kept; an archived contract
+refuses creation, correction and cancellation. Source: World Bank SPD
+Small Works September 2025 Section X.

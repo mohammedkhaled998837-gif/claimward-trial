@@ -88,9 +88,7 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                 if len(values) > 1 and (name == "host" or len(set(values)) > 1):
                     shown = ", ".join(repr(value[:80]) for value in values)
                     payload = (
-                        f"ترويسة {name.capitalize()} وصلت أكتر من مرة ({shown}) — "
-                        f"duplicate {name.capitalize()} header ({shown}): send it "
-                        "once; nothing was saved"
+                        f"duplicate {name.capitalize()} header ({shown}): send it once; nothing was saved"
                     ).encode()
                     self._plain_refusal(400 if name == "host" else 403, payload)
                     return
@@ -107,7 +105,6 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                 and (not port_match or (port_match.group(1) is not None and not 1 <= int(port_match.group(1)) <= 65535))
             ):
                 payload = (
-                    f"ترويسة Host ناقصة أو غير صالحة ({host!r}) — "
                     f"missing or invalid Host header ({host!r}): send "
                     "exactly one Host with a port from 1 to 65535; "
                     "nothing was saved"
@@ -132,7 +129,6 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                 # A malformed length is a named refusal, never a
                 # silently dropped connection.
                 payload = (
-                    f"Content-Length غير صالح ({raw_length!r}) — "
                     f"invalid Content-Length {raw_length!r}: send a "
                     "non-negative whole number of bytes; "
                     "nothing was saved"
@@ -141,8 +137,7 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                 return
             if length > MAX_BODY_BYTES:
                 payload = (
-                    f"حجم الطلب أكبر من الحد ({length} بايت، الحد "
-                    f"{MAX_BODY_BYTES} بايت) — request body too "
+                    f"request body too "
                     f"large: {length} bytes declared, the limit is "
                     f"{MAX_BODY_BYTES} bytes; split the file or "
                     "remove what is not needed, then send it again; "
@@ -158,7 +153,6 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                 # if the client is already gone the refusal send
                 # ends quietly in do_GET/do_POST.
                 payload = (
-                    f"الطلب وصل ناقص ({len(body)} من {length} بايت) — "
                     f"request arrived incomplete ({len(body)} of "
                     f"{length} bytes), so nothing was saved; "
                     "send the form again"

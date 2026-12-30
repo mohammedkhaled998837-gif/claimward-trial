@@ -23,7 +23,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_field, required_field
-from .store_identity import field_date, identity_key, name_too_long, reason_too_long
+from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import update_entry
 
 if TYPE_CHECKING:
@@ -64,7 +64,7 @@ def _create_site_possession(self: Store, contract_id: int, fields: dict[str, Any
         if too_long:
             raise ValueError(too_long)
         pcc_date = field_date(fields, "pcc_date", required=True)
-        assert pcc_date is not None
+        pcc_date = present(pcc_date, "pcc_date")
         dup = next(
             (
                 p
@@ -109,7 +109,7 @@ def _record_possession_given(self: Store, possession_id: int, fields: dict[str, 
                 " before recording another date; refused, nothing changed"
             )
         given = field_date(fields, "given_date", required=True)
-        assert given is not None
+        given = present(given, "given")
         late = (given - date.fromisoformat(row["pcc_date"])).days
         note = (
             f"possession given {given.isoformat()}, {late} day(s) after the"

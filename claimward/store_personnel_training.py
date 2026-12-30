@@ -39,23 +39,20 @@ if TYPE_CHECKING:
 
 TRAINING_KINDS = {
     "es_aspects": (
-        "ES aspects training incl. SEA/SH prohibition sensitization "
-        "and GCC 18.2 health and safety training — تدريب الجوانب البيئية والاجتماعية"
+        "ES aspects training incl. SEA/SH prohibition sensitization and GCC 18.2 health and safety training"
     ),
-    "sea_sh_supervisors": (
-        "SEA and SH training including its prevention, for personnel who supervise others — تدريب SEA/SH للمشرفين"
-    ),
-    "employer_personnel": ("ES aspects training by the Employer's Personnel — تدريب بواسطة أفراد صاحب العمل"),
+    "sea_sh_supervisors": "SEA and SH training including its prevention, for personnel who supervise others",
+    "employer_personnel": "ES aspects training by the Employer's Personnel",
 }
 
 AUDIENCES = {
-    "relevant_personnel": "relevant Contractor's Personnel — الأفراد المعنيون",
-    "supervises_others": "personnel who supervise other Contractor's Personnel — من يشرفون على غيرهم",
+    "relevant_personnel": "relevant Contractor's Personnel",
+    "supervises_others": "personnel who supervise other Contractor's Personnel",
 }
 
 BASES = {
-    "specification": "as stated in the Specification — كما هو منصوص في المواصفات",
-    "pm_instruction": "as instructed by the Project Manager — بتعليمات مدير المشروع",
+    "specification": "as stated in the Specification",
+    "pm_instruction": "as instructed by the Project Manager",
 }
 
 

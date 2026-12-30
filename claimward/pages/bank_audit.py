@@ -13,35 +13,35 @@ _CORRECT_FIELDS = _FIELDS[1:]
 
 def _entry_inputs() -> str:
     return """
-<div><label>تاريخ الطلب Requested on *</label>
+<div><label>Requested on *</label>
 <input name='requested_on' required></div>
-<div><label>المدقق Auditor appointed by the Bank *</label>
+<div><label>Auditor appointed by the Bank *</label>
 <input name='auditor' required></div>
-<div><label>الطرف Subject party *</label>
+<div><label>Subject party *</label>
 <input name='subject_party' required></div>
-<div><label>نوع المادة Material *</label>
+<div><label>Material *</label>
 <select name='material_kind' required>
-<option value=''>اختر — choose</option>
-<option value='accounts'>حسابات — accounts</option>
-<option value='records'>سجلات — records</option>
-<option value='other_documents'>مستندات أخرى — other documents</option>
+<option value=''>choose</option>
+<option value='accounts'>accounts</option>
+<option value='records'>records</option>
+<option value='other_documents'>other documents</option>
 </select></div>
-<div><label>الصلة Relation *</label>
+<div><label>Relation *</label>
 <select name='relation' required>
-<option value=''>اختر — choose</option>
-<option value='procurement'>عملية الشراء — procurement process</option>
-<option value='selection'>الاختيار — selection</option>
-<option value='contract_execution'>تنفيذ العقد — contract execution</option>
+<option value=''>choose</option>
+<option value='procurement'>procurement process</option>
+<option value='selection'>selection</option>
+<option value='contract_execution'>contract execution</option>
 </select></div>
-<div><label>الوصول Access *</label>
+<div><label>Access *</label>
 <select name='access_status' required>
-<option value=''>اختر — choose</option>
-<option value='permitted'>اتسمح — permitted</option>
-<option value='refused'>اترفض — refused</option>
+<option value=''>choose</option>
+<option value='permitted'>permitted</option>
+<option value='refused'>refused</option>
 </select></div>
-<div><label>تفاصيل الوصول Access details</label>
+<div><label>Access details</label>
 <input name='access_details'></div>
-<div><label>سبب الرفض Refusal reason</label>
+<div><label>Refusal reason</label>
 <input name='refusal_reason'></div>"""
 
 
@@ -54,58 +54,54 @@ class BankAuditMixin(PageHost):
         totals = self.store.bank_audit_totals(contract_id)
         blocks = [self._bank_audit_block(row) for row in rows]
         body = f"""
-<h1>فحص وتدقيق البنك — Bank inspection/audit</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>العقد بيطلب السماح للبنك بفحص كل الحسابات والسجلات
-والمستندات الأخرى المتعلقة بعملية الشراء أو الاختيار أو
-تنفيذ العقد، وتدقيقها بمدققين يعيّنهم البنك
-(Appendix A 2.2(e)). كل سجل طلب فحص/تدقيق واحد: المرجع
-وتاريخ الطلب والمدقق والطرف بيتكتبوا زي ما هما. نوع
-المادة والصلة والوصول صريحين من غير افتراضي: اتسمح
-بتفاصيل الوصول زي ما اتكتبت، أو اترفض بسبب الرفض زي ما
-اتكتب وبيتمسّى كده ضد البند، وخانات الحالة التانية
-بتترفض.
-المصدر: World Bank SPD Small Works Appendix A 2.2(e)
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The contract requires permitting the Bank to inspect all
+<h1>Bank inspection/audit</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The contract requires permitting the Bank to inspect all
 accounts, records and other documents relating to the
-procurement process, selection and/or contract execution,
-and have them audited by auditors appointed by the Bank,
-Appendix A 2.2(e).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتسمح Permitted</th>
-<th>اترفض Refused</th></tr>
+procurement process, selection or contract execution, and
+have them audited by auditors appointed by the Bank
+(Appendix A 2.2(e)). Each record is one inspection/audit
+request: the reference, requested-on date, auditor and
+subject party are written as they are. Material kind,
+relation and access are explicit with no default: permitted
+with the access details as typed, or refused with the refusal
+reason as typed and named as such against the clause, and the
+other status's fields are refused.
+Source: World Bank SPD Small Works Appendix A 2.2(e)
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
+</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Permitted</th>
+<th>Refused</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["permitted"]}</td>
 <td class='num'>{totals["refused"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات فحص/تدقيق بنك — no Bank inspection/audit records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>No Bank inspection/audit records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/bank-audits'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
+<div><label>Reference *</label><input name='reference' required></div>
 {_entry_inputs()}
 </div>
-<button>سجل — Record inspection/audit</button></form></div>"""
-        return page("فحص وتدقيق البنك", body)
+<button>Record inspection/audit</button></form></div>"""
+        return page("Bank inspection/audit", body)
 
     def _bank_audit_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>تاريخ الطلب Requested on: {esc(row["requested_on"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(bank_audit_standing(row))}</strong></p>
+<p>Requested on: {esc(row["requested_on"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(bank_audit_standing(row))}</strong></p>
 <form method='post' action='/bank-audits/{row["id"]}/correct'>
 <div class='grid'>
 {_entry_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الوصول — Correct access</button></form>
+<button class='secondary'>Correct access</button></form>
 <form method='post' action='/bank-audits/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

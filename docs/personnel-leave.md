@@ -9,3 +9,16 @@ required by applicable laws or as stated in the Specification,
 GCC 9.4.7. Leave type and basis are explicit with no default,
 taken above entitlement is refused naming the clause, and
 remaining/exhausted are derived and named.)
+
+- Each record is one person's leave entitlement in a period: the basis
+  reference and the festivals and customs regarded are typed exactly as
+  they are, and no law is invented.
+- Entitlement and taken days are Decimal; taken above entitlement is
+  refused naming GCC 9.4.7, the remainder is computed, and exhausted
+  leave is named.
+- A second standing record for the same person and same type with an
+  overlapping period is refused so leave is not counted twice.
+- Correcting taken days, cancelling, and restoring each need a written
+  reason and preserve the history; an archived contract refuses
+  creation, correction, and cancelling.
+- Source: World Bank SPD Small Works Sep 2025 GCC 9.4.7.

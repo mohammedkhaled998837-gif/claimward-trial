@@ -16,15 +16,13 @@ from typing import Any
 
 ENCODINGS = {
     "utf-8": "UTF-8",
-    "windows-1256": "Windows-1256 (Excel عربي على ويندوز)",
+    "windows-1256": "Windows-1256 (Arabic Excel on Windows)",
 }
 
 
 def _decode_csv(data: bytes, encoding: str) -> str:
     if encoding not in ENCODINGS:
-        raise ValueError(
-            "choose the file encoding explicitly: UTF-8 or Windows-1256 (اختر ترميز الملف: UTF-8 أو Windows-1256)"
-        )
+        raise ValueError("choose the file encoding explicitly: UTF-8 or Windows-1256")
     if data.startswith(b"%PDF-"):
         # The consultant's PDF picked in the CSV import. Its
         # binary streams carry NUL bytes, so it would otherwise
@@ -33,9 +31,7 @@ def _decode_csv(data: bytes, encoding: str) -> str:
         raise ValueError(
             "the file is a PDF document, not CSV text — export "
             "the sheet as CSV UTF-8 or Windows-1256 and import "
-            "again; 0 imported. "
-            "(الملف مستند PDF، مش نص CSV — صدّر الشيت CSV "
-            "UTF-8 أو Windows-1256 واستورد تاني؛ ما دخلش حاجة)"
+            "again; 0 imported."
         )
     if data.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"GIF87a", b"GIF89a")):
         # A photo of a delivery note or diary page (JPEG/PNG/GIF)
@@ -46,9 +42,7 @@ def _decode_csv(data: bytes, encoding: str) -> str:
         raise ValueError(
             "the file is an image (a photo), not CSV text — type "
             "or export the rows as CSV UTF-8 or Windows-1256 and "
-            "import again; 0 imported. "
-            "(الملف صورة، مش نص CSV — اكتب الصفوف أو صدّرها CSV "
-            "UTF-8 أو Windows-1256 واستورد تاني؛ ما دخلش حاجة)"
+            "import again; 0 imported."
         )
     if data.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")):
         # The Excel workbook itself (.xlsx is a ZIP, old .xls an
@@ -58,9 +52,7 @@ def _decode_csv(data: bytes, encoding: str) -> str:
         raise ValueError(
             "the file is an Excel workbook (.xlsx/.xls), not CSV "
             "text — save the sheet as CSV UTF-8 or Windows-1256 "
-            "and import again; 0 imported. "
-            "(الملف كتاب إكسيل، مش نص CSV — احفظ الشيت CSV "
-            "UTF-8 أو Windows-1256 واستورد تاني؛ ما دخلش حاجة)"
+            "and import again; 0 imported."
         )
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         # Excel "Unicode Text" saves UTF-16 with this mark. It is
@@ -70,9 +62,7 @@ def _decode_csv(data: bytes, encoding: str) -> str:
         raise ValueError(
             "the file is UTF-16 (Excel Unicode Text), which is "
             "neither UTF-8 nor Windows-1256 — save it as CSV "
-            "UTF-8 or Windows-1256 and import again; 0 imported. "
-            "(الملف UTF-16، مش UTF-8 ولا Windows-1256 — احفظه "
-            "CSV UTF-8 أو Windows-1256 واستورد تاني؛ ما دخلش حاجة)"
+            "UTF-8 or Windows-1256 and import again; 0 imported."
         )
     if b"\x00" in data:
         # UTF-16 without its mark (some editors/tools save it so)
@@ -82,9 +72,7 @@ def _decode_csv(data: bytes, encoding: str) -> str:
         raise ValueError(
             "the file looks UTF-16 (it contains NUL bytes), which is "
             "neither UTF-8 nor Windows-1256 — save it as CSV "
-            "UTF-8 or Windows-1256 and import again; 0 imported. "
-            "(الملف شكله UTF-16، مش UTF-8 ولا Windows-1256 — احفظه "
-            "CSV UTF-8 أو Windows-1256 واستورد تاني؛ ما دخلش حاجة)"
+            "UTF-8 or Windows-1256 and import again; 0 imported."
         )
     if encoding != "utf-8" and data.startswith(b"\xef\xbb\xbf"):
         # The mark is a signature: Excel "CSV UTF-8" wrote it, so
@@ -92,9 +80,7 @@ def _decode_csv(data: bytes, encoding: str) -> str:
         # instead of gluing the mark to the first header name.
         raise ValueError(
             "the file starts with the UTF-8 byte order mark, so it is "
-            "UTF-8 — choose UTF-8 and import again; 0 imported. "
-            "(الملف بيبدأ بعلامة UTF-8، فهو UTF-8 — اختر UTF-8 "
-            "واستورد تاني؛ ما دخلش حاجة)"
+            "UTF-8 — choose UTF-8 and import again; 0 imported."
         )
     if encoding == "windows-1256":
         # A UTF-8 Arabic file without the mark decodes cleanly as
@@ -109,10 +95,7 @@ def _decode_csv(data: bytes, encoding: str) -> str:
             as_utf8 = ""
         if sum("\u0600" <= char <= "\u06ff" for char in as_utf8) >= 2:
             raise ValueError(
-                "the file is UTF-8 Arabic text, not Windows-1256 — "
-                "choose UTF-8 and import again; 0 imported. "
-                "(الملف عربي UTF-8، مش Windows-1256 — اختر UTF-8 "
-                "واستورد تاني؛ ما دخلش حاجة)"
+                "the file is UTF-8 Arabic text, not Windows-1256 — choose UTF-8 and import again; 0 imported."
             )
     codec = "utf-8-sig" if encoding == "utf-8" else "cp1256"
     try:
@@ -122,8 +105,7 @@ def _decode_csv(data: bytes, encoding: str) -> str:
         raise ValueError(
             f"the file is not valid {ENCODINGS[encoding]} — "
             f"0 imported. If Excel on Windows saved the Arabic text, "
-            f"choose {other} and import again. "
-            f"(الملف مش {ENCODINGS[encoding]} سليم — ما دخلش حاجة)"
+            f"choose {other} and import again."
         ) from None
 
 
@@ -148,9 +130,7 @@ def csv_text_and_delimiter(text: str) -> tuple[str, str]:
                 f"the file starts with the Excel directive sep={delimiter}, "
                 "but its header row does not use that separator — "
                 "0 imported. Save it from Excel again or remove the "
-                "sep= line and import again. "
-                f"(الملف بيبدأ بتوجيه إكسيل sep={delimiter} بس سطر "
-                "العناوين مش بيستخدم الفاصل ده — ما دخلش حاجة)"
+                "sep= line and import again."
             )
         # Drop only the directive line, byte for byte after it, so
         # quoted fields spanning lines survive untouched.
@@ -165,9 +145,7 @@ def csv_text_and_delimiter(text: str) -> tuple[str, str]:
     if "\t" in first_line:
         return text, "\t"
     raise ValueError(
-        "could not find a delimiter (comma or semicolon) in the "
-        "header row — the delimiter looks wrong; 0 imported. "
-        "(الفاصل بين الأعمدة مش واضح: لازم فاصلة أو فاصلة منقوطة)"
+        "could not find a delimiter (comma or semicolon) in the header row — the delimiter looks wrong; 0 imported."
     )
 
 

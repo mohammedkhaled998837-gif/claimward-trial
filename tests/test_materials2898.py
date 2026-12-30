@@ -23,6 +23,7 @@ from claimward.web import App
 from tests.test_web_day import BOQ_CSV, CONTRACT_FORM
 
 D = Decimal
+# Arabic material name below is user data, kept as written.
 MAT = {
     "reference": ["MAT-1"],
     "name": ["طوب Bricks"],

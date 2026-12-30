@@ -22,3 +22,12 @@ calculating, submitting or certifying a claim containing that item
 is refused by name. The value of
 a consultant quantity deduction is that same cumulative-amount
 movement, never quantity x rate alone.)
+The frozen previously certified amount is never recalculated, so a
+rounding piastre is neither lost nor repeated between months; any
+piastre difference left by an older calculation appears once, in the
+current amount of the next claim. When an approved amendment decision
+explicitly reaches back to quantities certified before a rate change,
+the difference on those quantities is shown as the named line in the
+next claim and the old certified claim itself is not changed. A
+quantity reduction, whether a deduction or a correction, comes off
+the most recent rate part first.

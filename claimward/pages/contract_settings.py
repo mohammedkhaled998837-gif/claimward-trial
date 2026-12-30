@@ -12,7 +12,7 @@ class ContractSettingsMixin(PageHost):
     def settings_page(self, contract_id: int) -> Response:
         contract = self.store.get_contract(contract_id)
         if not contract:
-            return error_page(["العقد غير موجود"], status=404)
+            return error_page(["Contract not found"], status=404)
         c = contract
         frozen = [
             cl for cl in self.store.list_claims(contract_id) if cl["status"] in ("submitted", "certified", "superseded")
@@ -22,30 +22,21 @@ class ContractSettingsMixin(PageHost):
         if frozen or payments:
             currency_confirm = f"""
 <div class='warn'><label><input type='checkbox'
- name='confirm_currency_change' value='1'> أؤكد تغيير العملة من
-{esc(c["currency"])} لو غيّرتها فوق: فيه {len(frozen)} مستخلص
-مقدّم/معتمد و{len(payments)} دفعة مسجلة بأرقام مجمّدة
-بـ{esc(c["currency"])}، وتغيير العملة هيعيد تسمية التاريخ ده
-في المحفظة (الـCSV المعتمد بيحتفظ بـ{esc(c["currency"])}).
-علّم هنا بس لو عملة العقد نفسها كانت متسجلة غلط —
+ name='confirm_currency_change' value='1'> I confirm changing the
+currency from {esc(c["currency"])} if you changed it above —
 confirm_currency_change: changing the currency relabels
 {len(frozen)} submitted/certified claim(s) and {len(payments)}
 recorded payment(s) frozen in {esc(c["currency"])}; tick only
-if the contract currency itself was recorded wrong.</label></div>"""
+if the contract currency itself was recorded wrong.
+The relabelling is in the portfolio; the certified CSV keeps
+{esc(c["currency"])}.</label></div>"""
         history_confirm = ""
         if frozen or payments:
             history_confirm = f"""
 <div class='warn'><label><input type='checkbox'
- name='confirm_settings_history_change' value='1'> أؤكد تغيير
-إعدادات العقد اللي اتحسب بيها التاريخ المجمّد (قيمة العقد، تاريخ
-الإتمام، المحتجز، الدفعة المقدمة واستردادها، غرامة التأخير وحدها،
-فترة العيوب، استحقاق الدفع، التقريب، شهر بداية السنة المالية،
-نظام العقد، قاعدة إعادة التسعير وحدّاها) لو غيّرت أي واحدة منها:
-فيه {len(frozen)} مستخلص مقدّم/معتمد و{len(payments)} دفعة
-مسجلة بأرقام مجمّدة بالإعدادات الحالية، والتغيير هيعيد تسمية
-التاريخ ده (قيمة العقد بتتطبع كقيمة أصلية في المحفظة) مع إن
-الأرقام المعتمدة نفسها ثابتة. علّم هنا بس لو إعدادات العقد نفسها
-كانت متسجلة غلط —
+ name='confirm_settings_history_change' value='1'> I confirm changing
+the contract settings the frozen history was calculated with, if you
+changed any of them —
 confirm_settings_history_change: changing the contract amount,
 completion date, retention, advance, delay damages, defects
 period, payment due days, rounding, fiscal-year start month,
@@ -53,26 +44,28 @@ rule set or the rerate rule and its thresholds after
 {len(frozen)} submitted/certified claim(s) and {len(payments)}
 recorded payment(s) relabels history frozen under the current
 settings; tick only if the contract settings themselves were
-recorded wrong.</label></div>"""
+recorded wrong. The advance recovery and the delay-damages cap are
+included in those settings; the contract amount is printed as the
+original value in the portfolio, although the certified figures
+themselves stay fixed.</label></div>"""
         body = f"""
 <p><a href='/contracts/{contract_id}'>← {esc(c["name"])}</a></p>
-<h1>تصحيح إعدادات العقد — Correct contract settings</h1>
-<p><small>التصحيح بيأثر على المسودات والمستخلصات الجاية؛ المستخلصات
-المقدّمة والمعتمدة أرقامها مجمّدة ومش هتتغير، وهيظهر لك أثر التغيير على المسودات
-بعد الحفظ. Submitted and certified claims keep their frozen figures;
+<h1>Correct contract settings</h1>
+<p><small>The correction affects drafts and future claims.
+Submitted and certified claims keep their frozen figures;
 the effect on drafts is shown after saving.</small></p>
 <form method='post' action='/contracts/{contract_id}/settings'>
 <div class='grid'>
-<div><label>اسم العقد *</label><input name='name' required
+<div><label>Contract name *</label><input name='name' required
  value='{esc(c["name"])}'></div>
-<div><label>المشروع</label><input name='project'
+<div><label>Project</label><input name='project'
  value='{esc(c["project"])}'></div>
-<div><label>المالك</label><input name='owner' value='{esc(c["owner"])}'></div>
-<div><label>الاستشاري</label><input name='consultant'
+<div><label>Owner</label><input name='owner' value='{esc(c["owner"])}'></div>
+<div><label>Consultant</label><input name='consultant'
  value='{esc(c["consultant"])}'></div>
-<div><label>مهندس المكتب الفني الحالي</label><input name='engineer'
+<div><label>Current technical-office engineer</label><input name='engineer'
  value='{esc(c.get("engineer") or "")}'></div>
-<div><label>شهر بداية السنة المالية *</label>
+<div><label>Fiscal year start month *</label>
 {
             _select(
                 "fiscal_year_start_month",
@@ -80,139 +73,145 @@ the effect on drafts is shown after saving.</small></p>
                 str(c.get("fiscal_year_start_month") or ""),
             )
         }</div>
-<div><label>رقم العقد</label><input name='contract_number'
+<div><label>Contract number</label><input name='contract_number'
  value='{esc(c.get("contract_number") or "")}'></div>
-<div><label>المقاول</label><input name='contractor'
+<div><label>Contractor</label><input name='contractor'
  value='{esc(c.get("contractor") or "")}'></div>
-<div><label>عنوان المقاول</label><input name='contractor_address'
+<div><label>Contractor address</label><input name='contractor_address'
  value='{esc(c.get("contractor_address") or "")}'></div>
-<div><label>المستفيد من الدفع</label><input name='payee'
+<div><label>Payee</label><input name='payee'
  value='{esc(c.get("payee") or "")}'></div>
-<div><label>جهة الاتصال</label><input name='contact'
+<div><label>Contact</label><input name='contact'
  value='{esc(c.get("contact") or "")}'></div>
-<div><label>البلد — Country *</label><input name='country' required
+<div><label>Country *</label><input name='country' required
  value='{esc(c.get("country") or "")}'></div>
-<div><label>العملة *</label><input name='currency' required
+<div><label>Currency *</label><input name='currency' required
  value='{esc(c["currency"])}'></div>
 {currency_confirm}
-<div><label>نظام العقد *</label>
+<div><label>Contract rule set *</label>
 {
             _select(
                 "rule_set",
                 [
-                    ("World Bank SPD Small Works (September 2025)", "World Bank SPD Small Works — سبتمبر 2025"),
-                    ("World Bank SPD Small Works (Dec 2019)", "World Bank SPD Small Works — ديسمبر 2019"),
+                    ("World Bank SPD Small Works (September 2025)", "World Bank SPD Small Works — September 2025"),
+                    ("World Bank SPD Small Works (Dec 2019)", "World Bank SPD Small Works — December 2019"),
                     ("FAR construction clauses (52.232-5 / 52.232-27)", "FAR 52.232-5 / 52.232-27"),
-                    ("other", "نظام آخر / other"),
+                    ("other", "other"),
                 ],
                 c["rule_set"],
             )
         }
 {_rule_source_links()}</div>
 {history_confirm}
-<div><label>قيمة العقد الأصلية *</label>
+<div><label>Original contract amount *</label>
 <input name='contract_amount' required value='{esc(c["contract_amount"])}'></div>
-<div><label>تاريخ الإتمام</label><input name='completion_date'
+<div><label>Completion date</label><input name='completion_date'
  value='{esc(c["completion_date"])}'></div>
-<div><label>نسبة المحتجز % *</label>
+<div><label>Retention % *</label>
 <input name='retention_pct' required value='{esc(c["retention_pct"])}'></div>
-<div><label>صرف المحتجز *</label>
+<div><label>Retention release *</label>
 {_select("retention_release_mode", list(RETENTION_RELEASE_MODES.items()), c["retention_release_mode"])}</div>
-<div><label>الدفعة المقدمة *</label>
-{_select("advance_kind", [("percent", "نسبة %"), ("amount", "مبلغ"), ("none", "مفيش")], c["advance_kind"])}</div>
-<div><label>قيمة الدفعة</label>
+<div><label>Advance payment *</label>
+{_select("advance_kind", [("percent", "Percent %"), ("amount", "Amount"), ("none", "None")], c["advance_kind"])}</div>
+<div><label>Advance value</label>
 <input name='advance_value' value='{esc(c["advance_value"] or "")}'></div>
-<div><label>طريقة الاسترداد *</label>
+<div><label>Advance recovery method *</label>
 {_select("advance_recovery_method", list(ADVANCE_RECOVERY_METHODS.items()), c["advance_recovery_method"])}</div>
-<div><label>قيمة الاسترداد</label>
+<div><label>Recovery value</label>
 <input name='advance_recovery_value'
  value='{esc(c["advance_recovery_value"] or "")}'></div>
-<div><label>غرامة التأخير *</label>
+<div><label>Delay damages *</label>
 {
             _select(
                 "ld_rate_kind",
-                [("amount_per_day", "مبلغ/يوم"), ("percent_per_day", "%/يوم"), ("none", "مفيش")],
+                [("amount_per_day", "Amount/day"), ("percent_per_day", "%/day"), ("none", "None")],
                 c["ld_rate_kind"],
             )
         }</div>
-<div><label>معدل الغرامة</label>
+<div><label>Damages rate</label>
 <input name='ld_rate_value' value='{esc(c["ld_rate_value"] or "")}'></div>
-<div><label>حد الغرامة *</label>
-{_select("ld_cap_kind", [("amount", "مبلغ"), ("percent", "%"), ("none", "بدون حد")], c["ld_cap_kind"])}</div>
-<div><label>قيمة الحد</label>
+<div><label>Damages cap *</label>
+{_select("ld_cap_kind", [("amount", "Amount"), ("percent", "%"), ("none", "No cap")], c["ld_cap_kind"])}</div>
+<div><label>Cap value</label>
 <input name='ld_cap_value' value='{esc(c["ld_cap_value"] or "")}'></div>
-<div><label>أساس النسب *</label>
-{_select("ld_cap_basis", [("original", "القيمة الأصلية"), ("revised", "بعد أوامر التغيير")], c["ld_cap_basis"])}</div>
-<div><label>فترة ضمان العيوب (يوم، PCC 38.1) *</label>
+<div><label>Percentage basis *</label>
+{
+            _select(
+                "ld_cap_basis",
+                [("original", "Original amount"), ("revised", "After variation orders")],
+                c["ld_cap_basis"],
+            )
+        }</div>
+<div><label>Defects liability period (days, PCC 38.1) *</label>
 <input name='defects_liability_days'
  value='{esc(c.get("defects_liability_days") or "")}'></div>
-<div><label>أو فترة ضمان العيوب (شهر)</label>
+<div><label>Or defects liability period (months)</label>
 <input name='defects_liability_months'
  value='{esc(c.get("defects_liability_months") or "")}'></div>
-<div><label>مكافأة الإنهاء المبكر (GCC 52.1)</label>
+<div><label>Early-completion bonus (GCC 52.1)</label>
 {
             _select(
                 "bonus_rate_kind",
-                [("amount_per_day", "مبلغ/يوم بدري"), ("percent_per_day", "%/يوم بدري"), ("none", "مفيش مكافأة")],
+                [("amount_per_day", "Amount/early day"), ("percent_per_day", "%/early day"), ("none", "No bonus")],
                 c.get("bonus_rate_kind") or "",
                 required=False,
             )
         }
-<small>فاضية = مش مسجلة، مش معناها مفيش — blank means not recorded, not none.</small></div>
-<div><label>معدل المكافأة</label>
+<small>blank means not recorded, not none.</small></div>
+<div><label>Bonus rate</label>
 <input name='bonus_rate_value' value='{esc(c.get("bonus_rate_value") or "")}'></div>
-<div><label>حد المكافأة</label>
+<div><label>Bonus cap</label>
 {
             _select(
                 "bonus_cap_kind",
-                [("amount", "مبلغ"), ("percent", "%"), ("none", "بدون حد")],
+                [("amount", "Amount"), ("percent", "%"), ("none", "No cap")],
                 c.get("bonus_cap_kind") or "",
                 required=False,
             )
         }</div>
-<div><label>قيمة حد المكافأة</label>
+<div><label>Bonus cap value</label>
 <input name='bonus_cap_value' value='{esc(c.get("bonus_cap_value") or "")}'></div>
-<div><label>أساس نسبة المكافأة</label>
+<div><label>Bonus percentage basis</label>
 {
             _select(
                 "bonus_cap_basis",
-                [("original", "القيمة الأصلية"), ("revised", "السعر النهائي بعد أوامر التغيير")],
+                [("original", "Original amount"), ("revised", "Final price after variation orders")],
                 c.get("bonus_cap_basis") or "",
                 required=False,
             )
         }</div>
-<div><label>استحقاق الدفع بعد الشهادة (يوم) *</label>
+<div><label>Payment due days after certificate *</label>
 <input name='payment_due_days' required
  value='{esc(c.get("payment_due_days") or "")}'></div>
-<div><label>قاعدة إعادة التسعير *</label>
+<div><label>Re-rating rule *</label>
 {
             _select(
                 "rerate_mode",
                 [
-                    ("adjustment_decision", "تعديل بقرار معتمد بعد الحدين (GCC 41.1)"),
-                    ("no_adjustment", "مفيش إعادة تسعير"),
+                    ("adjustment_decision", "Adjustment by approved decision past both thresholds (GCC 41.1)"),
+                    ("no_adjustment", "No re-rating"),
                 ],
                 c.get("rerate_mode") or "",
             )
         }</div>
-<div><label>حد اختلاف الكمية %</label>
+<div><label>Quantity-difference threshold %</label>
 <input name='rerate_qty_threshold_pct'
  value='{esc(c.get("rerate_qty_threshold_pct") or "")}'></div>
-<div><label>حد قيمة التغيير %</label>
+<div><label>Change-value threshold %</label>
 <input name='rerate_value_threshold_pct'
  value='{esc(c.get("rerate_value_threshold_pct") or "")}'></div>
 {_price_fields(c)}
-<div><label>قاعدة التقريب *</label>
+<div><label>Rounding rule *</label>
 {_select("rounding_rule", list(ROUNDING_RULES.items()), c["rounding_rule"])}</div>
 </div>
-<p><button type='submit'>حفظ التصحيح وعرض أثره — Save and show effect</button></p>
+<p><button type='submit'>Save and show effect</button></p>
 </form>"""
-        return page("إعدادات العقد", body)
+        return page("Contract settings", body)
 
     def update_settings(self, contract_id: int, form: Form) -> Response:
         contract = self.store.get_contract(contract_id)
         if not contract:
-            return error_page(["العقد غير موجود"], status=404)
+            return error_page(["Contract not found"], status=404)
         fields, errors = self._validate_contract_form(form, exclude_contract_id=contract_id)
         if errors:
             return error_page(errors, f"/contracts/{contract_id}/settings")
@@ -250,17 +249,17 @@ the effect on drafts is shown after saving.</small></p>
             after = result["summary"]["net_current"]
             stale = stale_price_index_errors(updated, draft["period_from"], draft["period_to"])
             effect_rows.append(
-                f"<li>مسودة مستخلص {draft['number']}: الصافي كان "
-                f"{fmt(before[draft['id']])} وبقى {fmt(after)}"
+                f"<li>Draft claim {draft['number']}: net was "
+                f"{fmt(before[draft['id']])} and became {fmt(after)}"
                 + ("<br><strong>" + "<br>".join(esc(e) for e in stale) + "</strong>" if stale else "")
                 + "</li>"
             )
         body = f"""
-<h1>اتحفظ تصحيح الإعدادات — Settings corrected</h1>
-<div class='ok'><p>اللي اتغيّر: {esc(", ".join(changed) or "لا شيء")}</p>
-<p>أثر التغيير على المسودات:</p>
-<ul>{"".join(effect_rows) or "<li>مفيش مسودات</li>"}</ul>
-<p>المستخلصات المقدّمة والمعتمدة أرقامها مجمّدة زي ما هي؛ التصحيح
-بيأثر على المسودات والمستخلصات الجاية بس.</p></div>
-<p><a href='/contracts/{contract_id}'>← العقد</a></p>"""
-        return page("تصحيح الإعدادات", body)
+<h1>Settings corrected</h1>
+<div class='ok'><p>Changed: {esc(", ".join(changed) or "nothing")}</p>
+<p>Effect on drafts:</p>
+<ul>{"".join(effect_rows) or "<li>No drafts</li>"}</ul>
+<p>Submitted and certified claims keep their frozen figures exactly
+as they are; the correction affects only drafts and future claims.</p></div>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>"""
+        return page("Correct settings", body)

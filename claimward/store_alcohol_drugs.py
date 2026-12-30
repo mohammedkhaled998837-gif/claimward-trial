@@ -43,32 +43,32 @@ if TYPE_CHECKING:
     from .store import Store
 
 SUBSTANCE_TYPES = {
-    "alcoholic_liquor": "Alcoholic liquor — مشروبات كحولية",
-    "drugs": "Drugs — مخدرات",
+    "alcoholic_liquor": "Alcoholic liquor",
+    "drugs": "Drugs",
 }
 
 ACTS = {
-    "import": "Import — استيراد",
-    "sell": "Sell — بيع",
-    "give": "Give — إعطاء",
-    "barter": "Barter — مقايضة",
-    "dispose": "Otherwise dispose of — تصرف آخر",
-    "permit_personnel": "Permit or allow by Personnel — السماح للأفراد",
+    "import": "Import",
+    "sell": "Sell",
+    "give": "Give",
+    "barter": "Barter",
+    "dispose": "Otherwise dispose of",
+    "permit_personnel": "Permit or allow by Personnel",
 }
 
 ACTOR_GROUPS = {
-    "contractor": "Contractor — المقاول",
-    "personnel": "Contractor's Personnel — أفراد المقاول",
+    "contractor": "Contractor",
+    "personnel": "Contractor's Personnel",
 }
 
 REVIEW_STATES = {
-    "reviewed": "Reviewed — اتراجعت",
-    "not_yet": "Not yet reviewed — لسه ما اتراجعتش",
+    "reviewed": "Reviewed",
+    "not_yet": "Not yet reviewed",
 }
 
 INCIDENT_STATES = {
-    "none": "No incident — مفيش حادثة",
-    "occurred": "Incident occurred — حصلت حادثة",
+    "none": "No incident",
+    "occurred": "Incident occurred",
 }
 
 
@@ -153,9 +153,7 @@ def alcohol_drugs_standing(row: dict[str, Any]) -> str:
     """Named standing of one control; incident named against the clause."""
     if row["status"] != "standing":
         return f"entry {row['status']} — not counted"
-    review = (
-        f"reviewed {row['review_date']}" if row["review_state"] == "reviewed" else "not yet reviewed — لسه ما اتراجعتش"
-    )
+    review = f"reviewed {row['review_date']}" if row["review_state"] == "reviewed" else "not yet reviewed"
     incident = (
         f"incident occurred {row['incident_date']} — against GCC 9.4.11"
         if row["incident_state"] == "occurred"

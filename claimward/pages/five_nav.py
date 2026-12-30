@@ -13,11 +13,11 @@ RFI as-of date, a search query). The landmark stays out of print.
 from __future__ import annotations
 
 FIVE_SCREENS = (
-    ("materials", "المواد في الموقع — Materials on site"),
-    ("site-diary", "يومية الموقع — Site diary"),
-    ("temporary-works", "RFI والتقديمات — RFI and submittals"),
-    ("cash-flow-forecasts", "تكلفة الإتمام — Cost to complete"),
-    ("purchase-orders", "أوامر الشراء — Purchase orders"),
+    ("materials", "Materials on site"),
+    ("site-diary", "Site diary"),
+    ("temporary-works", "RFI and submittals"),
+    ("cash-flow-forecasts", "Cost to complete"),
+    ("purchase-orders", "Purchase orders"),
 )
 
 
@@ -27,7 +27,7 @@ def five_nav(
     label: str,
     export: tuple[str, str] | None = None,
 ) -> str:
-    links = [f"<a href='/contracts/{contract_id}'>← العقد Contract</a>"]
+    links = [f"<a href='/contracts/{contract_id}'>← Contract</a>"]
     for slug, name in FIVE_SCREENS:
         href = f"/contracts/{contract_id}/{slug}"
         if slug == current:

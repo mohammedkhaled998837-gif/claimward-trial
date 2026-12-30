@@ -33,9 +33,9 @@ if TYPE_CHECKING:
     from .store import Store
 
 CONDUCT_TYPES = {
-    "unlawful": "unlawful conduct — سلوك غير قانوني",
-    "riotous": "riotous conduct — سلوك شغب",
-    "disorderly": "disorderly conduct — سلوك غير منضبط",
+    "unlawful": "unlawful conduct",
+    "riotous": "riotous conduct",
+    "disorderly": "disorderly conduct",
 }
 
 

@@ -13,59 +13,65 @@ from typing import Any
 FINAL_CHECKLIST_ITEMS = (
     (
         "quantities",
-        "الكميات النهائية لكل البنود وتجاوزات المقايسة وأعلام GCC 41 محسومة",
+        "Final quantities for all items, BOQ overruns and GCC 41 flags resolved",
         "Final measured quantities; BOQ overruns and GCC 41 flags resolved",
     ),
     (
         "variations",
-        "أوامر التغيير: المعتمد بفلوسه وغير المعتمد بصفر وحالته",
+        "Variations: approved with their money, unapproved at zero with their status",
         "Variations: approved in money, unapproved listed at zero with status",
     ),
     (
         "price_adjustment",
-        "المؤشرات النهائية وتصحيحات المؤشر مسوّاة أو لا فروق أسعار في العقد",
+        "Final indices and index corrections settled, or no price adjustment in the contract",
         "Final price indices and index corrections settled, or no price adjustment",
     ),
     (
         "claim_events",
-        "المطالبات كلها مقررة والإطالة المعتمدة مرة واحدة والمرفوض ظاهر",
+        "All claims decided, certified prolongation counted once, and rejected ones shown",
         "Claim events decided; certified prolongation once; rejected listed",
     ),
     (
         "delay",
-        "شهادة الإتمام والمدد الإضافية وغرامة التأخير التراكمية بالحد والتصحيحات",
+        "Completion certificate, extensions of time, cumulative delay damages with cap and corrections",
         "Completion certificate, EOTs, cumulative capped delay damages, corrections",
     ),
     (
         "taking_over",
-        "استلام المالك للموقع والأعمال بدليل وتاريخه (GCC 58.1: خلال 7 أيام من شهادة الإتمام)",
+        "Employer taking over Site and Works, with evidence and its date "
+        "(GCC 58.1: within 7 days of the completion certificate)",
         "Employer taking over Site and Works, evidence and date (GCC 58.1: within seven days of the completion certificate)",
     ),
     (
         "advance",
-        "الدفعة المقدمة مستردة بالكامل (رصيد 0.00) أو الرد مسجل",
+        "Advance fully recovered (balance 0.00) or repayment recorded",
         "Advance fully recovered (balance 0.00 shown) or repayment recorded",
     ),
     (
         "retention",
-        "المحتجز: النصف عند الإتمام وشرط وتاريخ النصف الثاني وأي ضمان بديل",
+        "Retention: half at completion, condition and date of the second half, and any substitute guarantee",
         "Retention halves, second-half condition/date, guarantee substitution",
     ),
-    ("deductions", "الخصومات كلها بسببها وتسويتها", "Deductions each with reason and resolution"),
+    (
+        "deductions",
+        "All deductions with their reason and resolution",
+        "Deductions each with reason and resolution",
+    ),
     (
         "payments",
-        "دفتر الدفعات: المعتمد = المدفوع + الباقي وفائدة التأخير مسوّاة أو متنازل عنها بسجل",
+        "Payments ledger: certified = paid + balance, and late interest settled or waived with a record",
         "Payments ledger identity; overdue interest settled or waived with record",
     ),
     (
         "final_account",
-        "تاريخ تقديم الحساب الختامي ورد مدير المشروع (شهادة أو جدول تصحيحات)",
+        "Final account submission date and PM response (certificate or schedule of corrections)",
         "Final account submitted date; PM certificate or schedule of corrections",
     ),
-    ("release", "مستندات الإبراء/التنازل مسجلة", "Release/waiver documents recorded"),
+    ("release", "Release/waiver documents recorded", "Release/waiver documents recorded"),
     (
         "closing_numbers",
-        "أرقام الإغلاق مطبوعة: قيمة العقد النهائية والمعتمد والمدفوع والباقي والمحتجز وشرط صرفه",
+        "Closing numbers printed: final contract value, certified, paid, balance, "
+        "retention held and its release condition",
         "Closing numbers printed with retention still held and release condition",
     ),
 )

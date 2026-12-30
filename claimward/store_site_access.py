@@ -34,7 +34,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_field, required_field
-from .store_identity import field_date, identity_key, name_too_long, reason_too_long
+from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import insert_entry, update_entry
 
 if TYPE_CHECKING:
@@ -103,7 +103,8 @@ def _create_site_access_event(self: Store, contract_id: int, fields: dict[str, A
             raise ValueError(too_long)
         event_date = field_date(fields, "event_date", required=True)
         due_date = field_date(fields, "due_date", required=True)
-        assert event_date is not None and due_date is not None
+        event_date = present(event_date, "event_date")
+        due_date = present(due_date, "due_date")
         if due_date < event_date:
             raise ValueError(
                 f"due date {due_date.isoformat()} is before the event date"
@@ -168,7 +169,7 @@ def _complete_site_access_event(self: Store, event_id: int, fields: dict[str, An
                 " nothing changed"
             )
         completed = field_date(fields, "completed_date", required=True)
-        assert completed is not None
+        completed = present(completed, "completed")
         if completed < date.fromisoformat(row["event_date"]):
             raise ValueError(
                 f"completed {completed.isoformat()} is before the event date"

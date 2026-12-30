@@ -17,7 +17,6 @@ class ClaimReworkMixin(PageHost):
         if not claim or claim["status"] != "submitted" or not deduction or deduction["claim_id"] != claim_id:
             return error_page(
                 [
-                    "الخصم يتصحح قبل الاعتماد بس ومن مستخلصه نفسه — "
                     "deductions are corrected before certification and "
                     "only through their own claim; after that, supersede "
                     "the claim. Nothing was deleted."
@@ -41,8 +40,7 @@ class ClaimReworkMixin(PageHost):
         if not claim or claim["status"] in ("certified", "superseded") or not sheet or sheet["claim_id"] != claim_id:
             return error_page(
                 [
-                    "المستخلص المعتمد مقفول وكشف الحصر بيتحذف من "
-                    "مستخلصه نفسه بس — supersede a certified claim to "
+                    "the certified claim is locked — supersede a certified claim to "
                     "correct it; a sheet is deleted only through its "
                     "own claim. Nothing was deleted."
                 ],
@@ -57,14 +55,11 @@ class ClaimReworkMixin(PageHost):
     def cancel_claim(self, claim_id: int) -> Response:
         claim = self.store.get_claim(claim_id)
         if not claim:
-            return error_page(["المستخلص غير موجود"], status=404)
+            return error_page(["claim not found"], status=404)
         contract_id = claim["contract_id"]
         if not self.store.delete_claim(claim_id):
             return error_page(
-                [
-                    "المسودة بس اللي تتلغي — only a draft claim can be "
-                    "cancelled; a certified claim is superseded, not deleted"
-                ],
+                ["only a draft claim can be cancelled; a certified claim is superseded, not deleted"],
                 f"/claims/{claim_id}",
             )
         self.store.audit(
@@ -76,21 +71,21 @@ class ClaimReworkMixin(PageHost):
         claim = self.store.get_claim(claim_id)
         if not claim or claim["status"] != "submitted":
             return error_page(
-                ["الإرجاع لمستخلص مقدّم ولسه ما اعتمدش بس — only a submitted, uncertified claim can be returned"],
+                ["only a submitted, uncertified claim can be returned"],
                 f"/claims/{claim_id}",
             )
         errors = []
         return_date = _first(form, "return_date").strip()
         return_reason = _first(form, "return_reason").strip()
         if not return_date:
-            errors.append("تاريخ الإرجاع مطلوب — return_date is required")
+            errors.append("return_date is required")
         else:
             try:
                 return_date = importing.parse_date(return_date, "return date")
             except ValueError as exc:
                 errors.append(str(exc))
         if not return_reason:
-            errors.append("سبب الإرجاع لازم يتكتب — a returned claim needs the written return reason")
+            errors.append("a returned claim needs the written return reason")
         too_long = reason_too_long("return reason", return_reason)
         if too_long:
             errors.append(too_long)
@@ -107,12 +102,11 @@ class ClaimReworkMixin(PageHost):
     def undo_return_claim(self, claim_id: int) -> Response:
         claim = self.store.get_claim(claim_id)
         if not claim or claim["status"] != "returned":
-            return error_page(["المستخلص مش مرتجع — claim is not returned"], f"/claims/{claim_id}")
+            return error_page(["claim is not returned"], f"/claims/{claim_id}")
         if not self.store.undo_return_claim(claim_id):
             return error_page(
                 [
-                    "فيه نسخة معادة واقفة على الإرجاع ده — إلغي مسودة "
-                    "النسخة المعادة الأول، أو كمّل بيها. A reworked "
+                    "A reworked "
                     "version stands on this return; cancel its draft "
                     "first or continue with it. Nothing was changed."
                 ],
@@ -129,7 +123,7 @@ class ClaimReworkMixin(PageHost):
         claim = self.store.get_claim(claim_id)
         if not claim or claim["status"] != "returned":
             return error_page(
-                ["النسخة المعادة بتتعمل من مستخلص مرتجع — only a returned claim is reworked as a new version"],
+                ["only a returned claim is reworked as a new version"],
                 f"/claims/{claim_id}",
             )
         existing = [
@@ -139,7 +133,7 @@ class ClaimReworkMixin(PageHost):
         ]
         if existing:
             return error_page(
-                [f"فيه نسخة معادة أصلًا (نسخة {existing[0]['version']}) — كمّل بيها. A reworked version already exists."],
+                [f"A reworked version already exists (version {existing[0]['version']}) — continue with it."],
                 f"/claims/{existing[0]['id']}",
             )
         rework_id = self.store.create_rework_claim(claim)
@@ -156,7 +150,7 @@ class ClaimReworkMixin(PageHost):
         claim = self.store.get_claim(claim_id)
         if not claim or claim["status"] != "certified":
             return error_page(
-                ["النسخة المصححة بتتعمل من مستخلص معتمد — only a certified claim is superseded by a corrected version"],
+                ["only a certified claim is superseded by a corrected version"],
                 f"/claims/{claim_id}",
             )
         existing = [c for c in self.store.list_claims(claim["contract_id"]) if c.get("supersedes_id") == claim_id]
@@ -164,9 +158,7 @@ class ClaimReworkMixin(PageHost):
             corrected = existing[0]
             return error_page(
                 [
-                    f"فيه نسخة مصححة أصلًا (نسخة {corrected['version']}، "
-                    f"{corrected['status']}) — كمّل بيها أو إلغي مسودتها "
-                    f"الأول. A corrected version already exists "
+                    f"A corrected version already exists "
                     f"(version {corrected['version']}, {corrected['status']}); "
                     f"continue with it or cancel its draft first. "
                     f"Nothing was changed."
@@ -180,11 +172,7 @@ class ClaimReworkMixin(PageHost):
         ]
         if later_certified:
             return error_page(
-                [
-                    "فيه مستخلص معتمد بعد ده واقف على أرقامه — صحّح "
-                    "الأحدث الأول وبعدين ارجع لده. A later certified claim "
-                    "stands on these figures; supersede it first."
-                ],
+                ["A later certified claim stands on these figures; supersede it first, then come back to this one."],
                 f"/claims/{claim_id}",
             )
         snapshot = self._snapshot(claim, "certified")
@@ -202,11 +190,7 @@ class ClaimReworkMixin(PageHost):
             existing = [c for c in self.store.list_claims(claim["contract_id"]) if c.get("supersedes_id") == claim_id]
             target = f"/claims/{existing[0]['id']}" if existing else f"/claims/{claim_id}"
             return error_page(
-                [
-                    "فيه نسخة مصححة أصلًا — كمّل بيها. A corrected "
-                    "version already exists; continue with it. "
-                    "Nothing was changed."
-                ],
+                ["A corrected version already exists; continue with it. Nothing was changed."],
                 target,
             )
         self.store.audit(

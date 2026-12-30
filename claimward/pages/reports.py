@@ -36,9 +36,8 @@ class ReportsMixin(PageHost):
             if not re.fullmatch(r"[0-9]{1,4}", fy_raw) or not 1 <= int(fy_raw) <= 9998:
                 return error_page(
                     [
-                        f"السنة المالية لازم تكون سنة تقويمية من 1 لـ9998 "
-                        f"(سنة البداية، ونهايتها في السنة اللي بعدها) — "
-                        f"fiscal year must be a calendar year 1-9998: "
+                        f"fiscal year must be a calendar year 1-9998 "
+                        f"(the start year, ending in the following year): "
                         f"{fy_raw}"
                     ],
                     "/report",
@@ -46,43 +45,36 @@ class ReportsMixin(PageHost):
             fy = int(fy_raw)
         period = query.get("period") or "annual"
         if period not in ("annual", "q1", "q2", "q3", "q4"):
-            return error_page(
-                [f"الفترة لازم تكون annual أو q1 لحد q4 — period must be annual or q1-q4: {period}"], "/report"
-            )
+            return error_page([f"period must be annual or q1-q4: {period}"], "/report")
         form = f"""
-<h1>تقرير ربع سنوي / سنوي — Quarterly / annual report</h1>
-<p><small>كل إجمالي هو مجموع المستخلصات المعتمدة المذكورة تحته،
-والمستخلص بيتحسب في الربع اللي فيه تاريخ نهاية فترته، حسب شهر
-بداية السنة المالية المسجل لكل عقد. العملات المختلفة بتتعرض جنب
-بعض ومش بتتجمع. Every total is the sum of the certified claims
+<h1>Quarterly / annual report</h1>
+<p><small>Every total is the sum of the certified claims
 listed under it; a claim belongs to the fiscal quarter containing
 its period-to date, by each contract's recorded fiscal-year start
 month. Different currencies are shown side by side, never added.</small></p>
 <form method='get' action='/report'>
-<label>السنة المالية — Fiscal year (سنة البداية)</label>
+<label>Fiscal year (start year)</label>
 <input name='fy' value='{esc(query.get("fy") or "")}'
- placeholder='مثال 2027'>
-<label>الفترة — Period</label>
+ placeholder='e.g. 2027'>
+<label>Period</label>
 {
             _select(
                 "period",
                 [
-                    ("annual", "سنوي — annual"),
-                    ("q1", "ربع 1 — Q1"),
-                    ("q2", "ربع 2 — Q2"),
-                    ("q3", "ربع 3 — Q3"),
-                    ("q4", "ربع 4 — Q4"),
+                    ("annual", "annual"),
+                    ("q1", "Q1"),
+                    ("q2", "Q2"),
+                    ("q3", "Q3"),
+                    ("q4", "Q4"),
                 ],
                 period,
                 required=False,
             )
         }
-<button type='submit'>عرض التقرير — Show report</button>
+<button type='submit'>Show report</button>
 </form>"""
         if not fy:
-            return page(
-                "التقرير", form + "<p>اكتب السنة المالية واختر الفترة — enter the fiscal year and choose a period.</p>"
-            )
+            return page("Report", form + "<p>enter the fiscal year and choose a period.</p>")
         sections = []
         by_currency: dict[str, dict[str, Decimal]] = {}
         for contract in contracts:
@@ -90,10 +82,9 @@ month. Different currencies are shown side by side, never added.</small></p>
             if bounds is None:
                 sections.append(
                     f"<div class='card'><h2>{esc(contract['name'])}</h2>"
-                    "<p>شهر بداية السنة المالية مش مسجل — صحّح إعدادات "
-                    "العقد؛ البرنامج مش هيخمنه. Fiscal year start "
-                    "month not recorded; correct the contract "
-                    "settings.</p></div>"
+                    "<p>Fiscal year start month not recorded; "
+                    "correct the contract settings; the program "
+                    "will not guess it.</p></div>"
                 )
                 continue
             start, end = bounds
@@ -128,7 +119,7 @@ month. Different currencies are shown side by side, never added.</small></p>
                 totals["net"] += net
                 rows.append(
                     f"<tr><td><a href='/claims/{claim['id']}'>"
-                    f"مستخلص {claim['number']}</a></td>"
+                    f"Claim {claim['number']}</a></td>"
                     f"<td>{esc(claim['period_from'])} ← "
                     f"{esc(claim['period_to'])}</td>"
                     f"<td class='num'>{fmt(claimed_gross)}</td>"
@@ -142,39 +133,38 @@ month. Different currencies are shown side by side, never added.</small></p>
             balances = ""
             if latest is not None:
                 balances = (
-                    f"<p>المحتجز المحتجَز: <span class='num'>"
+                    f"<p>Retention held: <span class='num'>"
                     f"{fmt(latest['retention_held_cum'])}</span> | "
-                    f"مبالغ محجوزة محتجَزة: <span class='num'>"
+                    f"Withheld amounts held: <span class='num'>"
                     f"{fmt(latest.get('withholding_held_cum') or ZERO)}</span> | "
-                    f"رصيد الدفعة المقدمة: <span class='num'>"
+                    f"Advance payment balance: <span class='num'>"
                     f"{fmt(latest['advance_balance'])}</span> | "
-                    f"غرامة التأخير لحد دلوقتي: <span class='num'>"
+                    f"Delay damages to date: <span class='num'>"
                     f"{fmt(latest['ld_deducted_cum'])}</span> "
                     f"{esc(contract['currency'])}</p>"
                 )
             sections.append(f"""
 <div class='card'><h2>{esc(contract["name"])} — {esc(contract["currency"])}</h2>
-<p>السنة المالية {fy}، الفترة {esc(period)}: {esc(start)} ← {esc(end)}
-(تبدأ شهر {esc(contract.get("fiscal_year_start_month"))})</p>
-<table><tr><th>المستخلص Claim</th><th>الفترة</th><th>مطلوب Claimed</th>
-<th>معتمد Certified</th><th>مخصوم Deducted</th><th>صافي المعتمد — Net certified</th></tr>
-{"".join(rows) or "<tr><td colspan=6>مفيش مستخلصات معتمدة في الفترة دي</td></tr>"}
-<tr style='font-weight:700'><td colspan='2'>الإجمالي — Total ({esc(contract["currency"])})</td>
+<p>Fiscal year {fy}, period {esc(period)}: {esc(start)} ← {esc(end)}
+(starts in month {esc(contract.get("fiscal_year_start_month"))})</p>
+<table><tr><th>Claim</th><th>Period</th><th>Claimed</th>
+<th>Certified</th><th>Deducted</th><th>Net certified</th></tr>
+{"".join(rows) or "<tr><td colspan=6>No certified claims in this period</td></tr>"}
+<tr style='font-weight:700'><td colspan='2'>Total ({esc(contract["currency"])})</td>
 <td class='num'>{fmt(totals["claimed"])}</td>
 <td class='num'>{fmt(totals["certified"])}</td>
 <td class='num'>{fmt(totals["deducted"])}</td>
 <td class='num'>{fmt(totals["net"])}</td></tr></table>
 {balances}</div>""")
         combined = "".join(
-            f"<p><strong>مجمع {esc(currency)}:</strong> مطلوب "
-            f"<span class='num'>{fmt(t['claimed'])}</span> | معتمد "
-            f"<span class='num'>{fmt(t['certified'])}</span> | مخصوم "
-            f"<span class='num'>{fmt(t['deducted'])}</span> | صافي "
+            f"<p><strong>Combined {esc(currency)}:</strong> claimed "
+            f"<span class='num'>{fmt(t['claimed'])}</span> | certified "
+            f"<span class='num'>{fmt(t['certified'])}</span> | deducted "
+            f"<span class='num'>{fmt(t['deducted'])}</span> | net "
             f"<span class='num'>{fmt(t['net'])}</span> {esc(currency)}</p>"
             for currency, t in sorted(by_currency.items())
         )
         return page(
-            "التقرير",
-            form + "".join(sections) + "<div class='card'><h2>المجمع بالعملة — "
-            "Combined by currency</h2>" + combined + "</div>",
+            "Report",
+            form + "".join(sections) + "<div class='card'><h2>Combined by currency</h2>" + combined + "</div>",
         )

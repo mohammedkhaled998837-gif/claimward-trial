@@ -24,29 +24,29 @@ class ClaimActionsMixin(ClaimMeasurementsMixin, ClaimSubmitMixin, ClaimDeduction
     def claim_csv(self, claim_id: int, view: str | None = None) -> Response:
         claim = self.store.get_claim(claim_id)
         if not claim:
-            return error_page(["المستخلص غير موجود"], status=404)
+            return error_page(["claim not found"], status=404)
         contract = self.store.get_contract(claim["contract_id"])
         claimed_snapshot = self._snapshot(claim, "claimed")
         certified_snapshot = self._snapshot(claim, "certified")
         if view == "claimed":
             if not claimed_snapshot:
-                return error_page(["المستخلص لسه ما اتقدّمش — no claimed version yet"], f"/claims/{claim_id}")
-            result, position = claimed_snapshot, "CLAIMED المطلوب"
+                return error_page(["no claimed version yet"], f"/claims/{claim_id}")
+            result, position = claimed_snapshot, "CLAIMED"
             label = "claimed"
         elif view == "certified":
             if not certified_snapshot:
-                return error_page(["المستخلص لسه ما اعتمدش — no certified version yet"], f"/claims/{claim_id}")
-            result, position = certified_snapshot, "CERTIFIED المعتمد"
+                return error_page(["no certified version yet"], f"/claims/{claim_id}")
+            result, position = certified_snapshot, "CERTIFIED"
             label = "certified"
         elif certified_snapshot:
-            result, position = certified_snapshot, "CERTIFIED المعتمد"
+            result, position = certified_snapshot, "CERTIFIED"
             label = "certified"
         elif claimed_snapshot:
-            result, position = claimed_snapshot, "CLAIMED المطلوب"
+            result, position = claimed_snapshot, "CLAIMED"
             label = "claimed"
         else:
             _, result = self.compute_for_claim(claim)
-            position, label = "DRAFT مسودة", "draft"
+            position, label = "DRAFT", "draft"
         summary = result["summary"]
         meta = result.get("meta", {})
         contract = meta.get("contract_snapshot") or contract
@@ -295,7 +295,7 @@ class ClaimActionsMixin(ClaimMeasurementsMixin, ClaimSubmitMixin, ClaimDeduction
                 v for v in self.store.list_variations(contract["id"]) if v["approved"] and not v.get("withdrawn")
             ]
         if not approved_vos:
-            writer.writerow(["none yet — مفيش أوامر تغيير معتمدة لسه"])
+            writer.writerow(["none yet"])
         for vo in approved_vos:
             executed_this = sum(
                 (
@@ -327,7 +327,7 @@ class ClaimActionsMixin(ClaimMeasurementsMixin, ClaimSubmitMixin, ClaimDeduction
         if deductions is None:
             deductions = self.store.list_deductions(claim_id)
         if not deductions:
-            writer.writerow(["none — مفيش خصومات مسجلة"])
+            writer.writerow(["none"])
         for deduction in deductions:
             writer.writerow(
                 [
@@ -363,7 +363,7 @@ class ClaimActionsMixin(ClaimMeasurementsMixin, ClaimSubmitMixin, ClaimDeduction
         else:
             withholdings = []
         if not withholdings:
-            writer.writerow(["none — مفيش مبالغ محجوزة"])
+            writer.writerow(["none"])
         for withholding in withholdings:
             writer.writerow(
                 [

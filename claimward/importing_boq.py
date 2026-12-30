@@ -1,4 +1,4 @@
-"""Bill-of-quantities (المقايسة) file parsing.
+"""Bill-of-quantities file parsing.
 
 Published tender shapes -- title rows, section rows, summary/total
 rows and a repeated header -- are named decisions for the user to
@@ -95,10 +95,7 @@ def parse_boq(
                 "row": header_index + 1,
                 "kind": "decision",
                 "decision": "header_line",
-                "message": f"السطر 1 مش سطر العناوين المتوقع؛ العناوين شكلها في السطر "
-                f"{header_index + 1} والأسطر 1-{header_index} شكلها عناوين رئيسية. "
-                "أكّد سطر العناوين قبل الاستيراد — صفر اتستورد لحد ما تقرر — "
-                f"line 1 is not the expected header; the header "
+                "message": f"line 1 is not the expected header; the header "
                 f"appears to be line {header_index + 1} and lines "
                 f"1-{header_index} look like titles. Confirm the "
                 f"header line before importing — 0 imported until "
@@ -211,7 +208,7 @@ def parse_boq(
             continue
         row_errors = []
         if not code:
-            row_errors.append("missing item_code (رقم البند) — empty cell")
+            row_errors.append("missing item_code — empty cell")
         else:
             key = _code_key(code)
             if key in seen:
@@ -235,7 +232,7 @@ def parse_boq(
         if not description:
             row_errors.append("missing description (both description_ar and description_en blank) — empty cell")
         if not unit:
-            row_errors.append("missing unit (الوحدة) — empty cell")
+            row_errors.append("missing unit — empty cell")
         # A paste accident in a text column is refused by name with
         # the row, like every other name and written text: the code
         # and unit are short identity fields, the description is the
@@ -251,7 +248,7 @@ def parse_boq(
         )
         qty = rate = None
         try:
-            qty = parse_file_number(_cell(raw, mapping, "qty"), "boq_quantity (الكمية)")
+            qty = parse_file_number(_cell(raw, mapping, "qty"), "boq_quantity")
             if qty < 0:
                 row_errors.append(f"negative boq_quantity: {qty}")
             elif qty == 0:
@@ -259,7 +256,7 @@ def parse_boq(
         except ValueError as exc:
             row_errors.append(str(exc))
         try:
-            rate = parse_file_number(_cell(raw, mapping, "rate"), "rate (الفئة)")
+            rate = parse_file_number(_cell(raw, mapping, "rate"), "rate")
             if rate < 0:
                 row_errors.append(f"negative rate: {rate}")
         except ValueError as exc:
@@ -267,7 +264,7 @@ def parse_boq(
         total_value = _cell(raw, mapping, "total")
         if total_value is not None and qty is not None and rate is not None:
             try:
-                stated = parse_file_number(total_value, "total (إجمالي)")
+                stated = parse_file_number(total_value, "total")
                 if abs(stated - qty * rate) > Decimal("0.01"):
                     row_errors.append(f"stated total {stated} does not equal quantity × rate = {qty * rate}")
             except ValueError as exc:

@@ -31,8 +31,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 SETTLEMENTS = {
-    "pending": "pending next payment certificate (GCC 49.2) — مستنية الشهادة الجاية",
-    "included": "included in next payment certificate (GCC 49.2) — دخلت في الشهادة الجاية",
+    "pending": "pending next payment certificate (GCC 49.2)",
+    "included": "included in next payment certificate (GCC 49.2)",
 }
 
 _MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")

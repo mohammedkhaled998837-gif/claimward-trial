@@ -65,16 +65,16 @@ MONTHLY = [
 ]
 
 MONTHLY_LABELS = [
-    "المستخلصات",
-    "الحصر",
-    "أوامر التغيير",
-    "الدفعات",
-    "المواد",
-    "مقاولين الباطن",
-    "المشتريات",
-    "يومية الموقع",
-    "المحتجز",
-    "تقويم المستخلص",
+    "Payment claims",
+    "Measurement",
+    "Variation orders",
+    "Payments",
+    "Materials on site",
+    "Subcontractors",
+    "Purchases",
+    "Site diary",
+    "Retention",
+    "Claim calendar",
 ]
 
 
@@ -110,8 +110,8 @@ class ContractPageOrderTest(unittest.TestCase):
         positions = [self.html.index(f"href='{h}'") for h in monthly_hrefs]
         self.assertEqual(positions, sorted(positions), "monthly links out of order")
         # Header numbers come before the first monthly link.
-        self.assertLess(self.html.index("قيمة العقد الأصلية"), positions[0])
-        self.assertLess(self.html.index("المعتمد تراكميًا لحد دلوقتي"), positions[0])
+        self.assertLess(self.html.index("Original contract amount"), positions[0])
+        self.assertLess(self.html.index("Certified cumulative to date"), positions[0])
         # No register link sits between the numbers and the monthly ten:
         # the first grouped link is after the last monthly link.
         first_details = self.html.index("<details")
@@ -128,8 +128,8 @@ class ContractPageOrderTest(unittest.TestCase):
         self.assertEqual(status, 200, payload.decode())
         html = payload.decode()
         first_monthly = html.index(f"href='/contracts/{self.cid}/claims/new'")
-        self.assertLess(html.index("موقف العقد — Contract position"), first_monthly)
-        self.assertLess(html.index("دفعات المالك — Owner payments"), first_monthly)
+        self.assertLess(html.index("Contract position"), first_monthly)
+        self.assertLess(html.index("Owner payments"), first_monthly)
         slugs = [self.slug(h) for h in re.findall(r"href='([^']*)'", html)]
         self.assertEqual(set(slugs), set(BEFORE) | {f"/claims/{claim_id}"})
         self.assertEqual(len(slugs), len(set(slugs)))

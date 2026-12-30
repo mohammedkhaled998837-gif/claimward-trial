@@ -42,7 +42,7 @@ class QtyDeductionDisplay3914Test(ReviewBlockerBase):
         self.assertEqual(certified["lines"][0]["cum_amount"], D("12.51"))
 
         claim_text = self.text(self.app.handle("GET", f"/claims/{claim3}"))
-        self.assertIn("خصم كمية الاستشاري", claim_text)
+        self.assertIn("Consultant quantity deduction", claim_text)
         self.assertIn("<td class='num'>26.53</td>", claim_text)
         self.assertNotIn("28.03", claim_text)
 
@@ -51,7 +51,7 @@ class QtyDeductionDisplay3914Test(ReviewBlockerBase):
         self.assertNotIn("28.03", csv_text)
 
         contract_text = self.text(self.app.handle("GET", f"/contracts/{contract_id}"))
-        self.assertIn("خصومات الاستشاري المسجلة: <span class='num'>26.53</span>", contract_text)
+        self.assertIn("Recorded consultant deductions: <span class='num'>26.53</span>", contract_text)
         self.assertNotIn("28.03", contract_text)
 
 

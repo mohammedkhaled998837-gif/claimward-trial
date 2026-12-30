@@ -13,17 +13,17 @@ _CORRECT_FIELDS = ENTRY_FIELDS[2:]
 
 def _training_inputs() -> str:
     return """
-<div><label>العمال الجداد New workers *</label>
+<div><label>New workers *</label>
 <input name='new_workers' required></div>
-<div><label>اللي خدوا تدريب تعريفي Receiving induction training *</label>
+<div><label>Receiving induction training *</label>
 <input name='receiving_workers' required></div>
-<div><label>حالة التدريب Training state *</label>
+<div><label>Training state *</label>
 <select name='training_state' required>
-<option value=''>اختر — choose</option>
-<option value='held'>اتعمل — held</option>
-<option value='not_yet'>لسه ما اتعملش — not yet held</option>
+<option value=''>choose</option>
+<option value='held'>held</option>
+<option value='not_yet'>not yet held</option>
 </select></div>
-<div><label>تواريخ التدريب التعريفي Dates of induction training</label>
+<div><label>Dates of induction training</label>
 <input name='training_dates' placeholder='2027-02-03, 2027-02-04'></div>"""
 
 
@@ -36,63 +36,64 @@ class InductionTrainingMixin(PageHost):
         totals = self.store.induction_training_totals(contract_id)
         blocks = [self._induction_training_block(row) for row in rows]
         body = f"""
-<h1>التدريب التعريفي — Induction training</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>للتدريب، تقارير التقدم بتشمل عدد العمال الجداد وعدد اللي
-خدوا تدريب تعريفي وتواريخ التدريب التعريفي
-(Appendix B(i)(i)). كل سجل فترة تقرير واحدة: المرجع وفترة
-التقرير بيتكتبوا زي ما هما ومفيش حاجة بتتخترع. العمال
-الجداد واللي خدوا التدريب أعداد كاملة زي ما اتكتبت (الصفر
-مسموح، والسالب وغير الكامل بيترفض بالاسم، ومفيش حد بينهم
-بيتخترع). حالة التدريب صريحة من غير افتراضي: اتعمل بواحد
-على الأقل خد التدريب وتواريخ التدريب زي ما اتكتبت وكل
-تاريخ سليم؛ أو لسه ما اتعملش بصفر خدوا ومن غير تواريخ
-وبيتمسّى لسه ما اتعملش ضد البند والبند ما قالش فترة فمفيش
-فترة بتتخترع.
-المصدر: World Bank SPD Small Works Appendix B(i)(i)
+<h1>Induction training</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>For training, progress reports include the number of new
+workers, the number who received induction training, and the
+dates of induction training (Appendix B(i)(i)). Each record
+is one reporting period: the reference and the reporting
+period are written as they are and nothing is invented. New
+workers and those who received the training are whole numbers
+as written (zero is allowed, negative and non-whole numbers
+are rejected by name, and no limit between them is invented).
+The training state is explicit with no default: held, with at
+least one worker who received the training and the training
+dates as written, with every date valid; or not yet held,
+with zero who received it and no dates, and it is named not
+yet held against the clause, and the clause stated no period
+so no period is invented.
+Source: World Bank SPD Small Works Appendix B(i)(i)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (For training, progress reports give the number of new
 workers, the number receiving induction training and the
 dates of induction training, Appendix B(i)(i).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>جداد New workers</th>
-<th>خدوا التدريب Receiving</th><th>اتعمل Held</th>
-<th>لسه Not yet</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>New workers</th>
+<th>Receiving</th><th>Held</th>
+<th>Not yet</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["new_workers"]}</td>
 <td class='num'>{totals["receiving_workers"]}</td>
 <td class='num'>{totals["held"]}</td>
 <td class='num'>{totals["not_yet"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات تدريب تعريفي — no induction training records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no induction training records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/induction-training'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_training_inputs()}
 </div>
-<button>سجل — Record induction training</button></form></div>"""
-        return page("التدريب التعريفي", body)
+<button>Record induction training</button></form></div>"""
+        return page("Induction training", body)
 
     def _induction_training_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>فترة التقرير Reporting period: {esc(row["reporting_period"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(induction_training_standing(row))}</strong></p>
+<p>Reporting period: {esc(row["reporting_period"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(induction_training_standing(row))}</strong></p>
 <form method='post' action='/induction-training/{row["id"]}/correct'>
 <div class='grid'>
 {_training_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح التدريب — Correct training</button></form>
+<button class='secondary'>Correct training</button></form>
 <form method='post' action='/induction-training/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

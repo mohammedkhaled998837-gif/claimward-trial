@@ -84,10 +84,10 @@ class BackupRestoreClose3742Test(unittest.TestCase):
         truncated = self.backup[: len(self.backup) // 2]
         (status, _, payload, _), tracked, open_at_unlink, leftovers = self.restore_with_spies(truncated)
         text = payload.decode()
-        # Named refusal in both languages, never a 500.
+        # Named refusal in English, never a 500.
         self.assertEqual(status, 400, text)
         self.assertIn("damaged or truncated", text)
-        self.assertIn("تالف أو مقطوع", text)
+        self.assertIn("backup file", text)
         self.assertIn("nothing restored", text)
         # The probe connection existed and was closed before unlink
         # (on Windows the unlink itself would fail otherwise).

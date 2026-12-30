@@ -56,10 +56,10 @@ if TYPE_CHECKING:
     from .store import Store
 
 RESPONSE_STATES = {
-    "awaiting": "Awaiting PM response — في انتظار رد مدير المشروع",
-    "certified": "Correct and complete, certified — صحيحة وكاملة واتعتمدت",
-    "corrections_schedule": "Schedule of corrections issued — جدول تصحيحات صدر",
-    "pm_decided": "Still unsatisfactory, PM decided — لسه مش مرضية ومدير المشروع قرر",
+    "awaiting": "Awaiting PM response",
+    "certified": "Correct and complete, certified",
+    "corrections_schedule": "Schedule of corrections issued",
+    "pm_decided": "Still unsatisfactory, PM decided",
 }
 
 _RESPONSE_FIELDS = (

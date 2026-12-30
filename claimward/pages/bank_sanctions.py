@@ -15,34 +15,31 @@ _CORRECT_FIELDS = ENTRY_FIELDS[2:]
 def _sanction_inputs() -> str:
     return (
         """
-<div><label>اسم الطرف Party name *</label>
+<div><label>Party name *</label>
 <input name='party_name' required></div>
-<div><label>نوع الطرف Party kind *</label>
+<div><label>Party kind *</label>
 <select name='party_kind' required>
-<option value=''>اختر — choose</option>
-<option value='firm'>شركة — firm</option>
-<option value='individual'>فرد — individual</option>
+<option value=''>choose</option>
+<option value='firm'>firm</option>
+<option value='individual'>individual</option>
 </select></div>
 """
         + practice_select()
         + "\n"
-        + """<div><label>المدة Period *</label>
+        + """<div><label>Period *</label>
 <select name='period_kind' required>
-<option value=''>اختر — choose</option>
-<option value='indefinite'>لأجل غير مسمى — indefinite</option>
-<option value='stated'>مدة مذكورة — stated period</option>
+<option value=''>choose</option>
+<option value='indefinite'>indefinite</option>
+<option value='stated'>stated period</option>
 </select></div>
-<div><label>المدة المذكورة زي ما اتكتبت Stated period as typed</label>
+<div><label>Stated period as typed</label>
 <input name='stated_period'></div>
-<div><label>نطاق عدم الأهلية Ineligibility scope *</label>
+<div><label>Ineligibility scope *</label>
 <select name='scope' required>
-<option value=''>اختر — choose</option>
-<option value='award_benefit'>إرساء/استفادة من عقد ممول من البنك —
-award/benefit from a Bank-financed contract</option>
-<option value='nominated_role'>مقاول باطن/استشاري/مصنّع/مورّد/مقدم خدمة مرشح —
-nominated sub-contractor/consultant/manufacturer/supplier/service provider</option>
-<option value='loan_proceeds_participation'>حصيلة قرض/مشاركة في مشروع ممول —
-loan proceeds / project participation</option>
+<option value=''>choose</option>
+<option value='award_benefit'>award/benefit from a Bank-financed contract</option>
+<option value='nominated_role'>nominated sub-contractor/consultant/manufacturer/supplier/service provider</option>
+<option value='loan_proceeds_participation'>loan proceeds / project participation</option>
 </select></div>"""
     )
 
@@ -56,66 +53,61 @@ class BankSanctionsMixin(PageHost):
         totals = self.store.bank_sanctions_totals(contract_id)
         blocks = [self._bank_sanction_block(row) for row in rows]
         body = f"""
-<h1>عقوبات البنك وعدم الأهلية — Bank sanctions and ineligibility</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>البنك يقدر يعاقب شركة أو فرد، لأجل غير مسمى أو لمدة
-مذكورة، بما فيها إعلان عدم الأهلية علنًا: (i) للإرساء أو
-الاستفادة من عقد ممول من البنك، (ii) كمقاول باطن أو
-استشاري أو مصنّع أو مورّد أو مقدم خدمة مرشح لشركة مؤهلة،
-(iii) لتلقي حصيلة قرض أو المشاركة في إعداد أو تنفيذ مشروع
-ممول من البنك (Appendix A 2.2(d)). الممارسات معرفة في
-Appendix A 2.2(a): فساد واحتيال وتواطؤ وإكراه وعرقلة.
-كل سجل إعلان عقوبة واحد: المرجع وتاريخ الإعلان واسم الطرف
-زي ما اتكتبوا. نوع الطرف والممارسة والمدة والنطاق صريحين
-من غير افتراضي؛ المدة المذكورة بمدتها زي ما اتكتبت
-وبيتمسّى كده ضد البند، ولأجل غير مسمى من غير نص مدة.
-المصدر: World Bank SPD Small Works Appendix A 2.2(d)
+<h1>Bank sanctions and ineligibility</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Bank may sanction a firm or individual, indefinitely or
+for a stated period, including publicly declaring them
+ineligible: (i) to be awarded or otherwise benefit from a
+Bank-financed contract, (ii) to be a nominated sub-contractor,
+consultant, manufacturer, supplier or service provider of an
+otherwise eligible firm, (iii) to receive loan proceeds or
+otherwise participate in the preparation or execution of a
+Bank-financed project (Appendix A 2.2(d)). The practices are
+defined in Appendix A 2.2(a): corrupt, fraudulent, collusive,
+coercive and obstructive. Each record is one sanction
+declaration: the reference, declared-on date and party name as
+typed. Party kind, practice, period and scope are explicit
+with no default; a stated period carries its period as typed
+and is named as such against the clause, and indefinite
+carries no period text.
+Source: World Bank SPD Small Works Appendix A 2.2(d)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The Bank may sanction a firm or individual, indefinitely
-or for a stated period, including publicly declaring
-ineligible (i) to be awarded or otherwise benefit from a
-Bank-financed contract, (ii) to be a nominated
-sub-contractor, consultant, manufacturer or supplier, or
-service provider of an otherwise eligible firm, and (iii)
-to receive loan proceeds or otherwise participate in a
-Bank-financed project, Appendix A 2.2(d).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th>
-<th>لأجل غير مسمى Indefinite</th>
-<th>مدة مذكورة Stated period</th></tr>
+</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th>
+<th>Indefinite</th>
+<th>Stated period</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["indefinite"]}</td>
 <td class='num'>{totals["stated"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات عقوبات — no bank sanction records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>No bank sanction records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/bank-sanctions'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>تاريخ الإعلان Declared on *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Declared on *</label>
 <input name='declared_on' required></div>
 {_sanction_inputs()}
 </div>
-<button>سجل — Record bank sanction</button></form></div>"""
-        return page("عقوبات البنك وعدم الأهلية", body)
+<button>Record bank sanction</button></form></div>"""
+        return page("Bank sanctions and ineligibility", body)
 
     def _bank_sanction_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>تاريخ الإعلان Declared on: {esc(row["declared_on"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(bank_sanction_standing(row))}</strong></p>
+<p>Declared on: {esc(row["declared_on"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(bank_sanction_standing(row))}</strong></p>
 <form method='post' action='/bank-sanctions/{row["id"]}/correct'>
 <div class='grid'>
 {_sanction_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح العقوبة — Correct bank sanction</button></form>
+<button class='secondary'>Correct bank sanction</button></form>
 <form method='post' action='/bank-sanctions/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

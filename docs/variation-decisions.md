@@ -13,3 +13,20 @@ The path and states are explicit with no default, not ordered
 and not yet recorded are named against their clause, and
 quotation and forecast amounts total per currency, separate,
 never mixed.)
+
+- Each record is one Variation decision: the Variation and decision date
+  are typed exactly as they are, and the path is chosen explicitly with
+  no default.
+- Unreasonable quotation: its reference and a positive Decimal amount in
+  a named currency, with an explicit order state — ordered, with
+  reference and date, a non-zero Decimal forecast change in the same
+  currency, and its basis typed; or not yet ordered, with no fields,
+  named against GCC 42.3.
+- Urgent with no quotation: the urgency reason typed, with no quotation,
+  order, or forecast fields, named treated as a Compensation Event, with
+  its recording state explicit — recorded with its reference, or not yet
+  recorded, named against GCC 42.4.
+- Correcting the path, cancelling, and restoring each need a written
+  reason and preserve the history; an archived contract refuses
+  creation, correction, and cancelling.
+- Source: World Bank SPD Small Works Sep 2025 GCC 42.3-42.4.

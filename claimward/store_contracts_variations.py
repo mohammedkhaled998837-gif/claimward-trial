@@ -16,7 +16,7 @@ from typing import Any
 
 from .money import ZERO, fmt
 from .store_host import StoreHost
-from .store_identity import identity_key, name_too_long, reason_too_long
+from .store_identity import identity_key, name_too_long, present, reason_too_long
 
 # Approved rate-change scopes stored on the VO line (the existing
 # amendment decision record): certified quantities stay at the old
@@ -99,10 +99,7 @@ class ContractsVariationsMixin(StoreHost):
         if abs(value) <= base * 10 and abs(revised_after) <= base * 10:
             return None
         return (
-            f"قيمة أمر التغيير {fmt(value)} والقيمة المعدّلة للعقد "
-            f"بعده {fmt(revised_after)} — واحدة منهم أكبر من 10 أضعاف "
-            f"قيمة العقد الأصلية {fmt(base)}؛ راجع الأصفار، ولو "
-            "صحيحة أكّد صراحة confirm_sanity. Variation order value "
+            "Variation order value "
             f"{fmt(value)} / revised contract sum {fmt(revised_after)} "
             f"exceeds 10x the original contract amount {fmt(base)}; "
             "check extra zeros or confirm_sanity explicitly — "
@@ -135,13 +132,7 @@ class ContractsVariationsMixin(StoreHost):
             f"{item['code']} {fmt(item['rate'])} -> {fmt(Decimal(str(line['rate'])))}" for item, line in conflicts
         )
         return (
-            f"أمر التغيير بيغيّر فئة بند موجود ({named}) — تطبيق "
-            "الفئة الجديدة بيعيد تسعير كمية البند كلها مش الكمية "
-            "الإضافية بس، فقرار مسمّى مطلوب vo_resolution: كمية "
-            "إضافية بفئة المقايسة additional_qty_boq_rate، أو تغيير "
-            "فئة معتمد من دلوقتي والكميات المعتمدة قبل كده بفئتها "
-            "القديمة rate_change، أو تغيير فئة معتمد يشمل الكميات "
-            "المعتمدة قبل كده rate_change_includes_certified. Variation order "
+            "Variation order "
             f"reprices an existing item ({named}); the new rate "
             "applies to the item's whole quantity, not only the "
             "delta, so a named vo_resolution decision is required: "
@@ -253,7 +244,7 @@ class ContractsVariationsMixin(StoreHost):
             raise ValueError(self._vo_rate_decision_error(conflicts))
         if approved and not confirm_sanity:
             contract = self.get_contract(contract_id)
-            assert contract is not None
+            contract = present(contract, "contract")
             value = self._variation_lines_value(contract_id, lines, RATE_CHANGE_SCOPES.get(vo_resolution or "", ""))
             sanity = self.vo_sanity_error(contract, value, self.revised_contract_value(contract) + value)
             if sanity:
@@ -424,7 +415,7 @@ class ContractsVariationsMixin(StoreHost):
                 raise ValueError(self._vo_rate_decision_error(conflicts))
         if not confirm_sanity:
             contract = self.get_contract(vo["contract_id"])
-            assert contract is not None
+            contract = present(contract, "contract")
             value = self._variation_lines_value(
                 vo["contract_id"], lines, RATE_CHANGE_SCOPES.get(vo_resolution or "", "")
             )

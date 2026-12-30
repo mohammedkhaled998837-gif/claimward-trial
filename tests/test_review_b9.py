@@ -132,7 +132,7 @@ class DelayDecreaseReasonTest(ClaimwardCase):
         contract_id = self.setup_contract()
         self.certified_final_nine_days(contract_id)
         form_page = self.get(f"/contracts/{contract_id}/claims/new")
-        self.assertIn("السابق المعتمد: 9 يوم", form_page)
+        self.assertIn("Previous certified: 9 days", form_page)
         self.assertIn("27,000.00", form_page)
 
     def test_release_delay_drop_without_reason_refused_nothing_saved(self):
@@ -163,7 +163,7 @@ class DelayDecreaseReasonTest(ClaimwardCase):
         self.assertEqual(summary["net_current"], D("7500.00"))
         self.assertEqual(summary["retention_held_cum"], D("0.00"))
         pack = self.get(f"/claims/{release}")
-        self.assertIn("السابق المعتمد", pack)
+        self.assertIn("previous certified 9 days ← this claim 9 days", pack)
 
     def test_reasoned_eot_correction_stands_and_prints(self):
         contract_id = self.setup_contract()
@@ -182,7 +182,7 @@ class DelayDecreaseReasonTest(ClaimwardCase):
         self.assertEqual(summary["net_current"], D("34500.00"))
         pack = self.get(f"/claims/{release}")
         self.assertIn("approved EOT", pack)
-        self.assertIn("السابق المعتمد", pack)
+        self.assertIn("previous certified 9 days ← this claim 0 days", pack)
         csv_text = self.get(f"/claims/{release}/export.csv")
         self.assertIn("approved EOT", csv_text)
         self.assertIn("delay_days_previous_cumulative,9", csv_text)

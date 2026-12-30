@@ -57,6 +57,7 @@ class CashFlowForecast1323Test(unittest.TestCase):
         form = {
             "reference": ["CF-1323"],
             "forecast_date": ["2027-01-05"],
+            # Arabic currency text is user-entered data, kept to prove it is stored and shown as written.
             "currency": ["جنيه مصري EGP"],
             "lines": ["2027-01 = 30000\n2027-02 = 50000"],
         }

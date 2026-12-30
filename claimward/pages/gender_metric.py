@@ -19,24 +19,24 @@ _FIELDS = ("reference", "reporting_period", *_METRIC_FIELDS)
 
 def _metric_inputs() -> str:
     return """
-<div><label>المجموعة Workforce group *</label>
+<div><label>Workforce group *</label>
 <select name='workforce_group' required>
-<option value=''>اختر — choose</option>
-<option value='expats'>مغتربون — expats</option>
-<option value='locals'>محليون — locals</option>
+<option value=''>choose</option>
+<option value='expats'>expats</option>
+<option value='locals'>locals</option>
 </select></div>
-<div><label>كل العمال Total workers *</label>
+<div><label>Total workers *</label>
 <input name='total_workers' required></div>
-<div><label>العمال الإناث Female workers *</label>
+<div><label>Female workers *</label>
 <input name='female_workers' required></div>
-<div><label>حالة قضايا النوع Gender issues state *</label>
+<div><label>Gender issues state *</label>
 <select name='issues_state' required>
-<option value=''>اختر — choose</option>
-<option value='dealt'>اتثارت واتعامل معاها — gender issues raised and dealt with</option>
-<option value='not_yet'>اتثارت والتعامل لسه ما اتسجلش — raised, dealing not yet recorded</option>
-<option value='none'>مفيش قضايا — no gender issues raised</option>
+<option value=''>choose</option>
+<option value='dealt'>gender issues raised and dealt with</option>
+<option value='not_yet'>raised, dealing not yet recorded</option>
+<option value='none'>no gender issues raised</option>
 </select></div>
-<div><label>القضايا والتعامل Gender issues and dealing</label>
+<div><label>Gender issues and dealing</label>
 <input name='issues_text'></div>"""
 
 
@@ -49,36 +49,41 @@ class GenderMetricMixin(PageHost):
         totals = self.store.gender_metric_totals(contract_id)
         blocks = [self._gender_metric_block(row) for row in rows]
         body = f"""
-<h1>النوع — Gender metric</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>النوع في تقارير التقدم (للمغتربين والمحليين كل على حدة):
-عدد العمال الإناث ونسبتهم من القوة العاملة وقضايا النوع
-المثارة والمتعامل معاها (مع إحالة للشكاوى أو أقسام تانية
-حسب الحاجة) (Appendix B(h)). كل سجل مجموعة واحدة في فترة
-تقرير واحدة: المرجع وفترة التقرير بيتكتبوا زي ما هما،
-والمجموعة صريحة مغتربون أو محليون من غير افتراضي لأن
-المقياس للمغتربين والمحليين كل على حدة، وكل العمال واحد
-على الأقل والإناث من صفر ومش فوق الكل وبيترفض بالاسم،
-ونسبة القوة العاملة بتتحسب الإناث على الكل في مية من
-الأعداد المكتوبة وبتتعرض برقمين عشريين والأعداد نفسها
-دقيقة ومفيش حاجة بتتخترع. حالة القضايا صريحة: اتثارت
-واتعامل معاها بنصها زي ما اتكتب مع إحالة للشكاوى أو أقسام
-تانية حسب الحاجة؛ أو اتثارت والتعامل لسه ما اتسجلش بنص
-القضايا وبتتمسّى كده ضد البند والبند ما قالش فترة فمفيش
-فترة بتتخترع؛ أو مفيش قضايا من غير نص. النسب لكل مجموعة
-وما بتتخلطش بين المغتربين والمحليين.
-المصدر: World Bank SPD Small Works Appendix B(h)
+<h1>Gender metric</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Gender in progress reports (for expats and locals
+separately): the number of female workers and their
+percentage of the workforce and gender issues raised and
+dealt with (with cross-reference to grievances or other
+sections as needed) (Appendix B(h)). Each record is one
+group in one reporting period: the reference and reporting
+period are written as they are, and the group is explicit,
+expats or locals, with no default because the metric is for
+expats and locals separately, and total workers is at least
+one and female workers is from zero and not above the total
+and is refused by name, and the workforce percentage is
+calculated as female over total times one hundred from the
+written numbers and shown with two decimal places and the
+numbers themselves are exact and nothing is invented. The
+issues state is explicit: raised and dealt with, with its
+text as written, with cross-reference to grievances or other
+sections as needed; or raised, dealing not yet recorded,
+with the issues text and named so against the clause, and
+the clause said no period so no period is invented; or no
+issues, without text. The percentages are for each group and
+are not mixed between expats and locals.
+Source: World Bank SPD Small Works Appendix B(h)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Gender (for expats and locals separately): number of
 female workers, percentage of workforce, gender issues
 raised and dealt with (cross-reference grievances or other
 sections as needed), Appendix B(h).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>إناث مغتربات Expat female</th>
-<th>كل المغتربين Expat total</th><th>نسبة المغتربات Expat %</th>
-<th>إناث محليات Local female</th><th>كل المحليين Local total</th>
-<th>نسبة المحليات Local %</th><th>اتعامل Dealt</th>
-<th>لسه Not yet</th><th>مفيش None</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Expat female</th>
+<th>Expat total</th><th>Expat %</th>
+<th>Local female</th><th>Local total</th>
+<th>Local %</th><th>Dealt</th>
+<th>Not yet</th><th>None</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["expat_female"]}</td>
 <td class='num'>{totals["expat_total"]}</td>
@@ -89,37 +94,35 @@ sections as needed), Appendix B(h).)</p>
 <td class='num'>{totals["dealt"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
 <td class='num'>{totals["none"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات نوع — no gender metric records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no gender metric records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/gender-metric'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_metric_inputs()}
 </div>
-<button>سجل — Record gender metric</button></form></div>"""
-        return page("النوع", body)
+<button>Record gender metric</button></form></div>"""
+        return page("Gender metric", body)
 
     def _gender_metric_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
-<p>المجموعة Group: {esc(row["workforce_group"])}، الإناث
-Female workers: {row["female_workers"]} من {row["total_workers"]}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(gender_metric_standing(row))}</strong></p>
+<p>Group: {esc(row["workforce_group"])},
+Female workers: {row["female_workers"]} of {row["total_workers"]}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(gender_metric_standing(row))}</strong></p>
 <form method='post' action='/gender-metric/{row["id"]}/correct'>
 <div class='grid'>
 {_metric_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح المقياس — Correct metric</button></form>
+<button class='secondary'>Correct metric</button></form>
 <form method='post' action='/gender-metric/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

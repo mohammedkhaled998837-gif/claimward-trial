@@ -10,3 +10,12 @@ correspond with BOQ items, the quotation is in new rates for the
 relevant items, GCC 42.6. Basis is explicit with no default;
 quantity and rate are positive Decimals in a named currency and
 totals are per currency, never mixed.)
+
+- Each record is one Variation rate decision: the basis is chosen
+  explicitly with no default — a BOQ rate, with its item and the Project
+  Manager's opinion exactly as typed; or new rates, with their explicit
+  reason and quotation reference. The value is quantity times rate.
+- Correcting the basis, cancelling, and restoring each need a written
+  reason and preserve the history; an archived contract refuses
+  creation, correction, and cancelling.
+- Source: World Bank SPD Small Works Sep 2025 GCC 42.6.

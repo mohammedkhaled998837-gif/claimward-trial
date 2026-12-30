@@ -35,6 +35,33 @@ invoice's invoiced, payable and not-payable figures read zero
 on screen and in the export, so summing a derived column never
 counts a cancelled record.)
 the measure book, the site diary, the measurement file or
-subcontractors states the reason in Arabic with the same meaning
-and the same values -- code, line and numbers -- as the English,
-never a generic category.)
+subcontractors states the reason in English with the same
+values -- code, line and numbers -- never a generic category.)
+From the contract page: **Materials on site**. Each record is one
+material linked to a BOQ item: the reference, name, item, unit,
+quantity received, quantity installed, unit value, contract
+percentage, and record date. The percentage is the one the contract
+states and the user writes it on every record — there is no default
+percentage, it is written as the percentage number itself (75 where
+the contract says 75%, not 0.75), and a blank percentage or one
+outside (0,100] is refused by name with nothing recorded.
+
+In the claim itself, the item-table total is the sum of its items,
+followed by a "Materials on site" line — previous, current, and
+cumulative — and the price adjustment line, and their sum is the
+claim total: on the page, in print, and in the CSV, and in earlier
+certified claims when they are reprinted. In the installation
+month the current line shows negative. Previous price adjustment is
+read from the certified claims themselves, not as the remainder of
+the previous total, and any difference left over prints on a line
+named "Previous rounding difference".
+
+Installed more than received is refused by name, as are a BOQ item
+that does not exist and a duplicate reference. CSV import uses the
+same columns declared on the screen: any wrong line means
+0 imported with every error by line number, and the CSV export
+carries what is on site and the claim value for each material.
+Correction, cancellation, and restoration take a written reason
+with the history kept. No published rule fixes the percentage here:
+it comes from the user's own contract and the user writes it; the
+program does not invent it.

@@ -33,14 +33,14 @@ class BoqVariationsMixin(PageHost):
     def import_boq(self, contract_id: int, files: Files, form: Form | None = None) -> Response:
         contract = self.store.get_contract(contract_id)
         if not contract:
-            return error_page(["العقد غير موجود"], status=404)
+            return error_page(["Contract not found"], status=404)
         if contract.get("archived"):
             return error_page(
                 [
-                    "العقد مؤرشف — contract is archived"
+                    "Contract is archived"
                     f" ({contract.get('archive_reason') or ''}); unarchive "
                     "it from the contract page first. Nothing was saved.",
-                    "0 imported — ما دخلش حاجة",
+                    "0 imported — nothing was imported",
                 ],
                 f"/contracts/{contract_id}",
             )
@@ -51,27 +51,25 @@ class BoqVariationsMixin(PageHost):
             named = ", ".join(f"claim {c['number']} ({c['status']})" for c in frozen)
             return error_page(
                 [
-                    f"استيراد مقايسة بعد {named} — BOQ import refused: "
+                    f"BOQ import after {named} — BOQ import refused: "
                     f"{named} already stand(s) on this contract, so new "
                     "items are new scope and enter the money only "
                     "through an approved variation order with its "
                     "number, approval date and reference; record a VO "
                     "instead",
-                    "0 imported — ما دخلش حاجة",
+                    "0 imported — nothing was imported",
                 ],
                 f"/contracts/{contract_id}",
             )
         filename, data = files.get("boq_file", ("", b""))
         if not filename:
-            return error_page(
-                ["اختار ملف المقايسة — choose a BOQ file", "0 imported — ما دخلش حاجة"], f"/contracts/{contract_id}"
-            )
+            return error_page(["Choose a BOQ file", "0 imported — nothing was imported"], f"/contracts/{contract_id}")
         encoding = _first(form or {}, "encoding")
         if not filename.lower().endswith(".xlsx") and encoding not in importing.ENCODINGS:
             return error_page(
                 [
-                    "اختر ترميز الملف صراحة: UTF-8 أو Windows-1256 — choose the file encoding explicitly",
-                    "0 imported — ما دخلش حاجة",
+                    "Choose the file encoding explicitly: UTF-8 or Windows-1256",
+                    "0 imported — nothing was imported",
                 ],
                 f"/contracts/{contract_id}",
             )
@@ -80,11 +78,11 @@ class BoqVariationsMixin(PageHost):
         if already:
             return error_page(
                 [
-                    f"الملف ده اتستورد قبل كده ({already['filename']}) — "
+                    f"This file was already imported ({already['filename']}) — "
                     "this exact file was already imported; importing it "
                     "again would double the BOQ, so it is rejected and "
                     "totals do not change",
-                    "0 imported — ما دخلش حاجة جديدة",
+                    "0 imported — nothing new was imported",
                 ],
                 f"/contracts/{contract_id}",
             )
@@ -101,17 +99,17 @@ class BoqVariationsMixin(PageHost):
                 encoding=encoding or "utf-8",
             )
         except ValueError as exc:
-            return error_page([str(exc), "0 imported — ما دخلش حاجة"], f"/contracts/{contract_id}")
+            return error_page([str(exc), "0 imported — nothing was imported"], f"/contracts/{contract_id}")
         rnd = Rounding(contract["rounding_rule"])
         total = rnd.total([rnd.line_amount(r["qty"], r["rate"]) for r in rows])
         delimiter_label = delimiter_text(filename, info)
         error_block = ""
         if errors:
-            items = "".join(f"<li>سطر {e['row']}: {esc(e['message'])}</li>" for e in errors)
+            items = "".join(f"<li>Row {e['row']}: {esc(e['message'])}</li>" for e in errors)
             error_block = f"""
-<div class='err'><strong>الملف فيه {len(errors)} غلطة — 0 imported،
-ما اتستوردش أي بند. {len(errors)} error(s); 0 imported.</strong>
-<ul>{items}</ul><p>صلّح الملف واستورده تاني.</p></div>"""
+<div class='err'><strong>The file has {len(errors)} error(s) — 0 imported;
+no item was imported.</strong>
+<ul>{items}</ul><p>Fix the file and import it again.</p></div>"""
         row_html = "".join(
             f"<tr><td>{r['row']}</td><td class='code'>{esc(r['code'])}</td>"
             f"<td>{esc(r['description'])}</td><td>{esc(r['unit'])}</td>"
@@ -127,43 +125,38 @@ class BoqVariationsMixin(PageHost):
             if decision_only:
                 ack = (
                     "<label><input type='checkbox' name='acknowledge' "
-                    "value='1' required> قرأت القرار المطلوب فوق "
-                    "وأؤكده — I confirm the decision above</label>"
+                    "value='1' required> I have read the decision required "
+                    "above and confirm it</label>"
                 )
             confirm = f"""
 <form method='post' action='/contracts/{contract_id}/import-boq/confirm'>
 <input type='hidden' name='preview_id' value='{preview_id}'>
 {ack}
-<button type='submit'>تأكيد استيراد {len(rows)} بند —
-Confirm import of {len(rows)} items</button></form>"""
+<button type='submit'>Confirm import of {len(rows)} items</button></form>"""
         body = f"""
-<p><a href='/contracts/{contract_id}'>← العقد</a></p>
-<h1>معاينة استيراد المقايسة — BOQ import preview</h1>
-<p>الملف: {esc(filename)} | الترميز encoding: {esc(encoding or "xlsx")} |
-الفاصل delimiter: <code>{esc(delimiter_label)}</code> |
-بنود سليمة: {len(rows)} |
-{f"سطور فاضية اتخطت blank lines skipped: {info.get('blank_lines')} |" if info.get("blank_lines") else ""}
-إجمالي البنود السليمة: <span class='num'>{fmt(total)}</span>
-{esc(contract["currency"])} (قارنه بقيمة العقد على الورق)</p>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<h1>BOQ import preview</h1>
+<p>File: {esc(filename)} | encoding: {esc(encoding or "xlsx")} |
+delimiter: <code>{esc(delimiter_label)}</code> |
+Valid items: {len(rows)} |
+{f"blank lines skipped: {info.get('blank_lines')} |" if info.get("blank_lines") else ""}
+Total of valid items: <span class='num'>{fmt(total)}</span>
+{esc(contract["currency"])} (compare it with the contract value on paper)</p>
 {error_block}
-<table><tr><th>سطر Row</th><th>البند Code</th><th>البيان</th><th>الوحدة</th>
-<th>الكمية</th><th>الفئة</th><th>القيمة</th></tr>{row_html}</table>
+<table><tr><th>Row</th><th>Code</th><th>Description</th><th>Unit</th>
+<th>Quantity</th><th>Rate</th><th>Value</th></tr>{row_html}</table>
 {confirm}"""
-        return page("معاينة الاستيراد", body)
+        return page("Import preview", body)
 
     def confirm_boq(self, contract_id: int, form: Form) -> Response:
         preview_id = _first(form, "preview_id")
         preview = self.store.get_preview(int(preview_id)) if preview_id.isdigit() else None
         if not preview or preview["contract_id"] != contract_id:
-            return error_page(["معاينة الاستيراد غير موجودة — preview not found"], f"/contracts/{contract_id}")
+            return error_page(["Import preview not found"], f"/contracts/{contract_id}")
         decision_only = bool(preview["errors"]) and all(e.get("kind") == "decision" for e in preview["errors"])
         if not preview["rows"] or (preview["errors"] and not (decision_only and _first(form, "acknowledge") == "1")):
             return error_page(
-                [
-                    "المعاينة دي فيها غلطات أو قرار لسه ما اتأكدش — "
-                    "0 imported. Errors or an unconfirmed decision; "
-                    "0 imported."
-                ],
+                ["This preview has errors or a decision that has not been confirmed yet — 0 imported."],
                 f"/contracts/{contract_id}",
             )
         # Atomic apply: consumed/file/clash checks repeat under the
@@ -179,24 +172,23 @@ Confirm import of {len(rows)} items</button></form>"""
     def create_variation(self, contract_id: int, form: Form) -> Response:
         contract = self.store.get_contract(contract_id)
         if not contract:
-            return error_page(["العقد غير موجود"], status=404)
+            return error_page(["Contract not found"], status=404)
         errors = []
         number = _first(form, "number").strip()
         if not number:
-            errors.append("رقم أمر التغيير مطلوب — VO number is required")
+            errors.append("VO number is required")
         approved_raw = _first(form, "approved")
         if approved_raw not in ("yes", "no"):
-            errors.append("حدد أمر التغيير معتمد ولا لسه — state whether the VO is approved")
+            errors.append("State whether the VO is approved or not yet")
         approval_date = _first(form, "approval_date").strip()
         approval_ref = _first(form, "approval_ref").strip()
         instruction_date = _first(form, "instruction_date").strip()
         title = _first(form, "title").strip()
         if len(title) > MAX_TITLE_CHARS:
             errors.append(
-                f"عنوان أمر التغيير {len(title)} حرف، فوق حد "
-                f"{MAX_TITLE_CHARS} حرف — variation order title is "
-                f"{len(title)} characters, over the {MAX_TITLE_CHARS}-"
-                "character limit; shorten it, nothing was recorded"
+                f"Variation order title is {len(title)} characters, "
+                f"over the {MAX_TITLE_CHARS}-character limit; shorten "
+                "it, nothing was recorded"
             )
         duplicate_vo = next(
             (
@@ -208,18 +200,13 @@ Confirm import of {len(rows)} items</button></form>"""
         )
         if duplicate_vo:
             errors.append(
-                f"أمر تغيير برقم {duplicate_vo['number']} موجود أصلًا — "
-                f"a variation with this number already exists (a "
-                "withdrawn VO keeps its number reserved); amend it or "
-                "record the correction under a new number instead of "
-                "recording the same number twice"
+                f"A variation order numbered {duplicate_vo['number']} "
+                "already exists (a withdrawn VO keeps its number "
+                "reserved); amend it or record the correction under a "
+                "new number instead of recording the same number twice"
             )
         if approved_raw == "yes" and (not approval_date or not approval_ref):
-            errors.append(
-                "أمر التغيير المعتمد محتاج تاريخ الاعتماد ومرجعه — "
-                "an approved VO needs its approval date and reference "
-                "before it enters the money"
-            )
+            errors.append("An approved VO needs its approval date and reference before it enters the money")
         if approval_date:
             try:
                 approval_date = importing.parse_date(approval_date, "approval date")
@@ -244,18 +231,17 @@ Confirm import of {len(rows)} items</button></form>"""
                 continue
             parts = [p.strip() for p in next(csv.reader([raw_line]))]
             if len(parts) < 4:
-                errors.append(f"سطر {offset}: الصيغة code, description, unit, qty_delta, rate")
+                errors.append(f"Line {offset}: format is code, description, unit, qty_delta, rate")
                 continue
             code, description, unit, qty_raw = parts[:4]
             code_key = identity_key(code)
             if code_key in seen_codes:
                 errors.append(
-                    f"سطر {offset}: البند {code} مكرر في أمر التغيير "
-                    f"(أول مرة سطر {seen_codes[code_key]}) — اجمعهم في سطر "
-                    f"واحد بكمية وفئة واحدة؛ line {offset}: item {code} "
-                    f"is repeated in this variation order (first on line "
-                    f"{seen_codes[code_key]}); combine them into one line so "
-                    "the total quantity and rate are unambiguous"
+                    f"Line {offset}: item {code} is repeated in this "
+                    f"variation order (first on line "
+                    f"{seen_codes[code_key]}); combine them into one line "
+                    "with one quantity and one rate so the total quantity "
+                    "and rate are unambiguous"
                 )
                 continue
             seen_codes[code_key] = offset
@@ -273,14 +259,14 @@ Confirm import of {len(rows)} items</button></form>"""
                     errors.append(str(exc))
                     continue
             if rate is not None and rate < 0:
-                errors.append(f"سطر {offset}: فئة سالبة {rate}")
+                errors.append(f"Line {offset}: negative rate {rate}")
             existing_item = existing.get(code_key)
             if code_key in existing and existing_item is None:
                 errors.append(
-                    f"سطر {offset}: كود البند {code} غامض — العقد فيه "
-                    "بنود مقسومة بصيغ مختلفة لنفس الكود؛ صلّحها الأول، "
-                    f"line {offset}: item code {code} is ambiguous on "
-                    "this contract; nothing was recorded"
+                    f"Line {offset}: item code {code} is ambiguous on "
+                    "this contract — it has split items in different "
+                    "forms for the same code; fix them first. Nothing "
+                    "was recorded"
                 )
             elif existing_item:
                 code = existing_item["code"]
@@ -288,17 +274,19 @@ Confirm import of {len(rows)} items</button></form>"""
                 if question and _first(form, "confirm_full_qty_rate_change") != "1":
                     errors.append(question)
                 if Decimal(existing_item["boq_qty"]) + qty_delta < 0:
-                    errors.append(f"سطر {offset}: كمية البند {code} بعد أمر التغيير هتبقى سالبة")
+                    errors.append(
+                        f"Line {offset}: quantity of item {code} after the variation order would become negative"
+                    )
             else:
                 if not description or not unit:
-                    errors.append(f"سطر {offset}: بند جديد {code!r} محتاج بيان ووحدة")
+                    errors.append(f"Line {offset}: new item {code!r} needs a description and a unit")
                 if rate is None:
-                    errors.append(f"سطر {offset}: بند جديد {code!r} محتاج فئة")
+                    errors.append(f"Line {offset}: new item {code!r} needs a rate")
                 if qty_delta <= 0:
-                    errors.append(f"سطر {offset}: كمية البند الجديد لازم تكون موجبة")
+                    errors.append(f"Line {offset}: quantity of the new item must be positive")
             lines.append({"code": code, "description": description, "unit": unit, "qty_delta": qty_delta, "rate": rate})
         if not lines and not errors:
-            errors.append("أمر التغيير من غير بنود — a VO needs at least one line")
+            errors.append("A VO needs at least one line")
         if errors:
             return error_page(errors, f"/contracts/{contract_id}")
         try:
@@ -322,14 +310,12 @@ Confirm import of {len(rows)} items</button></form>"""
     def approve_variation(self, vo_id: int, form: Form) -> Response:
         vo = self.store.get_variation(vo_id)
         if not vo:
-            return error_page(["أمر التغيير غير موجود"], status=404)
+            return error_page(["Variation order not found"], status=404)
         approval_date = _first(form, "approval_date").strip()
         approval_ref = _first(form, "approval_ref").strip()
         errors = []
         if not approval_date or not approval_ref:
-            errors.append(
-                "تسجيل الاعتماد محتاج تاريخ الاعتماد ومرجعه — recording approval needs the approval date and reference"
-            )
+            errors.append("Recording approval needs the approval date and reference")
         if approval_date:
             try:
                 approval_date = importing.parse_date(approval_date, "approval date")

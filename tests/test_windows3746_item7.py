@@ -82,7 +82,7 @@ class ZeroRetentionReasonTest(unittest.TestCase):
         return payload.decode()
 
     def withheld_row(self, page):
-        match = re.search(r"محتجز هذا المستخلص.*?</tr>", page, re.S)
+        match = re.search(r"Retention withheld .*?</tr>", page, re.S)
         self.assertIsNotNone(match, page)
         return match.group(0)
 
@@ -90,16 +90,19 @@ class ZeroRetentionReasonTest(unittest.TestCase):
         page = self.make_final_claim("World Bank SPD Small Works (Dec 2019)")
         row = self.withheld_row(page)
         self.assertIn("0.00", row)
-        self.assertIn("صفر لأن ده المستخلص الختامي", row)
+        self.assertIn(
+            "zero because this is the final claim and the contract release rule releases half at completion",
+            row,
+        )
         self.assertIn("zero because this is the final claim", row)
-        self.assertIn("مفيش احتجاز جديد", row)
+        self.assertIn("nothing new is withheld", row)
 
     def test_other_regime_zero_uses_user_chosen_rule(self):
         page = self.make_final_claim("other")
         row = self.withheld_row(page)
         self.assertIn("0.00", row)
-        self.assertIn("نظام العقد «آخر»", row)
-        self.assertIn("القاعدة من اختيارك", row)
+        self.assertIn("contract regime &#x27;other&#x27;", row)
+        self.assertIn("your chosen rule from the contract settings", row)
         self.assertIn("your chosen rule", row)
         self.assertNotIn("GCC", row)
 

@@ -32,8 +32,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 WATER_KINDS = {
-    "drinking": "drinking water — مياه شرب",
-    "other": "other water — مياه أخرى",
+    "drinking": "drinking water",
+    "other": "other water",
 }
 
 

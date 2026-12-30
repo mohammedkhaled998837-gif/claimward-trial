@@ -11,26 +11,26 @@ from .register import open_register_page
 
 _FIELDS = ENTRY_FIELDS
 _KIND_LABELS = {
-    "pm_decision": "قرار مدير المشروع — PM decision (GCC 4.1)",
-    "delegation": "تفويض — delegation (GCC 5.1)",
-    "revocation": "إلغاء تفويض — revocation of delegation (GCC 5.1)",
-    "notice": "إخطار — notice (GCC 6.1)",
+    "pm_decision": "PM decision (GCC 4.1)",
+    "delegation": "delegation (GCC 5.1)",
+    "revocation": "revocation of delegation (GCC 5.1)",
+    "notice": "notice (GCC 6.1)",
 }
 _WRITTEN_LABELS = {
-    "written": "مكتوب — in writing",
-    "not_written": "مش مكتوب — not in writing",
+    "written": "in writing",
+    "not_written": "not in writing",
 }
 _DECIDED_LABELS = {
-    "project_manager": "مدير المشروع — Project Manager",
-    "delegate": "المفوَّض — delegate",
+    "project_manager": "Project Manager",
+    "delegate": "delegate",
 }
 _PCC_LABELS = {
-    "pcc_allows_or_silent": "PCC ساكتة أو بتسمح — PCC allows or is silent",
-    "pcc_prohibits": "PCC بتمنع التفويض — PCC prohibits delegation",
+    "pcc_allows_or_silent": "PCC allows or is silent",
+    "pcc_prohibits": "PCC prohibits delegation",
 }
 _ADJUDICATOR_LABELS = {
-    "not_adjudicator": "مش المحكّم — not the Adjudicator",
-    "is_adjudicator": "هو المحكّم — is the Adjudicator",
+    "not_adjudicator": "not the Adjudicator",
+    "is_adjudicator": "is the Adjudicator",
 }
 
 
@@ -53,108 +53,112 @@ class PmCommunicationsMixin(PageHost):
         )
         blocks = [self._entry_block(r, as_of) for r in rows]
         body = f"""
-<h1>قرارات وتفويض ومراسلات مدير المشروع — PM decisions, delegation &amp; communications</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>مدير المشروع بيقرر في الأمور التعاقدية بين صاحب العمل والمقاول
-نيابة عن صاحب العمل، إلا لو منصوص على غير كده صراحة (GCC 4.1).
-ويقدر يفوّض أي واجبات أو مسؤوليات لناس تانية — ما عدا المحكّم —
-بعد إخطار المقاول، ويقدر يلغي أي تفويض بعد إخطار المقاول، ما لم
-تنص الشروط الخاصة PCC على غير كده (GCC 5.1). والمراسلات المشار
-ليها في الشروط ما بتكونش نافذة إلا لو مكتوبة، والإخطار ما بيكونش
-نافذ إلا لما يتسلم (GCC 6.1).
-المصدر: SPD Small Works Sep 2025 GCC 4.1, 5.1, 6.1
+<h1>PM decisions, delegation &amp; communications</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Project Manager decides contractual matters between the
+Employer and the Contractor on behalf of the Employer, unless
+expressly stated otherwise (GCC 4.1). The Project Manager may
+delegate any duties or responsibilities to other people — except
+the Adjudicator — after notifying the Contractor, and may revoke
+any delegation after notifying the Contractor, unless the PCC
+provide otherwise (GCC 5.1). Communications referred to in the
+conditions are not effective unless they are in writing, and a
+notice is not effective until it is delivered (GCC 6.1).
+Source: SPD Small Works Sep 2025 GCC 4.1, 5.1, 6.1
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-النوع والمكتوب ومين قرر وموقف PCC وكون المفوَّض هو المحكّم اختيارات
-صريحة — مفيش اختيار متعلّم من الأول. قرار المفوَّض لازم يسمّي
-تفويض كان نافذ يوم إرسال القرار ولسه ما اتلغاش بإلغاء متسلم.</p>
-<p>السجل Register: standing {counts["standing"]} |
+Kind, whether it is in writing, who decided, the PCC position and
+whether the delegate is the Adjudicator are explicit choices —
+no choice is pre-selected. A delegate's decision must name a
+delegation that was effective on the day the decision was sent
+and has not yet been revoked by a delivered revocation.</p>
+<p>Register: standing {counts["standing"]} |
 effective {counts["effective"]} | {awaiting} |
 not written, not effective {counts["not_written_not_effective"]} |
 delegations active {counts["delegations_active"]} |
 delegations revoked {counts["delegations_revoked"]} |
 decisions by delegate {counts["decisions_by_delegate"]}</p>
 <form method='get' action='/contracts/{contract_id}/pm-communications'>
-<label>الحالة بتاريخ As of</label>
+<label>As of</label>
 <input name='as_of' value='{esc(as_of_raw)}' placeholder='YYYY-MM-DD'>
-<button class='secondary'>اعرض — Show</button></form>
-{"".join(blocks) or "<p>لسه مفيش قيود مسجلة — no entries recorded yet.</p>"}
-<div class='card'><h2>قيد جديد — New entry</h2>
+<button class='secondary'>Show</button></form>
+{"".join(blocks) or "<p>no entries recorded yet.</p>"}
+<div class='card'><h2>New entry</h2>
 <form method='post' action='/contracts/{contract_id}/pm-communications'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
-<select name='kind' required><option value=''>— اختر Choose —</option>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
+<select name='kind' required><option value=''>— Choose —</option>
 {_options(_KIND_LABELS)}</select></div>
-<div><label>مين Party *</label><input name='party_name' required></div>
-<div><label>الموضوع Subject *</label><input name='subject' required></div>
-<div><label>مكتوب؟ In writing? *</label>
-<select name='written' required><option value=''>— اختر Choose —</option>
+<div><label>Party *</label><input name='party_name' required></div>
+<div><label>Subject *</label><input name='subject' required></div>
+<div><label>In writing? *</label>
+<select name='written' required><option value=''>— Choose —</option>
 {_options(_WRITTEN_LABELS)}</select></div>
-<div><label>تاريخ الإرسال Sent date *</label>
+<div><label>Sent date *</label>
 <input name='sent_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>مين قرر؟ Decided by (قرار بس — decisions only)</label>
-<select name='decided_by'><option value=''>— اختر Choose —</option>
+<div><label>Decided by (decisions only)</label>
+<select name='decided_by'><option value=''>— Choose —</option>
 {_options(_DECIDED_LABELS)}</select></div>
-<div><label>مرجع التفويض Delegation reference (قرار مفوَّض بس)</label>
+<div><label>Delegation reference (delegate decisions only)</label>
 <input name='delegation_reference'></div>
-<div><label>بيلغي تفويض Revokes delegation (إلغاء بس)</label>
+<div><label>Revokes delegation (revocations only)</label>
 <input name='revokes_reference'></div>
-<div><label>موقف PCC (تفويض بس — delegations only)</label>
-<select name='pcc_position'><option value=''>— اختر Choose —</option>
+<div><label>PCC position (delegations only)</label>
+<select name='pcc_position'><option value=''>— Choose —</option>
 {_options(_PCC_LABELS)}</select></div>
-<div><label>المفوَّض هو المحكّم؟ Delegate is the Adjudicator? (تفويض بس)</label>
-<select name='delegate_is_adjudicator'><option value=''>— اختر Choose —</option>
+<div><label>Delegate is the Adjudicator? (delegations only)</label>
+<select name='delegate_is_adjudicator'><option value=''>— Choose —</option>
 {_options(_ADJUDICATOR_LABELS)}</select></div>
-</div><button>سجل القيد — Record entry</button></form></div>"""
-        return page("قرارات وتفويض ومراسلات مدير المشروع", body)
+</div><button>Record entry</button></form></div>"""
+        return page("PM decisions, delegation and communications", body)
 
     def _entry_block(self, r: dict[str, Any], as_of: date | None) -> str:
         standing = r["status"] == "standing"
         if r["written"] != "written":
-            state = "مش مكتوب — not written — not effective (GCC 6.1)"
+            state = "not written — not effective (GCC 6.1)"
         elif r["delivered_date"]:
-            state = f"اتسلم delivered {esc(r['delivered_date'])} — effective {esc(r['delivered_date'])}"
+            state = f"delivered {esc(r['delivered_date'])} — effective {esc(r['delivered_date'])}"
         elif as_of is not None:
             waiting = (as_of - date.fromisoformat(r["sent_date"])).days
-            state = f"مستني التسليم awaiting delivery — {waiting} day(s) as of {as_of.isoformat()}"
+            state = f"awaiting delivery — {waiting} day(s) as of {as_of.isoformat()}"
         else:
-            state = "مستني التسليم awaiting delivery (choose an as-of date to judge the wait)"
+            state = "awaiting delivery (choose an as-of date to judge the wait)"
         extra = ""
         if r["kind"] == "pm_decision":
-            extra = f"<br>مين قرر Decided by: {esc(_DECIDED_LABELS.get(r['decided_by'], r['decided_by']))}"
+            extra = f"<br>Decided by: {esc(_DECIDED_LABELS.get(r['decided_by'], r['decided_by']))}"
             if r["delegation_reference"]:
-                extra += f" | التفويض Delegation: {esc(r['delegation_reference'])}"
+                extra += f" | Delegation: {esc(r['delegation_reference'])}"
         elif r["kind"] == "delegation":
             extra = (
                 f"<br>PCC: {esc(_PCC_LABELS.get(r['pcc_position'], r['pcc_position']))}"
                 f" | {esc(_ADJUDICATOR_LABELS.get(r['delegate_is_adjudicator'], r['delegate_is_adjudicator']))}"
             )
         elif r["kind"] == "revocation":
-            extra = f"<br>بيلغي Revokes: {esc(r['revokes_reference'])}"
+            extra = f"<br>Revokes: {esc(r['revokes_reference'])}"
         action = "cancel" if standing else "restore"
-        label = "الغِ القيد بسبب — Cancel entry" if standing else "استرجع القيد بسبب — Restore entry"
+        label = "Cancel entry" if standing else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(r["reference"])}</h2>
-<p>الحالة Status: <strong>{"واقف — standing" if standing else "ملغي بسبب — cancelled"}</strong><br>
-النوع Kind: {esc(_KIND_LABELS.get(r["kind"], r["kind"]))}
-| مين Party: {esc(r["party_name"])}<br>
-الموضوع Subject: {esc(r["subject"])}<br>
+<p>Status: <strong>{"standing" if standing else "cancelled"}</strong><br>
+Kind: {esc(_KIND_LABELS.get(r["kind"], r["kind"]))}
+| Party: {esc(r["party_name"])}<br>
+Subject: {esc(r["subject"])}<br>
 {esc(_WRITTEN_LABELS.get(r["written"], r["written"]))}
-| الإرسال Sent: {esc(r["sent_date"])}{extra}<br>
+| Sent: {esc(r["sent_date"])}{extra}<br>
 {state}</p>
 <form method='post' action='/pm-communications/{r["id"]}/deliver'>
-<input name='delivered_date' placeholder='تاريخ التسليم Delivered YYYY-MM-DD' required>
-<button class='secondary'>سجل التسليم — Record delivery</button></form>
+<input name='delivered_date' placeholder='Delivered YYYY-MM-DD' required>
+<button class='secondary'>Record delivery</button></form>
 <form method='post' action='/pm-communications/{r["id"]}/withdraw-delivery'>
-<input name='reason' placeholder='سبب سحب التسليم — withdrawal reason' required>
-<button class='secondary'>اسحب التسليم — Withdraw delivery</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw delivery</button></form>
 <form method='post' action='/pm-communications/{r["id"]}/correct'>
 <input name='party_name' value='{esc(r["party_name"])}' required>
 <input name='subject' value='{esc(r["subject"])}' required>
-<input name='reason' placeholder='سبب التصحيح — correction reason' required>
-<button class='secondary'>صحّح — Correct</button></form>
+<input name='reason' placeholder='correction reason' required>
+<button class='secondary'>Correct</button></form>
 <form method='post' action='/pm-communications/{r["id"]}/{action}'>
-<input name='reason' placeholder='سبب مكتوب — written reason' required>
+<input name='reason' placeholder='written reason' required>
 <button class='secondary'>{label}</button></form>
 <p><small>{esc(r["history"])}</small></p></div>"""
 

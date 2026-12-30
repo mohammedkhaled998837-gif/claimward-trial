@@ -58,7 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Monthly payment claims (مستخلصات) for the contractor's technical
+- Monthly payment claims for the contractor's technical
   office, running locally with a SQLite database.
 - Contract setup recorded from the signed contract: currency, contract
   amount, retention and how it is released, defects liability period,

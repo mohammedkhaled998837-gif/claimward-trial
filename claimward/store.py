@@ -135,7 +135,7 @@ class Store(
         contract = self.get_contract(contract_id)
         if contract and contract.get("archived"):
             raise ValueError(
-                "العقد مؤرشف — contract is archived"
+                "contract is archived"
                 f" ({contract.get('archive_reason') or ''}); unarchive "
                 "it from the contract page first. Nothing was saved."
             )
@@ -213,7 +213,6 @@ def _archived_guard(name: str, kind: str) -> Callable[..., Any]:
                 if depth == 0 and self.conn.in_transaction:
                     self.conn.rollback()
                 raise ValueError(
-                    "قاعدة البيانات مقفولة في نسخة تانية من البرنامج — "
                     f"database is locked by another copy of Claimward, "
                     f"so {name} was refused and nothing was saved; "
                     "wait for the other copy to finish and try again"

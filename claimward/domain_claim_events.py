@@ -27,8 +27,8 @@ def notice_statement(event_start: object, notice_date: object, window_days: int 
     verdict = "in time" if elapsed <= window else "late"
     return (
         f"{elapsed} elapsed days (day {elapsed + 1}) of {window} — "
-        f"{verdict}; الإخطار بعد {elapsed} يوم منقضي من {window}؛ "
-        "البرنامج بيحسب الميعاد بس ومش بيقرر الاستحقاق"
+        f"{verdict}; the program counts the deadline only and does "
+        "not decide entitlement"
     )
 
 

@@ -30,9 +30,7 @@ _required = required_field
 def _number(fields: dict[str, Any], name: str) -> Decimal:
     raw = str(fields.get(name) or "").strip()
     if not raw:
-        raise ValueError(
-            f"رفض — مواد الموقع: {name} مطلوب — اكتبه زي ما العقد بيقوله ومفيش حاجة اتحفظت. {name} is required — write it as the contract states; refused, nothing stored"
-        )
+        raise ValueError(f"{name} is required — write it as the contract states; refused, nothing stored")
     return parse_decimal(raw, name)
 
 
@@ -43,29 +41,23 @@ def _entry(self: Store, contract_id: int, fields: dict[str, Any]) -> tuple[Any, 
     recorded_on = parse_date(_required(fields, "recorded_on"), "recorded_on")
     codes = {str(item["code"]) for item in self.list_items(contract_id)}
     if boq_code not in codes:
-        raise ValueError(
-            f"رفض — مواد الموقع: بند المقايسة {boq_code} مش في مقايسة العقد ده ومفيش حاجة اتحفظت. BOQ item {boq_code} is not in this contract's bill of quantities — refused, nothing stored"
-        )
+        raise ValueError(f"BOQ item {boq_code} is not in this contract's bill of quantities — refused, nothing stored")
     delivered = _number(fields, "delivered_qty")
     installed = _number(fields, "installed_qty")
     unit_value = _number(fields, "unit_value")
     pct = _number(fields, "contract_pct")
     if delivered < ZERO or installed < ZERO:
-        raise ValueError(
-            "رفض — مواد الموقع: delivered_qty وinstalled_qty ما يكونوش سالب ومفيش حاجة اتحفظت. delivered_qty and installed_qty cannot be negative — refused, nothing stored"
-        )
+        raise ValueError("delivered_qty and installed_qty cannot be negative — refused, nothing stored")
     if installed > delivered:
         raise ValueError(
-            f"رفض — مواد الموقع: installed_qty {installed} أكتر من delivered_qty {delivered} — المادة ما تتركبش قبل ما تتسلم ومفيش حاجة اتحفظت. installed_qty {installed} is more than delivered_qty {delivered} — "
+            f"installed_qty {installed} is more than delivered_qty {delivered} — "
             "material cannot be installed before it is delivered; refused, nothing stored"
         )
     if unit_value < ZERO:
-        raise ValueError(
-            "رفض — مواد الموقع: unit_value ما يكونش سالب ومفيش حاجة اتحفظت. unit_value cannot be negative — refused, nothing stored"
-        )
+        raise ValueError("unit_value cannot be negative — refused, nothing stored")
     if pct <= ZERO or pct > Decimal("100"):
         raise ValueError(
-            f"رفض — مواد الموقع: contract_pct {pct} لازم تكون النسبة اللي العقد بيقولها، فوق 0 ولحد 100 بالكتير ومفيش حاجة اتحفظت. contract_pct {pct} must be the percentage the contract states, above 0 and at most 100 — "
+            f"contract_pct {pct} must be the percentage the contract states, above 0 and at most 100 — "
             "refused, nothing stored"
         )
     return (
@@ -124,7 +116,7 @@ def _create_material(self: Store, contract_id: int, fields: dict[str, Any]) -> i
         for row in _list_materials(self, contract_id):
             if identity_key(row["reference"]) == identity_key(reference):
                 raise ValueError(
-                    f"رفض — مواد الموقع: المادة {reference} هي نفس سجل {row['reference']} — نفس المرجع مرتين مرفوض ومفيش حاجة اتحفظت. material {reference} is the same record as {row['reference']} — "
+                    f"material {reference} is the same record as {row['reference']} — "
                     "same reference twice refused, nothing stored"
                 )
         cur = self.conn.execute(
@@ -141,13 +133,9 @@ def _correct_material(self: Store, entry_id: int, fields: dict[str, Any]) -> Non
     with self.immediate():
         row = _get_material(self, entry_id)
         if not row:
-            raise ValueError(
-                "رفض — مواد الموقع: سجل المادة مش موجود ومفيش حاجة اتغيرت. material record not found — nothing changed"
-            )
+            raise ValueError("material record not found — nothing changed")
         if row["status"] != "standing":
-            raise ValueError(
-                f"رفض — مواد الموقع: المادة {row['reference']} حالتها {row['status']} ومفيش حاجة اتغيرت. material {row['reference']} is {row['status']} — nothing changed"
-            )
+            raise ValueError(f"material {row['reference']} is {row['status']} — nothing changed")
         entry = _entry(self, int(row["contract_id"]), fields)
         current = (
             row["name"],
@@ -162,12 +150,12 @@ def _correct_material(self: Store, entry_id: int, fields: dict[str, Any]) -> Non
         submitted = (*entry[:3], *(Decimal(v) for v in entry[3:7]), entry[7])
         if submitted == current:
             raise ValueError(
-                f"رفض — مواد الموقع: المادة {row['reference']} واقفة بالضبط زي ما التصحيح ده بيقول — نفس التصحيح مرتين مرفوض ومفيش حاجة اتغيرت. material {row['reference']} already stands exactly as this correction "
+                f"material {row['reference']} already stands exactly as this correction "
                 "states — same correction twice refused, nothing changed"
             )
         reason = str(fields.get("reason") or "").strip()
         if not reason:
-            raise ValueError("reason is required — السبب مطلوب، nothing changed")
+            raise ValueError("reason is required — nothing changed")
         too_long = reason_too_long("reason", reason)
         if too_long:
             raise ValueError(too_long)
@@ -187,16 +175,14 @@ def _set_material_status(self: Store, entry_id: int, status: str, reason: str) -
     with self.immediate():
         row = _get_material(self, entry_id)
         if not row:
-            raise ValueError(
-                "رفض — مواد الموقع: سجل المادة مش موجود ومفيش حاجة اتغيرت. material record not found — nothing changed"
-            )
+            raise ValueError("material record not found — nothing changed")
         reason = str(reason or "").strip()
         if not reason:
-            raise ValueError("reason is required — السبب مطلوب، nothing changed")
+            raise ValueError("reason is required — nothing changed")
         allowed = {"cancelled": "standing", "standing": "cancelled"}
         if row["status"] != allowed.get(status):
             raise ValueError(
-                f"رفض — مواد الموقع: المادة {row['reference']} حالتها {row['status']} ومش هتتنقل لـ{status} ومفيش حاجة اتغيرت. material {row['reference']} is {row['status']}; it cannot move to {status} — nothing changed"
+                f"material {row['reference']} is {row['status']}; it cannot move to {status} — nothing changed"
             )
         history = (row["history"] + f"\n{status}: {reason}").strip()
         update_entry(self.conn, "materials_on_site", ("status", "history"), (status, history), entry_id)
@@ -241,22 +227,18 @@ def _import_materials(self: Store, contract_id: int, rows: list[dict[str, Any]])
             reference = _required(fields, "reference")
             entry = _entry(self, contract_id, fields)
             if identity_key(reference) in seen:
-                raise ValueError(
-                    f"رفض — مواد الموقع: المادة {reference} مسجلة قبل كده — نفس المرجع مرتين. material {reference} is already recorded — same reference twice"
-                )
+                raise ValueError(f"material {reference} is already recorded — same reference twice")
             seen.add(identity_key(reference))
             status = str(fields.get("status") or "standing").strip() or "standing"
             if status not in ("standing", "cancelled"):
                 raise ValueError(
-                    f"رفض — مواد الموقع: status {status!r} لازم تكون standing أو cancelled زي ما اتصدّرت ومفيش حاجة اتحفظت. status {status!r} must be standing or cancelled as exported — refused, nothing stored"
+                    f"status {status!r} must be standing or cancelled as exported — refused, nothing stored"
                 )
             prepared.append((reference, entry, status))
         except ValueError as exc:
-            errors.append(
-                f"رفض — مواد الموقع: سطر {fields.get('_line', index)}: {exc}. line {fields.get('_line', index)}: {exc}"
-            )
+            errors.append(f"line {fields.get('_line', index)}: {exc}")
     if errors:
-        raise ValueError("رفض — مواد الموقع: 0 اتستورد. 0 imported. " + " ".join(errors))
+        raise ValueError("0 imported. " + " ".join(errors))
     with self.immediate():
         for reference, entry, status in prepared:
             history = "imported" if status == "standing" else "imported as cancelled from CSV export"

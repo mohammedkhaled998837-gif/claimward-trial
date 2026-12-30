@@ -34,109 +34,105 @@ class DefectsMixin(PageHost):
         if open_notices:
             names = ", ".join(d["number"] for d in open_notices)
             extension = (
-                "<p class='warn'>فترة ضمان العيوب ممتدة — defects "
-                f"liability period extended while notified defect(s) "
-                f"{esc(names)} stand unrepaired (GCC 38)"
+                "<p class='warn'>Defects liability period extended "
+                f"while notified defect(s) {esc(names)} stand "
+                "unrepaired (GCC 38)"
                 + (f"; its recorded end was {esc(end)}" if end else "")
-                + ". صرف باقي المحتجز واقف لحد ما مدير المشروع "
-                "يعتمد إصلاح كل عيب مُبلَّغ، أو تتقيّم تكلفة العيب "
-                "غير المصلّح وتتخصم بسطر مسمى (GCC 50.2 و39.1) — "
-                "the second retention half stays blocked until the "
-                "Project Manager certifies every notified defect "
+                + ". The second retention half stays blocked until "
+                "the Project Manager certifies every notified defect "
                 "corrected, or the uncorrected cost is assessed and "
-                "deducted as a named line.</p>"
+                "deducted as a named line (GCC 50.2 and 39.1).</p>"
             )
         elif end:
-            extension = (
-                f"<p>فترة ضمان العيوب بتخلص {esc(end)} — defects "
-                f"liability period ends {esc(end)}, and no notified "
-                "defect stands open.</p>"
-            )
+            extension = f"<p>Defects liability period ends {esc(end)}, and no notified defect stands open.</p>"
         blocks = []
         for d in notices:
-            status_ar = {
-                "notified": "مُبلَّغ ولسه ما اتصلّحش — notified, unrepaired",
-                "certified": "اتصلّح واعتمده مدير المشروع — repaired, PM certified",
-                "withdrawn": "مسحوب بسبب — withdrawn with reason",
+            status_label = {
+                "notified": "notified, unrepaired",
+                "certified": "repaired, PM certified",
+                "withdrawn": "withdrawn with reason",
             }[d["status"]]
             cost_line = ""
             if d["assessed_cost"]:
                 cost_line = (
-                    f"<br>تكلفة غير مصلّح مقيّمة Assessed uncorrected "
-                    f"cost: <span class='num'>{fmt(d['assessed_cost'])}</span> "
-                    f"{esc(contract['currency'])} بتاريخ "
+                    f"<br>Assessed uncorrected cost: "
+                    f"<span class='num'>{fmt(d['assessed_cost'])}</span> "
+                    f"{esc(contract['currency'])} on "
                     f"{esc(d['assessed_cost_date'])} — "
-                    f"{esc(d['assessed_cost_reason'])} (سطر خصم مسمى على "
-                    "مستخلص صرف المحتجز، GCC 39.1)"
+                    f"{esc(d['assessed_cost_reason'])} (a named "
+                    "deduction line on the retention-release claim, "
+                    "GCC 39.1)"
                 )
             forms = ""
             if d["status"] == "notified":
                 forms = f"""
 <form method='post' action='/defects/{d["id"]}/certify'>
-<input name='repaired_date' placeholder='تاريخ الإصلاح YYYY-MM-DD' required>
-<input name='pm_certified_date' placeholder='اعتماد PM YYYY-MM-DD' required>
-<input name='pm_certificate_reference' placeholder='مرجع شهادة PM' required>
-<button>سجل الإصلاح واعتماد مدير المشروع — Record repair + PM certification</button></form>
+<input name='repaired_date' placeholder='Repair date YYYY-MM-DD' required>
+<input name='pm_certified_date' placeholder='PM certified YYYY-MM-DD' required>
+<input name='pm_certificate_reference' placeholder='PM certificate reference' required>
+<button>Record repair + PM certification</button></form>
 <form method='post' action='/defects/{d["id"]}/assess-cost'>
-<input name='assessed_cost' placeholder='تكلفة مقيّمة' required>
-<input name='assessed_cost_date' placeholder='تاريخ التقييم YYYY-MM-DD' required>
-<input name='assessed_cost_reason' placeholder='سبب/مرجع التقييم' required>
-<button>قيّم تكلفة العيب غير المصلّح — Assess uncorrected cost (GCC 39.1)</button></form>
+<input name='assessed_cost' placeholder='Assessed cost' required>
+<input name='assessed_cost_date' placeholder='Assessment date YYYY-MM-DD' required>
+<input name='assessed_cost_reason' placeholder='Assessment reason/reference' required>
+<button>Assess uncorrected cost (GCC 39.1)</button></form>
 <form method='post' action='/defects/{d["id"]}/withdraw'>
-<input name='reason' placeholder='سبب السحب' required>
-<button class='secondary'>اسحب الإخطار بسبب — Withdraw notice</button></form>"""
+<input name='reason' placeholder='Withdrawal reason' required>
+<button class='secondary'>Withdraw notice</button></form>"""
                 if d["assessed_cost"]:
                     forms += f"""
 <form method='post' action='/defects/{d["id"]}/clear-cost'>
-<input name='reason' placeholder='سبب إلغاء التقييم' required>
-<button class='secondary'>الغِ التكلفة المقيّمة بسبب — Clear assessed cost</button></form>"""
+<input name='reason' placeholder='Reason to clear the assessment' required>
+<button class='secondary'>Clear assessed cost</button></form>"""
             elif d["status"] == "certified":
                 forms = f"""
 <form method='post' action='/defects/{d["id"]}/reopen'>
-<input name='reason' placeholder='حقيقة جديدة' required>
-<button class='secondary'>افتح تاني بسبب — Reopen certification</button></form>"""
+<input name='reason' placeholder='New fact' required>
+<button class='secondary'>Reopen certification</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/defects/{d["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع الإخطار بسبب — Restore notice</button></form>"""
+<input name='reason' placeholder='Restore reason' required>
+<button class='secondary'>Restore notice</button></form>"""
             blocks.append(f"""
 <div class='card'><h2>{esc(d["number"])} — {esc(d["description"])}</h2>
-<p>الحالة Status: <strong>{status_ar}</strong><br>
-الإخطار Notice: {esc(d["notice_date"])}
+<p>Status: <strong>{status_label}</strong><br>
+Notice: {esc(d["notice_date"])}
 {f"({esc(d['notice_reference'])})" if d["notice_reference"] else ""}
-| آخر ميعاد إصلاح Repair deadline: {esc(d["repair_deadline"])}
-{f"<br>اتصلّح Repaired: {esc(d['repaired_date'])} | اعتماد PM: {esc(d['pm_certified_date'])} ({esc(d['pm_certificate_reference'])})" if d["repaired_date"] else ""}
+| Repair deadline: {esc(d["repair_deadline"])}
+{f"<br>Repaired: {esc(d['repaired_date'])} | PM certified: {esc(d['pm_certified_date'])} ({esc(d['pm_certificate_reference'])})" if d["repaired_date"] else ""}
 {cost_line}</p>
 {forms}
 <p><small>{esc(d["history"])}</small></p></div>""")
         body = f"""
-<h1>إخطارات العيوب — Defect notices</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>مدير المشروع بيبلّغ العيوب قبل نهاية فترة ضمان العيوب والمقاول
-يصلّحها في الميعاد المكتوب في الإخطار؛ الفترة بتتمد طول ما عيب
-مُبلَّغ واقف، ونص المحتجز التاني ما بيتصرفش غير بعد الفترة واعتماد
-إصلاح كل العيوب المُبلَّغة. العيب اللي ما اتصلّحش في ميعاده تكلفته
-بيقيّمها مدير المشروع وبتتخصم بسطر مسمى. المصادر: SPD GCC 38
-و39.1 و50.2
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-مفيش قيمة افتراضية: كل تاريخ وميعاد ومبلغ من إخطار/تقييم مدير
-المشروع اللي في إيدك.</p>
+<h1>Defect notices</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Project Manager notifies defects before the end of the
+Defects Liability Period and the Contractor repairs them by
+the time stated in the notice; the period is extended while
+a notified defect stands, and the second retention half is
+released only after the period and certification that every
+notified defect is corrected. A defect not repaired in time
+has its cost assessed by the Project Manager and deducted as
+a named line. Sources: SPD GCC 38, 39.1 and 50.2
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
+No default value: every date, deadline and amount comes from
+the PM notice/assessment in your hand.</p>
 {extension}
-{"".join(blocks) or "<p>لسه مفيش إخطارات عيوب مسجلة.</p>"}
-<div class='card'><h2>إخطار عيب جديد — New defect notice</h2>
+{"".join(blocks) or "<p>No defect notices recorded yet.</p>"}
+<div class='card'><h2>New defect notice</h2>
 <form method='post' action='/contracts/{contract_id}/defects'>
 <div class='grid'>
-<div><label>رقم الإخطار Number *</label><input name='number' required></div>
-<div><label>بيان العيب Description *</label><input name='description' required></div>
-<div><label>تاريخ الإخطار Notice date *</label>
+<div><label>Number *</label><input name='number' required></div>
+<div><label>Description *</label><input name='description' required></div>
+<div><label>Notice date *</label>
 <input name='notice_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>آخر ميعاد إصلاح Repair deadline *</label>
+<div><label>Repair deadline *</label>
 <input name='repair_deadline' placeholder='YYYY-MM-DD' required></div>
-<div><label>مرجع الإخطار Notice reference</label>
+<div><label>Notice reference</label>
 <input name='notice_reference'></div>
-</div><button>سجل الإخطار — Record defect notice</button></form></div>"""
-        return page("إخطارات العيوب", body)
+</div><button>Record defect notice</button></form></div>"""
+        return page("Defect notices", body)
 
     def _defect_redirect(self, defect_id: int) -> Response:
         defect = self.store.get_defect_notice(defect_id)

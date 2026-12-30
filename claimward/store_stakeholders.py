@@ -35,18 +35,18 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "information_request": "information to provide — معلومات مطلوب تقديمها",
-    "participation": "direct participation — مشاركة مباشرة",
+    "information_request": "information to provide",
+    "participation": "direct participation",
 }
 
 REQUESTERS = {
-    "employer": "Employer — المالك",
-    "project_manager": "Project Manager — مدير المشروع",
+    "employer": "Employer",
+    "project_manager": "Project Manager",
 }
 
 STAKEHOLDERS = {
-    "affected": "affected or likely to be affected — متأثر أو محتمل يتأثر",
-    "interested": "may have an interest — ممكن يكون له مصلحة",
+    "affected": "affected or likely to be affected",
+    "interested": "may have an interest",
 }
 
 

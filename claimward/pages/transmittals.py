@@ -10,10 +10,10 @@ from ..store_transmittals import ENTRY_FIELDS
 from .common import Form, PageHost, Query, Response, _first, _safe_csv_cell, error_page, esc, page, redirect
 
 _STATE_AR = {
-    "acknowledged": "اتأكد استلامها — acknowledged",
-    "awaiting": "مستنية تأكيد — awaiting acknowledgement",
-    "overdue": "تأكيدها متأخر — acknowledgement overdue",
-    "cancelled": "ملغية — cancelled",
+    "acknowledged": "acknowledged",
+    "awaiting": "awaiting acknowledgement",
+    "overdue": "acknowledgement overdue",
+    "cancelled": "cancelled",
 }
 
 
@@ -32,104 +32,105 @@ class TransmittalsMixin(PageHost):
         for r in rows:
             late = ""
             if r["days_late"]:
-                late = f"<br>اتأكدت متأخر {r['days_late']} يوم — acknowledged {r['days_late']} day(s) late"
+                late = f"<br>acknowledged {r['days_late']} day(s) late"
             overdue = ""
             if r["state"] == "overdue":
-                overdue = (
-                    f"<br><strong>متأخرة {r['days_overdue']} يوم عند {esc(as_of)} — "
-                    f"overdue {r['days_overdue']} day(s) as of {esc(as_of)}</strong>"
-                )
+                overdue = f"<br><strong>overdue {r['days_overdue']} day(s) as of {esc(as_of)}</strong>"
             ack = ""
             if r["acknowledged"]:
-                ack = f"<br>تأكيد الاستلام Acknowledged: {esc(r['ack_date'])} — {esc(r['ack_by'])}"
+                ack = f"<br>Acknowledged: {esc(r['ack_date'])} — {esc(r['ack_by'])}"
             forms = ""
             if r["status"] == "standing":
                 ack_form = (
                     f"""
 <form method='post' action='/transmittals/{r["id"]}/withdraw-ack'>
-<input name='reason' placeholder='سبب سحب التأكيد' required>
-<button class='secondary'>اسحب التأكيد بسبب — Withdraw acknowledgement</button></form>"""
+<input name='reason' placeholder='reason for withdrawing the acknowledgement' required>
+<button class='secondary'>Withdraw acknowledgement</button></form>"""
                     if r["acknowledged"]
                     else f"""
 <form method='post' action='/transmittals/{r["id"]}/acknowledge'>
-<input name='ack_date' placeholder='تاريخ التأكيد YYYY-MM-DD' required>
-<input name='ack_by' placeholder='مين أكّد الاستلام — acknowledged by' required>
-<button>سجل تأكيد الاستلام — Record acknowledgement</button></form>"""
+<input name='ack_date' placeholder='acknowledgement date YYYY-MM-DD' required>
+<input name='ack_by' placeholder='acknowledged by' required>
+<button>Record acknowledgement</button></form>"""
                 )
                 forms = (
                     ack_form
                     + f"""
 <form method='post' action='/transmittals/{r["id"]}/correct'>
-<input name='sent_date' placeholder='تاريخ إرسال مصحح YYYY-MM-DD' required>
-<input name='ack_days' placeholder='أيام تأكيد مصححة — corrected ack days' required>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+<input name='sent_date' placeholder='corrected sent date YYYY-MM-DD' required>
+<input name='ack_days' placeholder='corrected ack days' required>
+<input name='reason' placeholder='reason for the correction' required>
+<button class='secondary'>Correct</button></form>
 <form method='post' action='/transmittals/{r["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='reason for cancelling' required>
+<button class='secondary'>Cancel</button></form>"""
                 )
             else:
                 forms = f"""
 <form method='post' action='/transmittals/{r["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
+<input name='reason' placeholder='reason for restoring' required>
+<button class='secondary'>Restore</button></form>"""
             blocks.append(f"""
 <div class='card'><h2>{esc(r["reference"])} — {esc(r["subject"])}</h2>
-<p>إلى To: {esc(r["recipient"])} | اتبعتت Sent: {esc(r["sent_date"])} |
-تأكيد الاستلام خلال {r["ack_days"]} يوم (مكتوبة) — acknowledgement
+<p>To: {esc(r["recipient"])} | Sent: {esc(r["sent_date"])} |
+acknowledgement
 within {r["ack_days"]} written day(s), due {esc(r["ack_due_date"])}<br>
 <strong>{_STATE_AR[r["state"]]}</strong>{ack}{late}{overdue}
 {f"<br>{esc(r['notes'])}" if r["notes"] else ""}</p>
 {forms}
 <p><small>{esc(r["history"])}</small></p></div>""")
         judged = (
-            f" | متأخرة عند {esc(as_of)} Overdue as of {esc(as_of)}: {totals['overdue']}"
+            f" | Overdue as of {esc(as_of)}: {totals['overdue']}"
             + (f" ({esc(', '.join(totals['overdue_references']))})" if totals["overdue_references"] else "")
             if as_of
-            else " | اكتب تاريخ عرض عشان التأخير يتحكم عليه — declare an as-of date to judge overdue"
+            else " | declare an as-of date to judge overdue"
         )
         body = f"""
-<h1>سجل الترانسميتالز — Document transmittals</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/transmittals.csv?as_of={esc(as_of)}'>تصدير CSV — Export</a></p>
-<p>المهندس بيسجل كل ترانسميتال زي ما اتبعتت: المرجع والموضوع
-والمستلم وتاريخ الإرسال، وبيكتب بنفسه مدة تأكيد الاستلام بالأيام
-في كل ترانسميتال — البرنامج ما بيخترعش مدة ولا بيختارها، والخانة
-الفاضية بتترفض باسمها ومفيش حاجة بتتسجل. ميعاد التأكيد = تاريخ
-الإرسال + الأيام المكتوبة. تأكيد الاستلام بيتسجل بتاريخه ومين
-أكّده، والتأكيد قبل تاريخ الإرسال أو تأكيد تاني بيترفض بالاسم.
-التأخير بيتحكم عليه بس عند تاريخ عرض إنت تكتبه، والتأكيد بعد
-ميعاده بيتمسّى متأخر بأيامه. نفس المرجع واقف مرتين بيترفض،
-وتصحيح تاريخ الإرسال أو الأيام والإلغاء والاسترجاع وسحب التأكيد
-بسبب مكتوب والتاريخ محفوظ.
+<h1>Document transmittals</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/transmittals.csv?as_of={esc(as_of)}'>Export CSV</a></p>
+<p>The engineer records each transmittal as it was sent: the
+reference, subject, recipient and sent date, and writes the
+acknowledgement period in days on each transmittal — the program
+does not invent a period or choose one, and a blank field is
+rejected by name and nothing is recorded. The acknowledgement due
+date is the sent date plus the written days. Acknowledgement is
+recorded with its date and who acknowledged it, and an
+acknowledgement before the sent date or a second acknowledgement
+is rejected by name. Overdue is judged only at an as-of date you
+write, and an acknowledgement after its due date is named late by
+its days. The same reference standing twice is rejected, and
+correcting the sent date or the days, cancelling, restoring and
+withdrawing an acknowledgement are done with a written reason and
+the history is kept.
 (Every transmittal as sent, with the acknowledgement period in days
 written by the engineer on each one; due date is sent date plus the
 written days, acknowledgement recorded with date and by whom, overdue
 judged only at a declared as-of date, late acknowledgements named by
 their days, CSV export.)</p>
 <form method='get' action='/contracts/{contract_id}/transmittals'>
-<label>حتى تاريخ As of <input name='as_of' placeholder='YYYY-MM-DD'
+<label>As of <input name='as_of' placeholder='YYYY-MM-DD'
 value='{esc(as_of)}'></label>
-<button class='secondary'>احكم على التأخير — Judge overdue</button></form>
-<p>واقفة Standing: {totals["standing"]} |
-اتأكدت Acknowledged: {totals["acknowledged"]} |
-مستنية Awaiting: {totals["awaiting"]} |
-اتأكدت متأخر Acknowledged late: {totals["acknowledged_late"]} |
-ملغية Cancelled: {totals["cancelled"]}{judged}</p>
-{"".join(blocks) or "<p>لسه مفيش ترانسميتالز مسجلة.</p>"}
-<div class='card'><h2>ترانسميتال جديدة — New transmittal</h2>
+<button class='secondary'>Judge overdue</button></form>
+<p>Standing: {totals["standing"]} |
+Acknowledged: {totals["acknowledged"]} |
+Awaiting: {totals["awaiting"]} |
+Acknowledged late: {totals["acknowledged_late"]} |
+Cancelled: {totals["cancelled"]}{judged}</p>
+{"".join(blocks) or "<p>No transmittals recorded yet.</p>"}
+<div class='card'><h2>New transmittal</h2>
 <form method='post' action='/contracts/{contract_id}/transmittals'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>الموضوع Subject *</label><input name='subject' required></div>
-<div><label>المستلم Recipient *</label><input name='recipient' required></div>
-<div><label>تاريخ الإرسال Sent date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Subject *</label><input name='subject' required></div>
+<div><label>Recipient *</label><input name='recipient' required></div>
+<div><label>Sent date *</label>
 <input name='sent_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>تأكيد الاستلام خلال (أيام) Acknowledgement within (days) *</label>
+<div><label>Acknowledgement within (days) *</label>
 <input name='ack_days' required></div>
-<div><label>ملاحظات Notes</label><input name='notes'></div>
-</div><button>سجل الترانسميتال — Record transmittal</button></form></div>"""
-        return page("سجل الترانسميتالز", body)
+<div><label>Notes</label><input name='notes'></div>
+</div><button>Record transmittal</button></form></div>"""
+        return page("Document transmittals", body)
 
     def create_transmittal(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

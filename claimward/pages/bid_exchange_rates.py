@@ -31,80 +31,81 @@ class BidExchangeRatesMixin(PageHost):
                 amount = parse_decimal(amount_raw, "amount")
                 result = self.store.convert_bid_exchange(contract_id, currency_raw, amount)
                 conversion = (
-                    f"<div class='card'><h2>التحويل — Conversion</h2>"
-                    f"<p><strong>{esc(result['standing'])}</strong></p></div>"
+                    f"<div class='card'><h2>Conversion</h2><p><strong>{esc(result['standing'])}</strong></p></div>"
                 )
             except ValueError as exc:
-                conversion = f"<div class='card'><h2>التحويل — Conversion</h2><p>{esc(str(exc))}</p></div>"
+                conversion = f"<div class='card'><h2>Conversion</h2><p>{esc(str(exc))}</p></div>"
         blocks = [self._rate_block(row) for row in rows]
-        currencies = ", ".join(totals["currencies"]) or "لسه مفيش — none yet"
+        currencies = ", ".join(totals["currencies"]) or "none yet"
         body = f"""
-<h1>أسعار صرف العطاء — Bid exchange rates</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>لو الدفع بعملات غير عملة بلد صاحب العمل المحددة في
-الشروط الخاصة، أسعار الصرف المستخدمة في حساب المبالغ
-المستحقة هي الأسعار المذكورة في عطاء المقاول (GCC 48.1).
-سجّل كل عملة دفع بسعرها في العطاء واتجاهه المختار صراحة
-ومرجع العطاء وتاريخه؛ سعر واحد واقف لكل عملة، والتحويل
-بيستخدم سعر العطاء وبيتمسّى ببنده، والعملة اللي مش
-متسجلة بتترفض مسمّاة ومفيش سعر بيتخترع.
-المصدر: World Bank SPD Small Works GCC 48.1
+<h1>Bid exchange rates</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Where payments are made in currencies other than the
+currency of the Employer's country specified in the PCC, the
+exchange rates used for calculating the amounts to be paid
+shall be the exchange rates stated in the Contractor's Bid
+(GCC 48.1). Record each payment currency with its bid rate,
+its explicitly chosen rate basis, and the bid reference and
+date; one standing rate per currency, conversion uses the
+bid rate and is named with its clause, and an unrecorded
+currency is refused by name with no rate invented.
+Source: World Bank SPD Small Works GCC 48.1
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Where payments are made in currencies other than the
 currency of the Employer's country specified in the PCC, the
 exchange rates used for calculating the amounts to be paid
 shall be the exchange rates stated in the Contractor's Bid.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>العملات Currencies</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Currencies</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td>{esc(currencies)}</td></tr></table></div>
 {conversion}
-<div class='card'><h2>تحويل بسعر العطاء — Convert at the bid rate</h2>
+<div class='card'><h2>Convert at the bid rate</h2>
 <form method='get' action='/contracts/{contract_id}/bid-exchange-rates'>
 <div class='grid'>
-<div><label>المبلغ Amount *</label><input name='amount' required></div>
-<div><label>عملة الدفع Payment currency *</label>
+<div><label>Amount *</label><input name='amount' required></div>
+<div><label>Payment currency *</label>
 <input name='currency' required></div>
 </div>
-<button>حوّل — Convert</button></form></div>
-{"".join(blocks) or "<p>لسه مفيش أسعار صرف — no bid exchange rates yet.</p>"}
-<div class='card'><h2>سعر صرف عطاء جديد — New bid exchange rate</h2>
+<button>Convert</button></form></div>
+{"".join(blocks) or "<p>no bid exchange rates yet.</p>"}
+<div class='card'><h2>New bid exchange rate</h2>
 <form method='post' action='/contracts/{contract_id}/bid-exchange-rates'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>عملة الدفع Payment currency *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Payment currency *</label>
 <input name='payment_currency' required></div>
-<div><label>عملة بلد صاحب العمل Employer-country currency (PCC) *</label>
+<div><label>Employer-country currency (PCC) *</label>
 <input name='employer_currency' required></div>
-<div><label>سعر العطاء Bid rate *</label><input name='rate' required></div>
-<div><label>اتجاه السعر Rate basis *</label>
+<div><label>Bid rate *</label><input name='rate' required></div>
+<div><label>Rate basis *</label>
 <select name='rate_basis' required>
-<option value=''>اختر — choose</option>{_options(RATE_BASES)}
+<option value=''>choose</option>{_options(RATE_BASES)}
 </select></div>
-<div><label>مرجع العطاء Bid reference *</label>
+<div><label>Bid reference *</label>
 <input name='bid_reference' required></div>
-<div><label>تاريخ العطاء Bid date *</label>
-<input name='bid_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
+<div><label>Bid date *</label>
+<input name='bid_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
 </div>
-<button>سجل السعر — Record bid exchange rate</button></form></div>"""
-        return page("أسعار صرف العطاء", body)
+<button>Record bid exchange rate</button></form></div>"""
+        return page("Bid exchange rates", body)
 
     def _rate_block(self, row: dict[str, Any]) -> str:
         return f"""
-<div class='card'><h2>سعر صرف Bid rate {esc(row["reference"])}</h2>
+<div class='card'><h2>Bid rate {esc(row["reference"])}</h2>
 <p>{esc(row["payment_currency"])} / {esc(row["employer_currency"])}<br>
-السعر Rate: {esc(row["rate"])} ({esc(RATE_BASES[row["rate_basis"]])})<br>
-العطاء Bid: {esc(row["bid_reference"])} | {esc(row["bid_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(rate_standing(row))}</strong></p>
+Rate: {esc(row["rate"])} ({esc(RATE_BASES[row["rate_basis"]])})<br>
+Bid: {esc(row["bid_reference"])} | {esc(row["bid_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(rate_standing(row))}</strong></p>
 <form method='post' action='/bid-exchange-rates/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>سعر العطاء Bid rate *</label>
+<div><label>Bid rate *</label>
 <input name='rate' value='{esc(row["rate"])}' required></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح السعر — Correct rate</button></form>
-{entry_card_tail("bid-exchange-rates", row, [], "الغِ السجل بسبب — Cancel entry", "استرجع السجل بسبب — Restore entry")}"""
+<button class='secondary'>Correct rate</button></form>
+{entry_card_tail("bid-exchange-rates", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_bid_exchange_rate(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

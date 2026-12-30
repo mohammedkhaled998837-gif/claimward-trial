@@ -21,11 +21,7 @@ class ClaimWithholdingsMixin(PageHost):
         claim = self.store.get_claim(claim_id)
         if not claim or claim["status"] != "submitted":
             return error_page(
-                [
-                    "حجز مبلغ يتسجل على مستخلص مقدّم ولسه ما اعتمدش — "
-                    "withholding is recorded on a submitted, "
-                    "uncertified claim"
-                ],
+                ["withholding is recorded on a submitted, uncertified claim"],
                 f"/claims/{claim_id}",
             )
         errors: list[str] = []
@@ -35,32 +31,20 @@ class ClaimWithholdingsMixin(PageHost):
             errors.append(str(exc))
             amount = None
         if amount is None and not errors:
-            errors.append(
-                "مبلغ الحجز لازم يتكتب — withholding amount is "
-                "required; the assessed amount is entered, never "
-                "defaulted"
-            )
+            errors.append("withholding amount is required; the assessed amount is entered, never defaulted")
         kind = _first(form, "obligation_kind").strip()
         name = _first(form, "obligation_name").strip()
         reason = _first(form, "reason").strip()
         condition = _first(form, "release_condition").strip()
         if kind not in WITHHOLDING_KINDS:
-            errors.append(
-                "نوع الالتزام لازم يختار صراحة — choose the "
-                "obligation kind (GCC 44.7, 44.8, 44.9 or a named "
-                "other); nothing is preselected"
-            )
+            errors.append("choose the obligation kind (GCC 44.7, 44.8, 44.9 or a named other); nothing is preselected")
         if kind == "other" and not name:
-            errors.append(
-                "الالتزام الآخر لازم يتسمى — a withholding under 'other' must name the obligation it is held for"
-            )
+            errors.append("a withholding under 'other' must name the obligation it is held for")
         if not reason:
-            errors.append("سبب الحجز لازم يتكتب — a withholding needs a written reason")
+            errors.append("a withholding needs a written reason")
         if not condition:
             errors.append(
-                "شرط الإفراج لازم يتكتب — a withholding needs its "
-                "release condition: what must be performed for the "
-                "money to come back"
+                "a withholding needs its release condition: what must be performed for the money to come back"
             )
         if errors:
             return error_page(errors, f"/claims/{claim_id}")
@@ -100,12 +84,9 @@ class ClaimWithholdingsMixin(PageHost):
         release_date = _first(form, "release_date").strip()
         errors: list[str] = []
         if not note:
-            errors.append(
-                "فعل الإفراج لازم يتسمى — a release needs the named "
-                "act: what was performed, with its evidence reference"
-            )
+            errors.append("a release needs the named act: what was performed, with its evidence reference")
         if not release_date:
-            errors.append("تاريخ الإفراج المسجل مطلوب — release_date is required")
+            errors.append("release_date is required")
         else:
             try:
                 release_date = importing.parse_date(release_date, "release date")
@@ -145,16 +126,16 @@ class ClaimWithholdingsMixin(PageHost):
     def _withholdings_block(self, claim: Row, rows: list[Row], frozen_view: bool) -> str:
         claim_id = claim["id"]
         if not rows:
-            return "<p>مفيش مبالغ محجوزة على المستخلص ده — no withholding on this claim.</p>"
+            return "<p>no withholding on this claim.</p>"
         body = []
         for w in rows:
             status_text = {
-                "held": "محتجَز — held",
+                "held": "held",
                 "released": (
-                    f"أُفرج عنه في مستخلص {w.get('released_claim_number')} "
-                    f"بتاريخ {esc(w.get('release_date'))}: {esc(w.get('release_note'))} — released"
+                    f"released in claim {w.get('released_claim_number')} "
+                    f"on {esc(w.get('release_date'))}: {esc(w.get('release_note'))}"
                 ),
-                "withdrawn": "اتلغى قبل الاعتماد — withdrawn before certification",
+                "withdrawn": "withdrawn before certification",
             }.get(w["status"], w["status"])
             action = "<td></td>"
             if not frozen_view and claim["status"] == "submitted" and w.get("id"):
@@ -163,17 +144,17 @@ class ClaimWithholdingsMixin(PageHost):
                         f"<td class='noprint'><form method='post' "
                         f"action='/claims/{claim_id}/withholdings/{w['id']}/withdraw'>"
                         f"<button class='secondary' type='submit'>"
-                        f"إلغاء الحجز قبل الاعتماد — Withdraw</button></form></td>"
+                        f"Withdraw</button></form></td>"
                     )
                 elif w["status"] == "released" and w.get("released_claim_number") == claim["number"]:
                     action = (
                         f"<td class='noprint'><form method='post' "
                         f"action='/claims/{claim_id}/withholdings/{w['id']}/undo-release'>"
                         f"<button class='secondary' type='submit'>"
-                        f"إلغاء الإفراج قبل الاعتماد — Undo release</button></form></td>"
+                        f"Undo release</button></form></td>"
                     )
             body.append(
-                f"<tr><td>مستخلص {w['claim_number']}</td>"
+                f"<tr><td>Claim {w['claim_number']}</td>"
                 f"<td class='num'>{fmt(w['amount'])}</td>"
                 f"<td>{esc(obligation_label(w))}</td>"
                 f"<td>{esc(w['reason'])}</td>"
@@ -181,9 +162,9 @@ class ClaimWithholdingsMixin(PageHost):
                 f"<td>{status_text}</td>{action}</tr>"
             )
         return (
-            "<table><tr><th>محجوز من مستخلص</th><th>المبلغ</th>"
-            "<th>الالتزام Obligation</th><th>السبب Reason</th>"
-            "<th>شرط الإفراج Release condition</th><th>الحالة</th></tr>" + "".join(body) + "</table>"
+            "<table><tr><th>Withheld from claim</th><th>Amount</th>"
+            "<th>Obligation</th><th>Reason</th>"
+            "<th>Release condition</th><th>Status</th></tr>" + "".join(body) + "</table>"
         )
 
     def _withholding_actions(self, claim: Row) -> str:
@@ -191,7 +172,7 @@ class ClaimWithholdingsMixin(PageHost):
         if claim["status"] != "submitted":
             return ""
         claim_id = claim["id"]
-        options = "<option value=''>— اختر نوع الالتزام — choose the obligation —</option>" + "".join(
+        options = "<option value=''>— choose the obligation —</option>" + "".join(
             f"<option value='{esc(kind)}'>{esc(label)}</option>" for kind, label in WITHHOLDING_KINDS.items()
         )
         held_earlier = [
@@ -203,42 +184,39 @@ class ClaimWithholdingsMixin(PageHost):
             f"""
 <form method='post' action='/claims/{claim_id}/withholdings/{w["id"]}/release'
  style='margin-top:1rem'>
-<p>حجز <span class='num'>{fmt(w["amount"])}</span> من مستخلص
+<p>Withholding <span class='num'>{fmt(w["amount"])}</span> from claim
 {w["claim_number"]} — {esc(obligation_label(w))}: {esc(w["reason"])}.
-شرط الإفراج: {esc(w["release_condition"])}</p>
+Release condition: {esc(w["release_condition"])}</p>
 <div class='grid'>
-<div><label>فعل الإفراج ومرجع دليله — Release act and evidence *</label>
+<div><label>Release act and evidence *</label>
 <input name='release_note' required
- placeholder='مثال: التزام ES اتنفذ واتفتش، مرجع التفتيش'></div>
-<div><label>تاريخ الإفراج المسجل — Release date *</label>
-<input name='release_date' required placeholder='YYYY-MM-DD أو DD/MM/YYYY'></div>
+ placeholder='e.g. ES obligation performed and inspected, inspection reference'></div>
+<div><label>Release date *</label>
+<input name='release_date' required placeholder='YYYY-MM-DD or DD/MM/YYYY'></div>
 </div>
-<button class='secondary' type='submit'>الإفراج عن الحجز في المستخلص ده —
-Release this withholding in this claim</button>
+<button class='secondary' type='submit'>Release this withholding in this claim</button>
 </form>"""
             for w in held_earlier
         )
         return f"""
-<div class='card noprint'><h2>حجز مبلغ لالتزام غير منفذ — Withholding (GCC 44.7–44.9)</h2>
-<p><small>المبلغ المقدّر بيتحجز من صافي المستخلص ده ويفضل محتجَزًا
-ومتتبعًا لحد ما الالتزام يتنفذ، فيُفرج عنه بفعل مسمى في مستخلص
-لاحق — مش خصم نهائي. The assessed amount is held from this
+<div class='card noprint'><h2>Withholding (GCC 44.7–44.9)</h2>
+<p><small>The assessed amount is held from this
 certificate and tracked until the obligation is performed, then
 released by a named act in a later claim.</small></p>
 <form method='post' action='/claims/{claim_id}/withholdings'>
 <div class='grid'>
-<div><label>مبلغ الحجز — Withholding amount *</label>
+<div><label>Withholding amount *</label>
 <input name='amount' required inputmode='decimal'></div>
-<div><label>نوع الالتزام — Obligation kind *</label>
+<div><label>Obligation kind *</label>
 <select name='obligation_kind' required>{options}</select></div>
-<div><label>اسم الالتزام الآخر — Named other obligation</label>
+<div><label>Named other obligation</label>
 <input name='obligation_name'
- placeholder='مطلوب لو النوع «آخر» — required for other'></div>
-<div><label>سبب الحجز مكتوب — Reason *</label>
+ placeholder='required for other'></div>
+<div><label>Reason *</label>
 <input name='reason' required></div>
-<div><label>شرط الإفراج — Release condition *</label>
+<div><label>Release condition *</label>
 <input name='release_condition' required
- placeholder='إيه اللي لازم يتنفذ عشان المبلغ يرجع؟'></div>
+ placeholder='What must be performed for the money to come back?'></div>
 </div>
-<button class='secondary' type='submit'>تسجيل الحجز — Record withholding</button>
+<button class='secondary' type='submit'>Record withholding</button>
 </form>{release_forms}</div>"""

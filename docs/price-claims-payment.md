@@ -24,7 +24,7 @@ Decimal end to end; rounding is the contract's chosen written rule.
   stored verbatim). Off = no adjustment line anywhere, and the claim pack
   states "no price adjustment in this contract" rather than silence.
 - Formula basis (SPD): user enters, per currency, fixed coefficient `A`
-  and one row per indexed input: name (e.g. steel / حديد تسليح), coefficient
+  and one row per indexed input: name (e.g. steel), coefficient
   `B`, base index `Io`, index source name + reference (publisher/series —
   typed by the user; **the program ships no index and invents none**).
   Validation: coefficients sum to exactly 1 (Decimal), every `Io > 0`,
@@ -59,7 +59,7 @@ Decimal end to end; rounding is the contract's chosen written rule.
 
 ### Design
 
-- Claim event record (مطالبة): number (DB-unique per contract), title,
+- Claim event record: number (DB-unique per contract), title,
   cause category from the **user's own list** (no invented taxonomy),
   event start/end dates, **notice date + notice reference**, contractual
   notice window as a named setting (e.g. FAR 10 days, or PCC days typed
@@ -111,7 +111,7 @@ Decimal end to end; rounding is the contract's chosen written rule.
   correct amount/date as superseding record; overdue figures recompute
   from records, never hand-edited.
 
-## 4. Final account checklist (الختامي)
+## 4. Final account checklist
 
 Source: SPD GCC 59 (detailed final account before end of defects period;
 PM certifies or schedules corrections within 56 days) and GCC 50/51/53
@@ -183,8 +183,8 @@ certified in next claim 41,250.25 as named line; difference
   notice window, due-days basis, interest on/off+rate+basis — all
   unchosen until answered); claim pack adjustment section (indices,
   Pc, bases named); Claims register + event page; Payments ledger;
-  Final-account checklist. Arabic+English labels (فروق أسعار، مطالبة،
-  مدة إضافية، تكاليف إطالة، متأخرات، ختامي).
+  Final-account checklist. English labels (price differences, claim,
+  extension of time, prolongation costs, arrears, final account).
 - Every create/edit/allocate/decide above has screen undo/correct with
   reason and history; certified figures only corrected by correcting
   line/superseding version; old packs byte-identical.

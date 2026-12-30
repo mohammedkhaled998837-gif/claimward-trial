@@ -38,15 +38,15 @@ if TYPE_CHECKING:
 
 # kind -> (priority letter, label).  Order is GCC 2.3 order.
 DOCUMENT_KINDS: dict[str, tuple[str, str]] = {
-    "agreement": ("a", "Agreement — الاتفاقية"),
-    "letter_of_acceptance": ("b", "Letter of Acceptance — خطاب القبول"),
-    "contractor_bid": ("c", "Contractor's Bid — عطاء المقاول"),
-    "pcc": ("d", "Particular Conditions of Contract — الشروط الخاصة"),
-    "gcc": ("e", "General Conditions of Contract, including Appendices — الشروط العامة وملاحقها"),
-    "specification": ("f", "Specification — المواصفات"),
-    "drawings": ("g", "Drawings — الرسومات"),
-    "boq": ("h", "Bill of Quantities (Activity Schedule in lump-sum contracts) — المقايسة"),
-    "other_pcc_listed": ("i", "other document listed in the PCC — مستند تاني مذكور في الشروط الخاصة"),
+    "agreement": ("a", "Agreement"),
+    "letter_of_acceptance": ("b", "Letter of Acceptance"),
+    "contractor_bid": ("c", "Contractor's Bid"),
+    "pcc": ("d", "Particular Conditions of Contract"),
+    "gcc": ("e", "General Conditions of Contract, including Appendices"),
+    "specification": ("f", "Specification"),
+    "drawings": ("g", "Drawings"),
+    "boq": ("h", "Bill of Quantities (Activity Schedule in lump-sum contracts)"),
+    "other_pcc_listed": ("i", "other document listed in the PCC"),
 }
 
 _RANK = {kind: rank for rank, kind in enumerate(DOCUMENT_KINDS)}

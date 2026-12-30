@@ -1,6 +1,6 @@
 # Language, governing law & import prohibitions
 
-(GCC 3.1). بيتسجلوا في `/contracts/{id}/language-law` زي ما
+(GCC 3.1). They are recorded at `/contracts/{id}/language-law` exactly as stated,
 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
 (The language of the Contract and the law governing it are
 stated in the PCC (GCC 3.1) and recorded exactly as stated,
@@ -15,3 +15,21 @@ decision prohibits imports from, or payments to, a country
 basis, named prohibition source, explicitly chosen outcome
 and check date; the program records the check and does not
 decide the law.)
+
+- The language, governing law, and their place in the PCC are recorded
+  exactly as written; no language or law is invented or filled in by the
+  program. A second standing language-and-law entry is refused naming
+  the standing one (cancel the standing one first if the PCC was
+  amended), and if there is no standing entry the page names what is
+  missing.
+- A prohibited check is named prohibited to import or pay under its
+  basis; a not-prohibited check is named only as this check finding no
+  prohibition in the named source.
+- Language-and-law fields on an import check and check fields on a
+  language-and-law entry are refused. Correcting the description,
+  cancelling, and restoring each need a written reason and preserve the
+  history, and a restore is rechecked against a standing language-and-
+  law entry.
+- A duplicate reference (differing only in letter case, spacing, or an
+  invisible character) is refused by name and nothing is recorded.
+- Source: SPD Small Works Sep 2025 GCC 3.1–3.2.

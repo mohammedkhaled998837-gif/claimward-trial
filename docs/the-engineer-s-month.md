@@ -170,12 +170,12 @@
    two printed pages, so a record found in a long register
 (A table's header row repeats on every printed
    page, so a long table never becomes figures with no named column
-   سطره. (Every header cell names its scope, column headers for
+   its line. (Every header cell names its scope, column headers for
    their column and row labels for their row, so a screen reader
    (Total cells are marked bold on a shaded ground, so a total
    carries its print date; that line never shows on screen.)
 (The print line and the title that becomes the
-   PDF file name name the screen in Arabic and English and the
+   PDF file name name the screen in English and the
    contract as entered, so two contracts' sheets never mix.)
 (The PDF file name carries the print date and
    no character forbidden in file names, so a reprint after a
@@ -192,7 +192,7 @@
    Windows-1256 for a file that starts with the UTF-8 mark is
    refused by name, telling you to choose UTF-8 with 0 imported,
    instead of the mark gluing itself to the first column and
-   حاجة. (A UTF-16 file Excel saved as Unicode Text is refused
+   anything. (A UTF-16 file Excel saved as Unicode Text is refused
    by name whichever encoding was chosen, telling you to save
    the mark chosen as Windows-1256 by mistake is refused by
    name, telling you to choose UTF-8 with 0 imported, instead
@@ -315,3 +315,105 @@
    naming the actual length, on creating or editing a draft alike,
    and nothing is saved; an edit that leaves a stored reason alone
    does not re-judge it.)
+In full, the month runs as follows.
+
+1. **Contract setup, once.** Record the name, owner, consultant,
+   currency, contract system, contract value, retention percentage
+   and how it is released, the **defects liability period**, the
+   **payment due period in days after the certificate**, the advance
+   payment and how it is recovered, delay damages and their cap, the
+   completion date, the **re-rating rule with both thresholds** (the
+   quantity-difference threshold in percent and the change-value
+   threshold as a percent of the initial contract value, or no
+   re-rating in the contract), the rounding rule, the **fiscal-year
+   start month**, and the current technical-office engineer's name.
+   All of it comes from the signed contract: the program proposes no
+   value and hides no default, anything not chosen is asked for, and
+   the contract page shows every setting exactly as entered.
+   Practically impossible values are refused naming the field and its
+   bound, with nothing saved, and are corrected on the same screen:
+   payment due over 3650 days, a defects period over 18250 days or
+   600 months, a percentage over 100%, or non-zero delay damages too
+   small to have any effect. Advance instalments, the advance
+   guarantee, and their records can each be corrected, cancelled, and
+   restored with a written reason; a later instalment is shown as
+   scheduled for later and is never deducted early, and instalments
+   are never added together with the single-advance setting. The
+   guarantee page names any cover shortfall or reducible amount, an
+   expired guarantee is shown expired at a date you choose with the
+   uncovered amount, and once the advance is fully repaid the page
+   says the guarantee can be released.
+2. **BOQ import** from `.xlsx` or `.csv` with Arabic or English
+   columns. A real tender file may carry titles above the header,
+   section rows between items, a total row, a repeated header, and
+   headings such as `Description of Work`, `Est Qty`, and
+   `Rate ($) (GST Ex)`; the stated total in the file must match the
+   sum of quantity x rate or the file is refused by line number
+   (`fixtures/published/README.md`).
+3. **Monthly measurement.** Enter a current or cumulative quantity
+   for each item (the program works out the other), on screen or
+   from a measurement file, with measurement sheets recording
+   location/axis, dimensions, count, quantity, date, measurer, and
+   notes.
+4. **Variation orders** are recorded with their number and approval;
+   only an approved order enters the money, and an unapproved one
+   stays outside the calculation until its approval is recorded.
+5. **Calculation.** Previous certified, current, and cumulative for
+   each item, then retention, advance recovery, delay damages, and
+   the net payable, with every percentage printed beside its line.
+6. **Claim and measurement sheets.** The print page and the CSV
+   export carry the same figures and are labelled **CLAIMED** or
+   **CERTIFIED**, with the settings used, the retention, advance,
+   damages, and withholding statements (opening, then this claim,
+   then closing), the variation-order summary, the consultant
+   deductions, and the measurement sheets with their notes. The
+   submitted and certified figures are frozen, and reprinting a
+   certified claim after later claims still produces its figures
+   exactly as certified.
+7. **Consultant deduction**: a quantity and/or an amount with a
+   written reason, entered on screen or from a file. From
+   certification on, "previous" means the certified figure; a
+   rejected quantity never returns silently, but is re-entered after
+   its fix as current work, with the fix mentioned. A withholding
+   line for an unperformed obligation is released only by a named
+   act with an evidence reference and a recorded date in a later
+   claim, returning to that claim's net exactly once; a release date
+   before the certificate date of the claim it was withheld from is
+   refused naming both dates, with nothing changed. A withholding
+   can be cancelled before its claim is certified, and a release can
+   be cancelled before the releasing claim is certified; after
+   certification there is no silent deletion.
+8. **Returned claim.** A return recorded by mistake can be cancelled
+   from the screen while no reworked version stands on it. The
+   technical-office engineer's and the consultant's names appear on
+   the claim form, can be edited, and are stored on the claim when
+   it is submitted; changing the contract names afterwards does not
+   change yesterday's claims.
+9. **Quarterly / annual report** from the home page: choose the
+   fiscal year and the period, and each contract shows claimed,
+   certified, deducted, and net paid, together with retention held,
+   the advance balance, and delay damages to date. A claim counts
+   in the quarter containing its period-end date under that
+   contract's recorded fiscal-year start month.
+10. **Final claim**: the last quantities with the **completion
+    certificate date**, required on the final claim and shown on it
+    against the contractual completion date. Delay days are derived
+    from the certificate when the days field is left blank, and
+    correcting them to a different number needs a written reason,
+    such as an approved extension. Retention is released under the
+    contract setting, the advance is settled at exactly the
+    remaining balance, and delay damages carry their days and cap.
+    Extension decisions (GCC 31) and accepted acceleration (GCC 32)
+    are recorded by reference from the extension screen, so delay
+    and early days are calculated against the last standing amended
+    date while the original date is preserved. For early completion
+    the bonus (GCC 52.1) comes from an explicit contract setting:
+    the rate (an amount per day, or a percent of the final contract
+    price for each early calendar day), the cap, and the percentage
+    basis, or an explicit choice that there is no bonus; a blank
+    field means not recorded, an early final claim is refused by
+    name until it is recorded, and it is never copied from delay
+    damages. Correcting a date or setting in a way that reduces the
+    bonus needs a written reason. Its statement in the claim and
+    the CSV reads: early days minus acceleration days equals the
+    days due, times the rate, with its cap and its cumulative.

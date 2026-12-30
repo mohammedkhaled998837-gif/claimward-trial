@@ -34,87 +34,88 @@ class WaterSupplyMixin(PageHost):
             "; ".join(f"{esc(amount)} {esc(unit)}" for unit, amount in totals["quantity_by_unit"].items()) or "—"
         )
         body = f"""
-<h1>إمداد المياه — Supply of water</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول لازم، مع مراعاة الظروف المحلية، يوفر في الموقع
-إمداد كافي من مياه الشرب والمياه الأخرى لاستخدام أفراد
-المقاول (GCC 9.4.9). كل سجل نقطة إمداد واحدة: النوع مختار
-صراحة من كلمتي البند من غير افتراضي، والمصدر والمكان
-والظروف المحلية المراعاة مكتوبين زي ما هم من غير اختراع.
-حالة الإمداد مختارة صراحة: اتوفر بتاريخ وكمية موجبة
-ووحدة مسمّاة، أو لسه ما اتوفرش وبيتمسّى كده ومفيش كمية
-بتتخترع لمعنى «كافي». الكميات المتوفرة بتتجمع لكل وحدة
-لوحدها من غير خلط.
-المصدر: World Bank SPD Small Works GCC 9.4.9
+<h1>Supply of water</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor must, having regard to local conditions,
+provide on the Site an adequate supply of drinking and other
+water for the use of the Contractor's Personnel (GCC 9.4.9).
+Each record is one supply point: the kind is chosen explicitly
+from the clause's two words with no default, and the source,
+place and local conditions taken into account are written as
+they are, with nothing invented. The supply state is chosen
+explicitly: provided, with a date, a positive quantity and a
+named unit, or not yet provided and named as such, with no
+quantity invented for the meaning of "adequate". Provided
+quantities are totalled for each unit separately, without
+mixing them.
+Source: World Bank SPD Small Works GCC 9.4.9
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Contractor shall, having regard to local conditions,
 provide on the Site an adequate supply of drinking and other
 water for the use of the Contractor's Personnel, GCC 9.4.9.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتوفرت Provided</th>
-<th>لسه ما اتوفرتش Not yet provided</th>
-<th>شرب Drinking</th><th>أخرى Other</th>
-<th>الكمية المتوفرة Provided quantity</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Provided</th>
+<th>Not yet provided</th>
+<th>Drinking</th><th>Other</th>
+<th>Provided quantity</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["provided"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
 <td class='num'>{totals["drinking"]}</td>
 <td class='num'>{totals["other"]}</td>
 <td class='num'>{quantities}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش نقاط إمداد — no supply points yet.</p>"}
-<div class='card'><h2>نقطة إمداد جديدة — New supply point</h2>
+{"".join(blocks) or "<p>no supply points yet.</p>"}
+<div class='card'><h2>New supply point</h2>
 <form method='post' action='/contracts/{contract_id}/water-supply'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
 <select name='kind' required>
-<option value=''>اختر — choose</option>{_options(WATER_KINDS)}
+<option value=''>choose</option>{_options(WATER_KINDS)}
 </select></div>
-<div><label>المصدر Source *</label><input name='source' required></div>
-<div><label>المكان Place *</label><input name='place' required></div>
-<div><label>الظروف المحلية Local conditions *</label>
+<div><label>Source *</label><input name='source' required></div>
+<div><label>Place *</label><input name='place' required></div>
+<div><label>Local conditions *</label>
 <input name='local_conditions' required></div>
-<div><label>حالة الإمداد Supply state *</label>
+<div><label>Supply state *</label>
 <select name='supply_state' required>
-<option value=''>اختر — choose</option>
-<option value='provided'>اتوفر — provided</option>
-<option value='not_yet'>لسه ما اتوفرش — not yet provided</option></select></div>
-<div><label>تاريخ التوفير Provided date</label>
+<option value=''>choose</option>
+<option value='provided'>provided</option>
+<option value='not_yet'>not yet provided</option></select></div>
+<div><label>Provided date</label>
 <input name='provided_date' type='date'></div>
-<div><label>الكمية Quantity</label><input name='quantity'></div>
-<div><label>الوحدة Unit</label><input name='unit'></div>
+<div><label>Quantity</label><input name='quantity'></div>
+<div><label>Unit</label><input name='unit'></div>
 </div>
-<button>سجل نقطة الإمداد — Record supply point</button></form></div>"""
-        return page("إمداد المياه", body)
+<button>Record supply point</button></form></div>"""
+        return page("Supply of water", body)
 
     def _water_supply_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
-<div class='card'><h2>نقطة إمداد Supply point {esc(row["reference"])} — {esc(row["source"])}</h2>
-<p>النوع Kind: {esc(WATER_KINDS[row["kind"]])} |
+<div class='card'><h2>Supply point {esc(row["reference"])} — {esc(row["source"])}</h2>
+<p>Kind: {esc(WATER_KINDS[row["kind"]])} |
 {esc(row["place"])}<br>
-الظروف المحلية Local conditions: {esc(row["local_conditions"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(water_supply_standing(row))}</strong></p>
+Local conditions: {esc(row["local_conditions"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(water_supply_standing(row))}</strong></p>
 <form method='post' action='/water-supply/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>حالة الإمداد Supply state *</label>
+<div><label>Supply state *</label>
 <select name='supply_state' required>
-<option value=''>اختر — choose</option>
-<option value='provided'>اتوفر — provided</option>
-<option value='not_yet'>لسه ما اتوفرش — not yet provided</option></select></div>
-<div><label>تاريخ التوفير Provided date</label>
+<option value=''>choose</option>
+<option value='provided'>provided</option>
+<option value='not_yet'>not yet provided</option></select></div>
+<div><label>Provided date</label>
 <input name='provided_date' type='date'></div>
-<div><label>الكمية Quantity</label><input name='quantity'></div>
-<div><label>الوحدة Unit</label><input name='unit'></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Quantity</label><input name='quantity'></div>
+<div><label>Unit</label><input name='unit'></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح حالة الإمداد — Correct supply state</button></form>
+<button class='secondary'>Correct supply state</button></form>
 <form method='post' action='/water-supply/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

@@ -54,40 +54,46 @@ if TYPE_CHECKING:
     from .store import Store
 
 EVENT_KINDS = {
-    "no_site_access": "Employer does not give access to part of Site by possession date (GCC 46.1(a)) — مفيش دخول لجزء من الموقع في ميعاده",
-    "other_contractors_schedule": "Employer modifies Schedule of Other Contractors affecting Contractor (GCC 46.1(b)) — تعديل جدول المقاولين الآخرين",
-    "pm_delay_or_late_instruction": "PM orders delay or issues Drawings/Specification/instructions late (GCC 46.1(c)) — تأخير بأمر مدير المشروع أو تعليمات متأخرة",
-    "test_no_defect": "Uncover/additional tests found no Defects (GCC 46.1(d)) — كشف أو اختبارات إضافية من غير عيوب",
-    "subcontract_not_approved": "PM unreasonably does not approve a subcontract (GCC 46.1(e)) — عدم اعتماد مقاول باطن من غير سبب معقول",
-    "adverse_ground_conditions": "Ground conditions substantially more adverse than reasonably assumed (GCC 46.1(f)) — ظروف أرض أصعب بكتير من المتوقع",
-    "pm_unforeseen_instruction": "PM instruction for unforeseen condition caused by Employer, or additional work for safety/other reasons (GCC 46.1(g)) — تعليمات لحالة غير متوقعة أو شغل إضافي للسلامة",
-    "others_outside_dates": "Other contractors/authorities/utilities/Employer outside contract dates or constraints, causing delay or extra cost (GCC 46.1(h)) — غيرنا بره مواعيد وقيود العقد",
-    "advance_payment_delayed": "Advance payment delayed (GCC 46.1(i)) — الدفعة المقدمة اتأخرت",
-    "employer_risks": "Effects of the Employer's Risks (GCC 46.1(j)) — آثار مخاطر صاحب العمل",
-    "completion_certificate_delayed": "PM unreasonably delays Completion Certificate (GCC 46.1(k)) — تأخير شهادة الإتمام من غير سبب معقول",
+    "no_site_access": "Employer does not give access to part of Site by possession date (GCC 46.1(a))",
+    "other_contractors_schedule": "Employer modifies Schedule of Other Contractors affecting Contractor (GCC 46.1(b))",
+    "pm_delay_or_late_instruction": "PM orders delay or issues Drawings/Specification/instructions late (GCC 46.1(c))",
+    "test_no_defect": "Uncover/additional tests found no Defects (GCC 46.1(d))",
+    "subcontract_not_approved": "PM unreasonably does not approve a subcontract (GCC 46.1(e))",
+    "adverse_ground_conditions": "Ground conditions substantially more adverse than reasonably assumed (GCC 46.1(f))",
+    "pm_unforeseen_instruction": (
+        "PM instruction for unforeseen condition caused by Employer, or additional work "
+        "for safety/other reasons (GCC 46.1(g))"
+    ),
+    "others_outside_dates": (
+        "Other contractors/authorities/utilities/Employer outside contract dates or "
+        "constraints, causing delay or extra cost (GCC 46.1(h))"
+    ),
+    "advance_payment_delayed": "Advance payment delayed (GCC 46.1(i))",
+    "employer_risks": "Effects of the Employer's Risks (GCC 46.1(j))",
+    "completion_certificate_delayed": "PM unreasonably delays Completion Certificate (GCC 46.1(k))",
 }
 
 EFFECTS = {
-    "cost_and_time": "additional cost and prevents completion by Intended Completion Date — تكلفة إضافية وتأخير إتمام",
-    "cost_only": "additional cost only — تكلفة إضافية بس",
-    "time_only": "prevents completion by Intended Completion Date only — تأخير إتمام بس",
-    "neither": "neither additional cost nor delay to completion — لا تكلفة ولا تأخير",
+    "cost_and_time": "additional cost and prevents completion by Intended Completion Date",
+    "cost_only": "additional cost only",
+    "time_only": "prevents completion by Intended Completion Date only",
+    "neither": "neither additional cost nor delay to completion",
 }
 
 EARLY_WARNING = {
-    "given": "early warning given — الإنذار المبكر اتبعت",
-    "not_given": "early warning not given — الإنذار المبكر ما اتبعتش",
+    "given": "early warning given",
+    "not_given": "early warning not given",
 }
 
 FORECAST_BASES = {
-    "contractor_forecast": "Contractor forecast-cost information provided (GCC 46.3) — معلومات تكلفة متوقعة من المقاول",
-    "pm_forecast": "Contractor forecast unreasonable; PM own forecast (GCC 46.3) — توقع المقاول غير معقول وتوقع مدير المشروع هو الأساس",
-    "not_provided": "forecast-cost information not yet provided — معلومات التكلفة المتوقعة لسه ما اتقدمتش",
+    "contractor_forecast": "Contractor forecast-cost information provided (GCC 46.3)",
+    "pm_forecast": "Contractor forecast unreasonable; PM own forecast (GCC 46.3)",
+    "not_provided": "forecast-cost information not yet provided",
 }
 
 DECISIONS = {
-    "pending": "PM decision pending — قرار مدير المشروع لسه",
-    "decided": "PM decided whether and by how much (GCC 46.2) — مدير المشروع قرر",
+    "pending": "PM decision pending",
+    "decided": "PM decided whether and by how much (GCC 46.2)",
 }
 
 

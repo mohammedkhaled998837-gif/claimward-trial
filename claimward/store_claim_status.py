@@ -60,7 +60,7 @@ class ClaimStatusMixin(StoreHost):
         """
         expected = self._CLAIM_TRANSITIONS.get(status)
         if expected is None:
-            raise ValueError(f"حالة مستخلص غير معروفة: {status} — unknown claim status {status!r}; nothing was changed")
+            raise ValueError(f"Refused — unknown claim status {status!r}; nothing was changed")
         with self.conn:
             if snapshot is not None:
                 cur = self.conn.execute(
@@ -84,9 +84,7 @@ class ClaimStatusMixin(StoreHost):
                 row = self.conn.execute("SELECT status FROM claims WHERE id=?", (claim_id,)).fetchone()
                 current = row["status"] if row else "not found"
                 raise ValueError(
-                    f"المستخلص حالته دلوقتي {current}، والانتقال لـ"
-                    f"{status} لازم يبدأ من {expected} — claim is "
-                    f"{current}, not {expected}, so it cannot become "
+                    f"Refused — claim is {current}, not {expected}, so it cannot become "
                     f"{status}; another copy may have done it first. "
                     "Nothing was changed"
                 )
@@ -174,20 +172,13 @@ class ClaimStatusMixin(StoreHost):
                 "rebuilt": rebuilt,
                 "approved": approved_amount,
                 "message": (
-                    f"بند {code}: أجزاء الفئة المبنية من سلسلة المستخلصات "
-                    f"المعتمدة بتدي {fmt(rebuilt)} والمعتمد المطبوع "
-                    f"{fmt(approved_amount)}، فرق أكبر من قرش تقريب لكل "
-                    f"مستخلص. اللي يتعمل: صحّح التراكمي المعتمد المطبوع "
-                    f"للبند {code} في آخر مستخلص معتمد لحد ما يطابق "
-                    f"{fmt(rebuilt)} (أو صحّح كميات/فئات السلسلة المعتمدة)، "
-                    "وبعدين قدّم أو اعتمد تاني — item "
-                    f"{code}: rate parts rebuilt from the approved claim "
+                    f"Refused — item {code}: rate parts rebuilt from the approved claim "
                     f"chain give {fmt(rebuilt)} but the approved cumulative "
                     f"amount is {fmt(approved_amount)}, more than one "
                     "piastre of rounding per certified claim apart; "
                     f"correct the printed certified cumulative for item "
                     f"{code} in the last certified claim so it matches "
-                    f"{fmt(rebuilt)} (or correct the certified chain), "
+                    f"{fmt(rebuilt)} (or correct the quantities/rates in the certified chain), "
                     "then submit or certify again; nothing was computed"
                 ),
             }

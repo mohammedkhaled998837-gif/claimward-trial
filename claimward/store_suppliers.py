@@ -43,10 +43,10 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "forced_labor": "forced labor (GCC 27.1) — عمالة قسرية",
-    "child_labor": "child labor (GCC 27.2) — عمالة أطفال",
-    "serious_safety": "serious safety issue (GCC 27.3) — مشكلة سلامة خطيرة",
-    "natural_resource": "natural resource materials (GCC 27.4) — خامات طبيعية",
+    "forced_labor": "forced labor (GCC 27.1)",
+    "child_labor": "child labor (GCC 27.2)",
+    "serious_safety": "serious safety issue (GCC 27.3)",
+    "natural_resource": "natural resource materials (GCC 27.4)",
 }
 
 

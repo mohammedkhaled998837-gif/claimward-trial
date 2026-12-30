@@ -13,15 +13,15 @@ _AGREEMENT_FIELDS = ENTRY_FIELDS[3:]
 
 def _agreement_inputs() -> str:
     return """
-<div><label>حالة الاتفاق Agreement state</label>
+<div><label>Agreement state</label>
 <select name='agreement_state'>
-<option value=''>اختر — choose</option>
-<option value='agreement_made'>الاتفاق اتعمل — agreement made</option>
-<option value='not_yet'>لسه ما اتعملش — not yet made</option>
+<option value=''>choose</option>
+<option value='agreement_made'>agreement made</option>
+<option value='not_yet'>not yet made</option>
 </select></div>
-<div><label>تاريخ الاتفاق Agreement date</label>
+<div><label>Agreement date</label>
 <input name='agreement_date' type='date'></div>
-<div><label>تاريخ التقديم للمهندس المقيم Submitted to resident engineer</label>
+<div><label>Submitted to resident engineer</label>
 <input name='submitted_date' type='date'></div>"""
 
 
@@ -34,59 +34,59 @@ class LandownerAgreementsMixin(PageHost):
         totals = self.store.landowner_agreement_totals(contract_id)
         blocks = [self._landowner_agreement_block(row) for row in rows]
         body = f"""
-<h1>اتفاقيات ملاك الأرض — Landowner agreements</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتسرد المناطق اللي محتاجة اتفاقيات ملاك
-أرض (مناطق الاقتراض والردم ومواقع المعسكر)، وتواريخ
-الاتفاقيات، وتواريخ تقديمها للمهندس المقيم أو ما يعادله
-(Appendix B(d)(ii)). كل سجل منطقة واحدة: المرجع والمنطقة
-ونوعها بيتكتبوا زي ما هما ومفيش حاجة بتتخترع. حالة
-الاتفاق صريحة من غير افتراضي: اتعمل بتاريخه وتاريخ تقديمه
-للمهندس المقيم اختياري — الفاضي بيتمسّى لسه ما اتقدمش
-ومفيش تاريخ بيتخترع، والتقديم قبل الاتفاق بيترفض؛ أو لسه
-ما اتعملش من غير أي تواريخ وبيتمسّى اتفاق ملاك الأرض لسه
-ما اتعملش والملحق ما قالش فترة فمفيش فترة بتتخترع.
-المصدر: World Bank SPD Small Works Appendix B(d)(ii)
+<h1>Landowner agreements</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports list the areas needing landowner agreements
+(borrow and spoil areas and camp sites), the dates of the
+agreements, and the dates they were submitted to the resident
+engineer or equivalent (Appendix B(d)(ii)). Each entry is one
+area: the reference, the area and its kind are written as they
+are and nothing is invented. The agreement state is explicit
+with no default: made, with its date and an optional date
+submitted to the resident engineer — a blank is named not yet
+submitted and no date is invented, and submission before the
+agreement is refused; or not yet made, with no dates at all and
+named landowner agreement not yet made, and the appendix stated
+no period so no period is invented.
+Source: World Bank SPD Small Works Appendix B(d)(ii)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Areas with landowner agreements required — borrow and
 spoil areas, camp sites — dates of agreements, dates
 submitted to resident engineer, Appendix B(d)(ii).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتفاق اتعمل Agreement made</th>
-<th>لسه Not yet</th><th>اتقدم Submitted</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Agreement made</th>
+<th>Not yet</th><th>Submitted</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["agreement_made"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
 <td class='num'>{totals["submitted"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش اتفاقيات ملاك أرض مسجلة — no landowner agreements recorded yet.</p>"}
-<div class='card'><h2>سجل جديد — New entry</h2>
+{"".join(blocks) or "<p>no landowner agreements recorded yet.</p>"}
+<div class='card'><h2>New entry</h2>
 <form method='post' action='/contracts/{contract_id}/landowner-agreements'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>المنطقة Area *</label><input name='area' required></div>
-<div><label>نوع المنطقة Area kind *</label><input name='area_kind' required></div>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Area *</label><input name='area' required></div>
+<div><label>Area kind *</label><input name='area_kind' required></div>
 {_agreement_inputs()}
 </div>
-<button>سجل — Record entry</button></form></div>"""
-        return page("اتفاقيات ملاك الأرض", body)
+<button>Record entry</button></form></div>"""
+        return page("Landowner agreements", body)
 
     def _landowner_agreement_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["area"])}</h2>
-<p>الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(landowner_agreement_standing(row))}</strong></p>
+<p>Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(landowner_agreement_standing(row))}</strong></p>
 <form method='post' action='/landowner-agreements/{row["id"]}/correct'>
 <div class='grid'>
 {_agreement_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح حالة الاتفاق — Correct agreement state</button></form>
+<button class='secondary'>Correct agreement state</button></form>
 <form method='post' action='/landowner-agreements/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

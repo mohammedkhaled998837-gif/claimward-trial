@@ -16,22 +16,22 @@ class ClaimCreationMixin(PageHost):
     def create_claim(self, contract_id: int, form: Form) -> Response:
         contract = self.store.get_contract(contract_id)
         if not contract:
-            return error_page(["العقد غير موجود"], status=404)
+            return error_page(["Contract not found"], status=404)
         errors = []
         if contract.get("archived"):
             errors.append(
-                "العقد مؤرشف — contract is archived"
+                "contract is archived"
                 f" ({contract.get('archive_reason') or ''}); unarchive "
                 "it from the contract page first. Nothing was saved."
             )
         period = {}
-        for name, label in (("period_from", "من تاريخ"), ("period_to", "إلى تاريخ")):
+        for name, label in (("period_from", "from date"), ("period_to", "to date")):
             try:
                 period[name] = importing.parse_date(_first(form, name), label)
             except ValueError as exc:
                 errors.append(str(exc))
         if len(period) == 2 and period["period_from"] > period["period_to"]:
-            errors.append("تاريخ البداية بعد تاريخ النهاية — period is reversed")
+            errors.append("period is reversed")
         quantities, qty_errors = self._parse_quantities(contract, form)
         errors += qty_errors
         if len(period) == 2:
@@ -40,19 +40,19 @@ class ClaimCreationMixin(PageHost):
                     continue
                 if period["period_from"] <= existing["period_to"] and period["period_to"] >= existing["period_from"]:
                     errors.append(
-                        f"فترة المستخلص بتتداخل مع مستخلص "
+                        f"claim period overlaps claim "
                         f"{existing['number']} ({existing['period_from']} "
-                        f"← {existing['period_to']}) — الفترات ما "
-                        f"تتداخلش عشان نفس الشغل ما يتدفعش مرتين. "
-                        f"فيه مستخلص لنفس الفترة أصلًا — period overlaps claim {existing['number']}; "
+                        f"← {existing['period_to']}) — periods must not "
+                        f"overlap, so the same work is not paid twice. "
+                        f"There is already a claim for the same period — period overlaps claim {existing['number']}; "
                         f"correct that claim instead. Nothing was saved."
                     )
                 elif period["period_to"] < existing["period_from"]:
                     errors.append(
-                        f"فترة المستخلص قبل مستخلص {existing['number']} "
+                        f"claim period is before claim {existing['number']} "
                         f"({existing['period_from']} ← "
-                        f"{existing['period_to']}) — المستخلصات "
-                        f"بفترات متتابعة بالترتيب. Claim periods run "
+                        f"{existing['period_to']}) — claims have "
+                        f"consecutive periods, in order. Claim periods run "
                         f"in order; this period precedes claim "
                         f"{existing['number']}. Nothing was saved."
                     )

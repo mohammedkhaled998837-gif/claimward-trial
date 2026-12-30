@@ -222,7 +222,7 @@ class WeekFiveScreen3544Test(unittest.TestCase):
         # page; dynamic qty_/price_ line inputs too. Free text does not.
         for screen, fields in LTR_FIELDS.items():
             html = self.page(f"/contracts/{cid}/{screen}")
-            self.assertIn("dir='rtl'", html, screen)
+            self.assertIn("dir='ltr'", html, screen)
             seen = set()
             for m in INPUT.finditer(html):
                 name, tag = m.group(1), m.group(0)

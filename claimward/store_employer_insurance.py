@@ -34,15 +34,15 @@ if TYPE_CHECKING:
     from .store import Store
 
 MISSING_KINDS = {
-    "policy": "policy not provided — البوليصة ما اتسلمتش",
-    "certificate": "certificate not provided — الشهادة ما اتسلمتش",
-    "both": "policy and certificate not provided — البوليصة والشهادة ما اتسلموش",
+    "policy": "policy not provided",
+    "certificate": "certificate not provided",
+    "both": "policy and certificate not provided",
 }
 
 RECOVERY_STATES = {
-    "from_payments_due": ("recover from payments otherwise due to the Contractor — يسترد من دفعات مستحقة للمقاول"),
-    "debt_due": "debt due, no payment due — دين مستحق، مفيش دفعة مستحقة",
-    "recovered": "recovered — اتسترد",
+    "from_payments_due": "recover from payments otherwise due to the Contractor",
+    "debt_due": "debt due, no payment due",
+    "recovered": "recovered",
 }
 
 

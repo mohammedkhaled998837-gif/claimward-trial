@@ -29,11 +29,11 @@ def _options(choices: dict[str, str]) -> str:
 
 def _choice_inputs() -> str:
     return f"""
-<div><label>العمالة المحلية Local labor *</label>
+<div><label>Local labor *</label>
 <select name='local_status' required>
-<option value=''>اختر — choose</option>{_options(LOCAL_STATUSES)}
+<option value=''>choose</option>{_options(LOCAL_STATUSES)}
 </select></div>
-<div><label>تاريخ التقديم لمدير المشروع Submitted to PM date</label>
+<div><label>Submitted to PM date</label>
 <input name='submitted_date' placeholder='YYYY-MM-DD'></div>"""
 
 
@@ -62,92 +62,93 @@ class EmploymentRecordsMixin(PageHost):
         )
         blocks = [self._employment_record_block(row) for row in rows]
         body = f"""
-<h1>سجلات تشغيل العمال — Employment Records of Workers</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول بيحتفظ بسجلات كاملة ودقيقة لتشغيل العمال في الموقع:
-الاسم والسن والنوع وساعات الشغل وفئة المهارة (ماهر/نصف ماهر/
-غير ماهر) والأجور المدفوعة وهل العامل عمالة محلية حسب
-GCC 9.4.1، والسجلات بتتقدم لمدير المشروع شهريًا (GCC 9.4.16).
-فئة المهارة والعمالة المحلية بيتختاروا صراحة، والنوع بيتسجل
-زي ما اتكتب، وسجل تاني لنفس العامل في نفس الشهر بيترفض باسمه
-عشان الساعات والأجور ما تتحسبش مرتين، واللي لسه ما اتقدمش
-بيتمسّى كده من غير اختراع يوم استحقاق.
-المصدر: World Bank SPD Small Works GCC 9.4.16
+<h1>Employment Records of Workers</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor keeps complete and accurate records of the
+employment of workers at the Site: name, age, gender, hours
+worked, category of skill (skilled/semi-skilled/unskilled),
+wages paid, and whether the worker is local labor under
+GCC 9.4.1, and the records are submitted to the Project
+Manager monthly (GCC 9.4.16). The skill category and local
+labor status are chosen explicitly, gender is recorded as
+written, a second record for the same worker in the same
+month is rejected by name so that hours and wages are not
+counted twice, and a record not yet submitted is named as
+such without inventing a due day.
+Source: World Bank SPD Small Works GCC 9.4.16
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Contractor shall keep complete and accurate records of the
 employment of workers at the Site, including name, age, gender,
 hours worked, category of skill, wages paid, and whether they
 are local labor; records are submitted to the Project Manager
 on a monthly basis.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتقدمت Submitted</th>
-<th>لسه Not yet submitted</th><th>محلية Local</th>
-<th>مش محلية Not local</th><th>ساعات Hours</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Submitted</th>
+<th>Not yet submitted</th><th>Local</th>
+<th>Not local</th><th>Hours</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["submitted"]}</td>
 <td class='num'>{totals["not_yet_submitted"]}</td>
 <td class='num'>{totals["local"]}</td>
 <td class='num'>{totals["not_local"]}</td>
 <td class='num'>{esc(totals["hours"])}</td></tr></table>
-<table><tr><th>الشهر Month</th><th>العملة Currency</th>
-<th>عمال Workers</th><th>ساعات Hours</th><th>أجور Wages</th>
-<th>أجور محلية Local wages</th>
-<th>حصة الأجور المحلية Local wage share</th></tr>
+<table><tr><th>Month</th><th>Currency</th>
+<th>Workers</th><th>Hours</th><th>Wages</th>
+<th>Local wages</th>
+<th>Local wage share</th></tr>
 {group_rows}</table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات — no employment records yet.</p>"}
-<div class='card'><h2>سجل جديد — New employment record</h2>
+{"".join(blocks) or "<p>no employment records yet.</p>"}
+<div class='card'><h2>New employment record</h2>
 <form method='post' action='/contracts/{contract_id}/employment-records'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>الشهر Month *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Month *</label>
 <input name='month' placeholder='YYYY-MM' required></div>
-<div><label>اسم العامل Worker name *</label>
+<div><label>Worker name *</label>
 <input name='worker_name' required></div>
-<div><label>السن Age *</label><input name='age' required></div>
-<div><label>النوع زي ما اتسجل Gender as recorded *</label>
+<div><label>Age *</label><input name='age' required></div>
+<div><label>Gender as recorded *</label>
 <input name='gender_as_recorded' required></div>
-<div><label>ساعات الشغل Hours worked *</label>
+<div><label>Hours worked *</label>
 <input name='hours_worked' required></div>
-<div><label>فئة المهارة Skill category *</label>
+<div><label>Skill category *</label>
 <select name='skill_category' required>
-<option value=''>اختر — choose</option>{_options(SKILL_CATEGORIES)}
+<option value=''>choose</option>{_options(SKILL_CATEGORIES)}
 </select></div>
-<div><label>الأجور المدفوعة Wages paid *</label>
+<div><label>Wages paid *</label>
 <input name='wages_paid' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
 {_choice_inputs()}
 </div>
-<button>سجل — Record employment</button></form></div>"""
-        return page("سجلات تشغيل العمال", body)
+<button>Record employment</button></form></div>"""
+        return page("Employment Records of Workers", body)
 
     def _employment_record_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["worker_name"])}</h2>
-<p>الشهر Month: {esc(row["month"])} | السن Age: {row["age"]} |
-النوع Gender: {esc(row["gender_as_recorded"])}<br>
-ساعات Hours: {esc(row["hours_worked"])} |
-المهارة Skill: {esc(SKILL_CATEGORIES[row["skill_category"]])}<br>
-الأجور Wages: {esc(row["currency"])} {esc(row["wages_paid"])} |
+<p>Month: {esc(row["month"])} | Age: {row["age"]} |
+Gender: {esc(row["gender_as_recorded"])}<br>
+Hours: {esc(row["hours_worked"])} |
+Skill: {esc(SKILL_CATEGORIES[row["skill_category"]])}<br>
+Wages: {esc(row["currency"])} {esc(row["wages_paid"])} |
 {esc(LOCAL_STATUSES[row["local_status"]])}<br>
-التقديم Submitted: {esc(row["submitted_date"] or "not yet submitted")}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(employment_record_standing(row))}</strong></p>
+Submitted: {esc(row["submitted_date"] or "not yet submitted")}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(employment_record_standing(row))}</strong></p>
 <form method='post' action='/employment-records/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>ساعات الشغل Hours worked *</label>
+<div><label>Hours worked *</label>
 <input name='hours_worked' required></div>
-<div><label>الأجور المدفوعة Wages paid *</label>
+<div><label>Wages paid *</label>
 <input name='wages_paid' required></div>
 {_choice_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح السجل — Correct record</button></form>
+<button class='secondary'>Correct record</button></form>
 <form method='post' action='/employment-records/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

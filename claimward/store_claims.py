@@ -18,6 +18,7 @@ from .store_claim_deductions import ClaimDeductionsMixin
 from .store_claim_status import ClaimStatusMixin
 from .store_contracts import name_too_long, reason_too_long
 from .store_host import StoreHost
+from .store_identity import present
 
 
 class ClaimsMixin(ClaimStatusMixin, ClaimDeductionsMixin, StoreHost):
@@ -68,7 +69,7 @@ class ClaimsMixin(ClaimStatusMixin, ClaimDeductionsMixin, StoreHost):
             # new claim would land hidden.  Unarchive
             # from the contract page first; nothing is saved.
             raise ValueError(
-                "العقد مؤرشف — contract is archived"
+                "contract is archived"
                 f" ({contract.get('archive_reason') or ''}); unarchive "
                 "it from the contract page first. Nothing was saved."
             )
@@ -76,7 +77,7 @@ class ClaimsMixin(ClaimStatusMixin, ClaimDeductionsMixin, StoreHost):
             row = self.conn.execute(
                 "SELECT next_claim_number AS n FROM contracts WHERE id=?", (contract_id,)
             ).fetchone()
-            assert row is not None
+            row = present(row, "contract")
             self.conn.execute(
                 "UPDATE contracts SET next_claim_number = next_claim_number + 1 WHERE id=?", (contract_id,)
             )

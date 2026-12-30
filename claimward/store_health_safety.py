@@ -43,9 +43,9 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "manual": "health and safety manual — دليل الصحة والسلامة",
-    "duty": "GCC 18.2 duty — واجب صحة وسلامة",
-    "unsafe_report": "unsafe situation report — بلاغ وضع غير آمن",
+    "manual": "health and safety manual",
+    "duty": "GCC 18.2 duty",
+    "unsafe_report": "unsafe situation report",
 }
 
 DUTIES = {

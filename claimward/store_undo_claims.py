@@ -121,8 +121,7 @@ def _supersede_claim(
             row = self.conn.execute("SELECT status FROM claims WHERE id=?", (original_id,)).fetchone()
             current = row["status"] if row else "not found"
             raise ValueError(
-                f"المستخلص الأصلي حالته دلوقتي {current} مش certified"
-                f" — original claim is {current}, not certified, so "
+                f"original claim is currently {current}, not certified, so "
                 "the corrected version cannot supersede it; another "
                 "copy may have done it first. Nothing was changed"
             )
@@ -136,8 +135,7 @@ def _supersede_claim(
             row = self.conn.execute("SELECT status FROM claims WHERE id=?", (corrected_id,)).fetchone()
             current = row["status"] if row else "not found"
             raise ValueError(
-                f"المستخلص المصحح حالته دلوقتي {current} مش submitted"
-                f" — corrected claim is {current}, not submitted, so "
+                f"corrected claim is currently {current}, not submitted, so "
                 "it cannot become certified; another copy may have "
                 "done it first. Nothing was changed"
             )

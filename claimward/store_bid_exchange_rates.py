@@ -37,12 +37,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 RATE_BASES = {
-    "employer_per_payment": (
-        "Employer-country currency units per 1 payment-currency unit — وحدات عملة بلد صاحب العمل لكل وحدة من عملة الدفع"
-    ),
-    "payment_per_employer": (
-        "payment-currency units per 1 Employer-country currency unit — وحدات عملة الدفع لكل وحدة من عملة بلد صاحب العمل"
-    ),
+    "employer_per_payment": "Employer-country currency units per 1 payment-currency unit",
+    "payment_per_employer": "payment-currency units per 1 Employer-country currency unit",
 }
 
 

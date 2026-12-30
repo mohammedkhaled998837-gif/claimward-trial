@@ -24,7 +24,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import required_field
-from .store_identity import field_date, identity_key, name_too_long, reason_too_long
+from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import insert_entry, update_entry
 
 if TYPE_CHECKING:
@@ -111,7 +111,8 @@ def _create_completion_extension(self: Store, contract_id: int, fields: dict[str
             )
         decision = field_date(fields, "decision_date", required=True)
         new_date = field_date(fields, "new_intended_date", required=True)
-        assert decision is not None and new_date is not None
+        decision = present(decision, "decision")
+        new_date = present(new_date, "new_date")
         existing = self.list_completion_extensions(contract_id)
         dup = next(
             (e for e in existing if identity_key(e["reference"]) == identity_key(reference)),

@@ -13,15 +13,15 @@ _INCLUSION_FIELDS = ENTRY_FIELDS[3:]
 
 def _inclusion_inputs() -> str:
     return """
-<div><label>حالة التضمين في البرنامج Inclusion state *</label>
+<div><label>Inclusion state *</label>
 <select name='inclusion_state' required>
-<option value=''>اختر — choose</option>
-<option value='included'>اتضمّن — included</option>
-<option value='not_yet'>لسه ما اتضمّنش — not yet included</option>
+<option value=''>choose</option>
+<option value='included'>included</option>
+<option value='not_yet'>not yet included</option>
 </select></div>
-<div><label>مرجع البرنامج المحدّث Updated Program reference</label>
+<div><label>Updated Program reference</label>
 <input name='program_reference'></div>
-<div><label>تاريخ البرنامج المحدّث Updated Program date</label>
+<div><label>Updated Program date</label>
 <input name='program_date' type='date'></div>"""
 
 
@@ -34,56 +34,57 @@ class VariationProgramsMixin(PageHost):
         totals = self.store.variation_programs_totals(contract_id)
         blocks = [self._variation_programs_block(row) for row in rows]
         body = f"""
-<h1>أوامر التغيير في البرنامج المحدّث — Variations in updated Program</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>كل أوامر التغيير لازم تتضمّن في البرامج المحدّثة اللي بيطلعها
-المقاول. أمر التغيير وتاريخ أمره بيتكتبوا زي ما هم، وحالة
-التضمين صريحة من غير افتراضي (اتضمّن بمرجع البرنامج المحدّث
-وتاريخه اللي مش قبل تاريخ الأمر زي ما اتكتبوا، أو لسه ما
-اتضمّنش ومسمّى ضد البند ومفيش فترة مخترعة لأن البند ما قالش
-فترة). تصحيح حالة التضمين وإلغاء واسترجاع بسبب والتاريخ محفوظ.
-المصدر: World Bank SPD Small Works GCC 42.1
+<h1>Variations in updated Program</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>All Variations must be included in the updated Programs produced
+by the Contractor. The Variation and its ordered date are recorded
+exactly as written, and the inclusion state is explicit with no
+default (included, with the updated Program reference and its date,
+which is not before the ordered date, exactly as written; or not
+yet included, named against the clause with no invented period
+because the clause states no period). Correcting the inclusion
+state, cancelling and restoring with a reason, and the history are
+kept.
+Source: World Bank SPD Small Works GCC 42.1
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (All Variations shall be included in updated Programs produced
 by the Contractor, GCC 42.1.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتضمّنت Included</th>
-<th>لسه Not yet included</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Included</th>
+<th>Not yet included</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["included"]}</td>
 <td class='num'>{totals["not_yet"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش أوامر تغيير — no variations yet.</p>"}
-<div class='card'><h2>أمر تغيير جديد — New variation</h2>
+{"".join(blocks) or "<p>no variations yet.</p>"}
+<div class='card'><h2>New variation</h2>
 <form method='post' action='/contracts/{contract_id}/variation-programs'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>أمر التغيير Variation *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Variation *</label>
 <input name='variation' required></div>
-<div><label>تاريخ الأمر Ordered date *</label>
+<div><label>Ordered date *</label>
 <input name='ordered_date' type='date' required></div>
 {_inclusion_inputs()}
 </div>
-<button>سجل — Record variation</button></form></div>"""
-        return page("أوامر التغيير في البرنامج المحدّث", body)
+<button>Record variation</button></form></div>"""
+        return page("Variations in updated Program", body)
 
     def _variation_programs_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["variation"])}</h2>
-<p>تاريخ الأمر Ordered: {esc(row["ordered_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(variation_programs_standing(row))}</strong></p>
+<p>Ordered: {esc(row["ordered_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(variation_programs_standing(row))}</strong></p>
 <form method='post' action='/variation-programs/{row["id"]}/correct'>
 <div class='grid'>
 {_inclusion_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح التضمين — Correct inclusion</button></form>
+<button class='secondary'>Correct inclusion</button></form>
 <form method='post' action='/variation-programs/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

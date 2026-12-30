@@ -12,10 +12,10 @@ from ..store_dayworks import DAYWORK_CATEGORIES, daywork_form_standing, daywork_
 from .common import Form, PageHost, Response, _first, _safe_csv_cell, error_page, esc, page, redirect
 
 _CATEGORY_LABELS = {
-    "labour": "عمالة Labour",
-    "plant": "معدات Plant",
-    "material": "مواد Material",
-    "": "من غير تصنيف مسجل — no category recorded",
+    "labour": "Labour",
+    "plant": "Plant",
+    "material": "Material",
+    "": "no category recorded",
 }
 
 
@@ -42,14 +42,11 @@ class DayworksMixin(PageHost):
                 payable, signed_late, reason = daywork_form_standing(form)
                 if payable and signed_late:
                     late = (date.fromisoformat(form["signed_date"]) - date.fromisoformat(form["work_date"])).days - 2
-                    standing = (
-                        f"قابل للدفع، والتوقيع متأخر — payable, signed "
-                        f"late by {late} day(s) against the two days of GCC 55.2"
-                    )
+                    standing = f"payable, signed late by {late} day(s) against the two days of GCC 55.2"
                 elif payable:
-                    standing = "قابل للدفع — payable"
+                    standing = "payable"
                 else:
-                    standing = f"مش قابل للدفع — {reason}"
+                    standing = f"not payable — {reason}"
                 subtotals, subtotal, uplift, total = daywork_sheet_valuation(form)
                 subtotal_rows = "".join(
                     f"<tr><td>{esc(_CATEGORY_LABELS.get(category, category))}</td>"
@@ -58,17 +55,17 @@ class DayworksMixin(PageHost):
                     if category in subtotals
                 )
                 if form.get("percentage") is None:
-                    percentage_text = "مش مسجلة — no percentage recorded"
+                    percentage_text = "no percentage recorded"
                 else:
                     percentage_text = f"{esc(form['percentage'])}%"
                 valuation_html = f"""
-<table><tr><th>التصنيف Category</th><th>المجموع الفرعي Subtotal</th></tr>
+<table><tr><th>Category</th><th>Subtotal</th></tr>
 {subtotal_rows}
-<tr><td>المجموع قبل النسبة Subtotal</td>
+<tr><td>Subtotal</td>
 <td class='num'>{fmt(subtotal)}</td></tr>
-<tr><td>النسبة Percentage {percentage_text} — قيمة النسبة Uplift</td>
+<tr><td>Percentage {percentage_text} — Uplift</td>
 <td class='num'>{fmt(uplift)}</td></tr>
-<tr><td><strong>إجمالي النموذج Sheet total</strong></td>
+<tr><td><strong>Sheet total</strong></td>
 <td class='num'><strong>{fmt(total)}</strong></td></tr></table>"""
                 lines_html = "".join(
                     f"<tr><td>{esc(_CATEGORY_LABELS.get(line.get('category') or '', line.get('category')))}</td>"
@@ -79,108 +76,102 @@ class DayworksMixin(PageHost):
                     for line in form["lines"]
                 )
                 if form["signed_date"]:
-                    signature = f"موقّع Signed {esc(form['signed_date'])} بواسطة by {esc(form['signer'])}"
+                    signature = f"Signed {esc(form['signed_date'])} by {esc(form['signer'])}"
                     sign_form = f"""
 <form method='post' action='/daywork-forms/{form["id"]}/unsign'>
-<input name='reason' placeholder='سبب سحب التوقيع Reason' required>
-<button class='secondary'>اسحب التوقيع بسبب — Withdraw signature</button></form>"""
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw signature</button></form>"""
                 else:
-                    signature = "لسه مش موقّع — not signed yet"
+                    signature = "not signed yet"
                     sign_form = f"""
 <form method='post' action='/daywork-forms/{form["id"]}/sign'>
-<input name='signed_date' placeholder='تاريخ التوقيع Signed date YYYY-MM-DD' required>
-<input name='signer' placeholder='الموقّع Signer' required>
-<button class='secondary'>سجل التوقيع — Record signature</button></form>"""
+<input name='signed_date' placeholder='Signed date YYYY-MM-DD' required>
+<input name='signer' placeholder='Signer' required>
+<button class='secondary'>Record signature</button></form>"""
                 action_name = "cancel" if form["status"] == "standing" else "restore"
-                action_label = (
-                    "الغِ النموذج بسبب — Cancel form"
-                    if action_name == "cancel"
-                    else "استرجع النموذج بسبب — Restore form"
-                )
+                action_label = "Cancel form" if action_name == "cancel" else "Restore form"
                 form_blocks.append(f"""
-<div class='card'><h3>نموذج Form {esc(form["reference"])}</h3>
-<p>تاريخ الشغل Work date: {esc(form["work_date"])} |
-المبلغ Amount: <span class='num'>{fmt(form["amount"])}</span>
+<div class='card'><h3>Form {esc(form["reference"])}</h3>
+<p>Work date: {esc(form["work_date"])} |
+Amount: <span class='num'>{fmt(form["amount"])}</span>
 {esc(form["currency"])} | {signature} |
-الحالة Standing: <strong>{esc(standing)}</strong></p>
-<table><tr><th>التصنيف Category</th><th>المورد Resource</th>
-<th>الوحدة Unit</th><th>الكمية/الساعات Quantity/hours</th>
-<th>الفئة Rate</th><th>القيمة Value</th></tr>
+Standing: <strong>{esc(standing)}</strong></p>
+<table><tr><th>Category</th><th>Resource</th>
+<th>Unit</th><th>Quantity/hours</th>
+<th>Rate</th><th>Value</th></tr>
 {lines_html}</table>
 {valuation_html}
 {sign_form}
 <form method='post' action='/daywork-forms/{form["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(form["history"])}</small></p></div>""")
             action_name = "cancel" if instruction["status"] == "standing" else "restore"
-            action_label = (
-                "الغِ التعليمات بسبب — Cancel instruction"
-                if action_name == "cancel"
-                else "استرجع التعليمات بسبب — Restore instruction"
-            )
+            action_label = "Cancel instruction" if action_name == "cancel" else "Restore instruction"
             blocks.append(f"""
-<div class='card'><h2>تعليمات Instruction {esc(instruction["reference"])}</h2>
-<p>تاريخ التعليمات المكتوبة Written instruction date:
+<div class='card'><h2>Instruction {esc(instruction["reference"])}</h2>
+<p>Written instruction date:
 {esc(instruction["instruction_date"])} |
-العملة Currency: {esc(instruction["currency"])} |
-الحالة Status: <strong>{esc(instruction["status"])}</strong><br>
+Currency: {esc(instruction["currency"])} |
+Status: <strong>{esc(instruction["status"])}</strong><br>
 {esc(instruction["description"])}</p>
-{"".join(form_blocks) or "<p>لسه مفيش نماذج — no forms yet.</p>"}
-<div class='card'><h3>نموذج جديد — New form</h3>
+{"".join(form_blocks) or "<p>no forms yet.</p>"}
+<div class='card'><h3>New form</h3>
 <form method='post' action='/daywork-instructions/{instruction["id"]}/forms'>
 <div class='grid'>
-<div><label>مرجع النموذج Form reference *</label>
+<div><label>Form reference *</label>
 <input name='reference' required></div>
-<div><label>تاريخ الشغل Work date *</label>
-<input name='work_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>النسبة Percentage % * (من العقد؛ اكتب 0 لو مفيش نسبة —
-from the contract; write 0 for no uplift)</label>
+<div><label>Work date *</label>
+<input name='work_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Percentage % * (from the contract; write 0 for no uplift)</label>
 <input name='percentage' required></div>
 </div>
-<label>سطور الموارد Resource lines *
-(سطر لكل مورد: category | resource | unit | quantity | rate —
-التصنيف labour أو plant أو material، والكمية ساعات للعمالة والمعدات)</label>
+<label>Resource lines *
+(one line per resource: category | resource | unit | quantity | rate —
+the category is labour or plant or material, and the quantity is
+hours for labour and plant)</label>
 <textarea name='lines' rows='4' required></textarea>
-<button>سجل النموذج — Record form</button></form></div>
+<button>Record form</button></form></div>
 <form method='post' action='/daywork-instructions/{instruction["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(instruction["history"])}</small></p></div>""")
         body = f"""
-<h1>اليوميات — Dayworks</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/dayworks.csv'>تصدير CSV — Export</a></p>
-<p>فئات اليوميات بتتستخدم بس لما مدير المشروع يدي تعليمات مكتوبة
-مقدمًا لشغل إضافي يتدفع بالطريقة دي (GCC 55.1). الشغل بيتسجل على
-نماذج معتمدة، وكل نموذج بيتراجع ويتوقّع من مدير المشروع خلال
-يومين من تنفيذ الشغل (GCC 55.2)، والدفع مشروط بنماذج موقّعة
-(GCC 55.3). سجّل التعليمات ونماذجها وتوقيعها هنا؛ النموذج القابل
-للدفع هو الواقف تحت تعليمات واقفة، شغله بعد التعليمات، وموقّع،
-وغيره بيظهر بسبب عدم الدفع مسمّى. المصدر: World Bank SPD Small
-Works GCC 55.1-55.3
+<h1>Dayworks</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/dayworks.csv'>Export CSV</a></p>
+<p>Daywork rates are used only when the Project Manager gives prior
+written instructions for additional work to be paid for in this way
+(GCC 55.1). The work is recorded on approved forms, and each form
+is checked and signed by the Project Manager within two days of
+the work being done (GCC 55.2), and payment is subject to signed
+forms (GCC 55.3). Record the instructions, their forms and their
+signatures here; a payable form is a standing form under a
+standing instruction, with its work after the instruction, and
+signed, and any other form is shown with its reason for not being
+payable named. Source: World Bank SPD Small Works GCC 55.1-55.3
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Dayworks only on prior written instruction; forms signed within
 two days; payment subject to signed forms.)</p>
-<div class='card'><h2>الإجماليات — Totals by currency</h2>
-<table><tr><th>العملة Currency</th><th>قابل للدفع Payable</th>
-<th>منه توقيع متأخر Of which signed late</th>
-<th>مش قابل للدفع Not payable</th></tr>
-{totals_html or "<tr><td colspan='4'>لسه مفيش نماذج — no forms yet.</td></tr>"}
+<div class='card'><h2>Totals by currency</h2>
+<table><tr><th>Currency</th><th>Payable</th>
+<th>Of which signed late</th>
+<th>Not payable</th></tr>
+{totals_html or "<tr><td colspan='4'>no forms yet.</td></tr>"}
 </table></div>
-{"".join(blocks) or "<p>لسه مفيش تعليمات يوميات — no daywork instructions yet.</p>"}
-<div class='card'><h2>تعليمات جديدة — New instruction</h2>
+{"".join(blocks) or "<p>no daywork instructions yet.</p>"}
+<div class='card'><h2>New instruction</h2>
 <form method='post' action='/contracts/{contract_id}/dayworks'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>تاريخ التعليمات Instruction date *</label>
-<input name='instruction_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Instruction date *</label>
+<input name='instruction_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
 </div>
-<label>الوصف Description *</label>
+<label>Description *</label>
 <textarea name='description' rows='3' required></textarea>
-<button>سجل التعليمات — Record instruction</button></form></div>"""
-        return page("اليوميات", body)
+<button>Record instruction</button></form></div>"""
+        return page("Dayworks", body)
 
     def create_daywork_instruction(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

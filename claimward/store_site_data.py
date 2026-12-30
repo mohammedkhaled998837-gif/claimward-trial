@@ -30,9 +30,9 @@ if TYPE_CHECKING:
     from .store import Store
 
 SOURCES = {
-    "pcc_listed": "Site Data referred to in the PCC — بيانات موقع مذكورة في PCC",
-    "contractor_available": "information available to the Contractor — معلومات متاحة للمقاول",
-    "other": "other named source — مصدر تاني مسمّى",
+    "pcc_listed": "Site Data referred to in the PCC",
+    "contractor_available": "information available to the Contractor",
+    "other": "other named source",
 }
 
 

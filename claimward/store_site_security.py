@@ -35,7 +35,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, reason_field, required_field
-from .store_identity import field_date, identity_key, name_too_long, reason_too_long
+from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import update_entry
 
 if TYPE_CHECKING:
@@ -90,7 +90,7 @@ def _create_site_security_record(self: Store, contract_id: int, fields: dict[str
         if too_long:
             raise ValueError(too_long)
         event = field_date(fields, "event_date", required=True)
-        assert event is not None
+        event = present(event, "event")
         description = _required(fields, "description")
         too_long = reason_too_long("description", description)
         if too_long:
@@ -151,7 +151,7 @@ def _record_site_security_decision(self: Store, record_id: int, fields: dict[str
             )
         decision = _choice(fields, "decision", DECISIONS)
         decided = field_date(fields, "decision_date", required=True)
-        assert decided is not None
+        decided = present(decided, "decided")
         if decided < date.fromisoformat(row["event_date"]):
             raise ValueError(
                 f"decision date {decided.isoformat()} is before the submitted"
@@ -208,7 +208,7 @@ def _record_site_security_fact(self: Store, record_id: int, fact: str, fields: d
                 " another; refused, nothing changed"
             )
         when = field_date(fields, "fact_date", required=True)
-        assert when is not None
+        when = present(when, "when")
         if when < date.fromisoformat(row["event_date"]):
             raise ValueError(
                 f"{label} date {when.isoformat()} is before the retained"

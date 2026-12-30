@@ -32,7 +32,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, reason_field, required_field
-from .store_identity import field_date, identity_key, name_too_long, reason_too_long
+from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import update_entry
 
 if TYPE_CHECKING:
@@ -85,7 +85,7 @@ def _create_mobilization_submission(self: Store, contract_id: int, fields: dict[
             raise ValueError(too_long)
         kind = _choice(fields, "kind", KINDS)
         submitted = field_date(fields, "submitted_date", required=True)
-        assert submitted is not None
+        submitted = present(submitted, "submitted")
         description = _required(fields, "description")
         too_long = reason_too_long("description", description)
         if too_long:
@@ -137,7 +137,7 @@ def _record_mobilization_decision(self: Store, submission_id: int, fields: dict[
             )
         decision = _choice(fields, "decision", DECISIONS)
         decided = field_date(fields, "decision_date", required=True)
-        assert decided is not None
+        decided = present(decided, "decided")
         if decided < date.fromisoformat(row["submitted_date"]):
             raise ValueError(
                 f"decision date {decided.isoformat()} is before the submitted"
@@ -205,7 +205,7 @@ def _record_mobilized(self: Store, submission_id: int, fields: dict[str, Any]) -
                 " — refused, nothing changed"
             )
         mobilized = field_date(fields, "mobilized_date", required=True)
-        assert mobilized is not None
+        mobilized = present(mobilized, "mobilized")
         if mobilized < date.fromisoformat(row["decision_date"]):
             raise ValueError(
                 f"mobilized {mobilized.isoformat()} is before the PM approval"

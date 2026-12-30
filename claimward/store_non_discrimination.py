@@ -42,35 +42,35 @@ if TYPE_CHECKING:
     from .store import Store
 
 ASPECTS = {
-    "recruitment_hiring": "Recruitment and hiring — التوظيف والتعيين",
-    "compensation": "Compensation incl. wages and benefits — الأجر والمزايا",
-    "working_conditions": "Working conditions and terms — ظروف وشروط الشغل",
-    "training_access": "Access to training — الوصول للتدريب",
-    "job_assignment": "Job assignment — إسناد الشغل",
-    "promotion": "Promotion — الترقية",
-    "termination_retirement": "Termination or retirement — إنهاء الخدمة أو التقاعد",
-    "disciplinary": "Disciplinary practices — الإجراءات التأديبية",
+    "recruitment_hiring": "Recruitment and hiring",
+    "compensation": "Compensation incl. wages and benefits",
+    "working_conditions": "Working conditions and terms",
+    "training_access": "Access to training",
+    "job_assignment": "Job assignment",
+    "promotion": "Promotion",
+    "termination_retirement": "Termination or retirement",
+    "disciplinary": "Disciplinary practices",
 }
 
 BASES = {
-    "inherent_requirement": "Inherent job requirement — متطلب أصيل في الشغل",
-    "unrelated_characteristic": "Personal characteristic unrelated to the job — صفة شخصية لا علاقة لها بالشغل",
-    "special_measure": "Special measure of protection or assistance — إجراء خاص للحماية أو المساعدة",
+    "inherent_requirement": "Inherent job requirement",
+    "unrelated_characteristic": "Personal characteristic unrelated to the job",
+    "special_measure": "Special measure of protection or assistance",
 }
 
 SPECIAL_GROUPS = {
-    "women": "Women — النساء",
-    "people_with_disabilities": "People with disabilities — ذوو الإعاقة",
-    "migrant_workers": "Migrant workers — العمال المهاجرون",
-    "children_working_age": "Children of working age — الأطفال في سن الشغل",
-    "other_named": "Other group, named — مجموعة تانية مسماة",
+    "women": "Women",
+    "people_with_disabilities": "People with disabilities",
+    "migrant_workers": "Migrant workers",
+    "children_working_age": "Children of working age",
+    "other_named": "Other group, named",
 }
 
 OUTCOMES = {
-    "proceeded": "Decision proceeded — القرار مضى",
-    "not_proceeded": "Decision did not proceed — القرار ما مضاش",
-    "discrimination_remedied": "Discrimination found, remedied — تمييز اتلقى واتصلّح",
-    "discrimination_not_yet_remedied": "Discrimination found, not yet remedied — تمييز اتلقى ولسه ما اتصلّحش",
+    "proceeded": "Decision proceeded",
+    "not_proceeded": "Decision did not proceed",
+    "discrimination_remedied": "Discrimination found, remedied",
+    "discrimination_not_yet_remedied": "Discrimination found, not yet remedied",
 }
 
 _DISCRIMINATION = ("discrimination_remedied", "discrimination_not_yet_remedied")

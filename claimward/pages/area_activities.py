@@ -13,15 +13,15 @@ _ACTIVITY_FIELDS = ENTRY_FIELDS[3:]
 
 def _activity_inputs() -> str:
     return """
-<div><label>حالة الأنشطة Activity state</label>
+<div><label>Activity state</label>
 <select name='activity_state'>
-<option value=''>اختر — choose</option>
-<option value='activities'>فيه أنشطة رئيسية — major activities</option>
-<option value='none'>مفيش أنشطة رئيسية — none</option>
+<option value=''>choose</option>
+<option value='activities'>major activities</option>
+<option value='none'>none</option>
 </select></div>
-<div><label>الأنشطة الرئيسية Major activities</label>
+<div><label>Major activities</label>
 <input name='major_activities'></div>
-<div><label>أبرز حماية البيئة والمجتمع Environmental and social
+<div><label>Environmental and social
 protection highlights</label>
 <input name='protection_highlights'></div>"""
 
@@ -35,59 +35,60 @@ class AreaActivitiesMixin(PageHost):
         totals = self.store.area_activity_totals(contract_id)
         blocks = [self._area_activity_block(row) for row in rows]
         body = f"""
-<h1>أنشطة المناطق — Area activities</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتحدد الأنشطة الرئيسية اللي اتعملت في كل
-منطقة في فترة التقرير وأبرز حماية البيئة والمجتمع (إزالة
-الأرض، تحديد الحدود، إنقاذ التربة السطحية، إدارة المرور،
-تخطيط إيقاف التشغيل وتنفيذه) (Appendix B(d)(ii)). كل سجل
-منطقة واحدة في فترة تقرير واحدة: المرجع والمنطقة وفترة
-التقرير بيتكتبوا زي ما هما ومفيش حاجة بتتخترع. حالة
-الأنشطة صريحة من غير افتراضي: أنشطة رئيسية بأنشطتها
-وأبرز الحماية زي ما اتكتبوا — أمثلة المصدر أمثلة، مفيش
-قائمة مقفولة بتتخترع؛ أو مفيش أنشطة رئيسية في المنطقة
-في فترة التقرير من غير أي نص أنشطة أو حماية.
-المصدر: World Bank SPD Small Works Appendix B(d)(ii)
+<h1>Area activities</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports identify the major activities undertaken
+in each area in the reporting period and the highlights of
+environmental and social protection (clearing land,
+demarcating boundaries, salvaging topsoil, managing traffic,
+planning decommissioning and carrying it out)
+(Appendix B(d)(ii)). Each record is one area in one reporting
+period: the reference, the area and the reporting period are
+written as they are, and nothing is invented. The activity
+state is explicit with no default: major activities, with
+their activities and protection highlights as written — the
+source's examples are examples, and no closed list is
+invented; or no major activities in the area in the reporting
+period, with no activities or protection text at all.
+Source: World Bank SPD Small Works Appendix B(d)(ii)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Identify major activities undertaken in each area in the
 reporting period and highlights of environmental and
 social protection, Appendix B(d)(ii).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>أنشطة Activities</th>
-<th>مفيش None</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Activities</th>
+<th>None</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["activities"]}</td>
 <td class='num'>{totals["none"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش أنشطة مناطق مسجلة — no area activities recorded yet.</p>"}
-<div class='card'><h2>سجل جديد — New entry</h2>
+{"".join(blocks) or "<p>no area activities recorded yet.</p>"}
+<div class='card'><h2>New entry</h2>
 <form method='post' action='/contracts/{contract_id}/area-activities'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>المنطقة Area *</label><input name='area' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Area *</label><input name='area' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_activity_inputs()}
 </div>
-<button>سجل — Record entry</button></form></div>"""
-        return page("أنشطة المناطق", body)
+<button>Record entry</button></form></div>"""
+        return page("Area activities", body)
 
     def _area_activity_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["area"])}</h2>
-<p>الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(area_activity_standing(row))}</strong></p>
+<p>Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(area_activity_standing(row))}</strong></p>
 <form method='post' action='/area-activities/{row["id"]}/correct'>
 <div class='grid'>
 {_activity_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح حالة الأنشطة — Correct activity state</button></form>
+<button class='secondary'>Correct activity state</button></form>
 <form method='post' action='/area-activities/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

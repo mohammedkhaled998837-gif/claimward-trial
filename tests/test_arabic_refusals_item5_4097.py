@@ -4,14 +4,19 @@
 subcontractor payment/certification flow (overpayment, allocation
 above the main certified cumulative), in supply/delivery recording
 (no quantity on any line), and around them.  Every refusal or error
-message a user can hit in those flows -- subcontractor claim pages,
-purchase orders/deliveries/invoices and their line import, the
+message a user can hit in those flows -- subcontractor settlement and
+records pages, purchase orders/deliveries/invoices and their line import, the
 subcontract arithmetic, and the shared table reader those imports
 use -- carries a full Arabic sentence and the English, with the same
 values (codes, quantities, balances, dates, field names) in both.
+The eight G6 pages (purchase, sub_claim_actions, sub_claim_page,
+sub_settlement, sub_statement, subcontract_approvals,
+subcontractor_records, suppliers) are English only: their refusals
+carry the same values and numbers in English, with no Arabic.
 
 The audit is static over those modules: each message template must
-contain Arabic and English, and each interpolated value must appear
+contain Arabic and English (English only, with no Arabic, on the
+eight G6 pages), and each interpolated value must appear
 in both halves (a leading ``{field}:`` label serving both halves is
 the one exception).  Wrapper templates embedding an already-bilingual
 inner refusal are checked at their inner source.  The three named
@@ -34,17 +39,41 @@ from tests.test_purchase2906 import PurchaseTest
 from tests.test_subcontractors import SubcontractorTest
 
 ROOT = Path(__file__).resolve().parent.parent
+# G6 converted the subcontractor/purchase/supplier pages to English
+# only; all eight stay in this audit as English-only checks, so no
+# refusal-value check is lost. store_purchase.py refusals are
+# English only too (closed-list refusal).
 FILES = [
-    "claimward/pages/sub_settlement.py",
-    "claimward/pages/sub_claim_actions.py",
-    "claimward/pages/sub_claim_page.py",
-    "claimward/pages/subcontractor_records.py",
-    "claimward/pages/sub_statement.py",
     "claimward/domain_subcontract.py",
     "claimward/store_purchase.py",
     "claimward/pages/purchase.py",
+    "claimward/pages/sub_claim_actions.py",
+    "claimward/pages/sub_claim_page.py",
+    "claimward/pages/sub_settlement.py",
+    "claimward/pages/sub_statement.py",
+    "claimward/pages/subcontract_approvals.py",
+    "claimward/pages/subcontractor_records.py",
+    "claimward/pages/suppliers.py",
     "claimward/importing_table.py",
 ]
+ENGLISH_ONLY = {
+    # G15 converted the store/domain refusals and labels too.
+    "claimward/domain_subcontract.py",
+    "claimward/store_purchase.py",
+    "claimward/pages/purchase.py",
+    "claimward/pages/sub_claim_actions.py",
+    "claimward/pages/sub_claim_page.py",
+    "claimward/pages/sub_settlement.py",
+    "claimward/pages/sub_statement.py",
+    "claimward/pages/subcontract_approvals.py",
+    "claimward/pages/subcontractor_records.py",
+    "claimward/pages/suppliers.py",
+    # G16 converted the shared table reader too.
+    "claimward/importing_table.py",
+}
+# Internal closed-list guard (table name is code, not user input):
+# English only by design, outside the bilingual audit.
+INTERNAL_ENGLISH = {"purchase table {table} is not in the closed list"}
 ARABIC = re.compile(r"[\u0600-\u06ff]")
 ENGLISH = re.compile(r"[A-Za-z]{3,}")
 # Placeholders whose value is itself a bilingual refusal message.
@@ -108,10 +137,16 @@ def _messages():
 class ArabicRefusalsItem5AuditTest(unittest.TestCase):
     def test_every_refusal_in_scope_is_arabic_and_english_with_same_values(self):
         messages = _messages()
-        self.assertGreaterEqual(len(messages), 90, messages)
+        self.assertGreaterEqual(len(messages), 128, messages)
         problems = []
         for rel, line, text in messages:
-            if not ARABIC.search(text):
+            if any(text.startswith(prefix) for prefix in INTERNAL_ENGLISH):
+                continue
+            english_only = rel in ENGLISH_ONLY
+            if english_only and ARABIC.search(text):
+                problems.append(f"{rel}:{line} Arabic on English-only page: {text}")
+                continue
+            if not english_only and not ARABIC.search(text):
                 problems.append(f"{rel}:{line} no Arabic: {text}")
                 continue
             if not ENGLISH.search(re.sub(r"\{[^{}]*\}", " ", text)):
@@ -128,15 +163,18 @@ class ArabicRefusalsItem5AuditTest(unittest.TestCase):
                     continue
                 if paired + "_ar" in placeholders:
                     continue
-                if text.count("{" + placeholder + "}") < 2 and not text.startswith("{" + placeholder + "}"):
+                needed = 1 if english_only else 2
+                if text.count("{" + placeholder + "}") < needed and not text.startswith("{" + placeholder + "}"):
                     problems.append(f"{rel}:{line} value {{{placeholder}}} in one language only: {text}")
             literals = re.sub(r"\{[^{}]*\}", " ", text)
             for token in re.findall(r"\d[\d,]*(?:\.\d+)?", literals):
-                if literals.count(token) < 2:
+                if literals.count(token) < (1 if english_only else 2):
                     problems.append(f"{rel}:{line} number {token} in one language only: {text}")
         self.assertEqual(problems, [], "\n".join(problems))
 
-    def test_shared_helpers_refuse_in_both_languages(self):
+    def test_shared_helpers_refuse_in_english(self):
+        # G15/G16: store helpers and importing_table are English only,
+        # naming the field.
         cases = [
             lambda: required_field({}, "reference"),
             lambda: required_field({}, "reference", recorded=True),
@@ -145,23 +183,31 @@ class ArabicRefusalsItem5AuditTest(unittest.TestCase):
             lambda: whole_field({"count": "x"}, "count", style="count"),
             lambda: field_date({}, "delivered_on", required=True),
             lambda: field_date({"delivered_on": "2027-13-40"}, "delivered_on"),
-            lambda: parse_file_number("", "qty_ordered"),
-            lambda: parse_file_number("abc", "qty_ordered"),
-            lambda: parse_file_number("1e6", "qty_ordered"),
         ]
         for case in cases:
             with self.assertRaises(ValueError) as caught:
                 case()
             message = str(caught.exception)
-            self.assertRegex(message, ARABIC, message)
+            self.assertNotRegex(message, ARABIC, message)
+            self.assertRegex(message, ENGLISH, message)
+        english_importing = [
+            lambda: parse_file_number("", "qty_ordered"),
+            lambda: parse_file_number("abc", "qty_ordered"),
+            lambda: parse_file_number("1e6", "qty_ordered"),
+        ]
+        for case in english_importing:
+            with self.assertRaises(ValueError) as caught:
+                case()
+            message = str(caught.exception)
+            self.assertNotRegex(message, ARABIC, message)
             self.assertRegex(message, ENGLISH, message)
         _table, _mapping, _info, errors = open_table("lines.txt", b"", "utf-8")
         self.assertTrue(errors)
         for error in errors or []:
-            self.assertRegex(error["message"], ARABIC, error["message"])
+            self.assertNotRegex(error["message"], ARABIC, error["message"])
             self.assertRegex(error["message"], ENGLISH, error["message"])
 
-    def test_domain_subcontract_refusals_name_values_in_both(self):
+    def test_domain_subcontract_refusals_name_values_in_english(self):
         sub = {
             "rounding_rule": "line_half_up_2",
             "retention_pct": "0",
@@ -179,9 +225,10 @@ class ArabicRefusalsItem5AuditTest(unittest.TestCase):
         with self.assertRaises(ValueError) as caught:
             compute_sub_claim(sub, lines, [{"item_code": "A-01", "qty": "12", "amount": "1800"}], [], previous)
         message = str(caught.exception)
-        self.assertIn("كمية الخصم 12", message)
-        self.assertIn("deduction quantity 12", message)
+        self.assertNotRegex(message, ARABIC, message)
+        self.assertIn("deduction quantity 12 exceeds measured quantity 10", message)
         self.assertIn("A-01", message)
+        self.assertIn("nothing was saved", message)
 
 
 class SubRefusalsItem5ScreenTest(SubcontractorTest):
@@ -212,7 +259,7 @@ class SubRefusalsItem5ScreenTest(SubcontractorTest):
         self.assertEqual(status, 303, payload.decode())
         return claim_id
 
-    def test_sub_certified_above_main_item_refused_in_both_languages(self):
+    def test_sub_certified_above_main_item_refused(self):
         # Hand figures: main certified cumulative 600; sub allocation
         # would be 700; excess 100.  Nothing is certified.
         claim_id = self._sub_ready(main_qty=600, sub_qty=700)
@@ -222,7 +269,12 @@ class SubRefusalsItem5ScreenTest(SubcontractorTest):
         )
         self.assertNotEqual(status, 303, payload.decode())
         text = payload.decode()
-        self.assertIn("البند الرئيسي 03.02", text)
+        self.assertIn(
+            "warning: main item 03.02 subcontractor cumulative quantity "
+            "would be 700.000, above the owner certified cumulative "
+            "quantity 600.000, excess 100.000",
+            text,
+        )
         self.assertIn("700", text)
         self.assertIn("600", text)
         self.assertIn("100", text)
@@ -230,7 +282,7 @@ class SubRefusalsItem5ScreenTest(SubcontractorTest):
         self.assertIn("above main certified cumulative 600", text)
         self.assertEqual(self.store.get_sub_claim(claim_id)["status"], "submitted")
 
-    def test_sub_overpayment_refused_with_balance_in_both_languages(self):
+    def test_sub_overpayment_refused_with_balance_in_english(self):
         # Hand figures: 600 x 150.00 = 90,000.00 gross; retention 10%
         # 9,000.00; advance recovery 10% 9,000.00; net 72,000.00.
         # Paying 72,001 is refused naming the 72,000.00 balance.
@@ -240,20 +292,20 @@ class SubRefusalsItem5ScreenTest(SubcontractorTest):
             {"certified_date": ["2027-02-05"], "main_received_date": [""], "certifier": ["مهندس"]},
         )
         self.assertEqual(status, 303, payload.decode())
+        # Arabic user data (the certifier name) is kept as entered.
+        self.assertEqual(self.store.get_sub_claim(claim_id)["certifier"], "مهندس")
         status, _, payload, _ = self.post(
             f"/subclaims/{claim_id}/payments",
             {"amount": ["72001"], "paid_date": ["2027-02-10"], "reference": ["PAY-1"]},
         )
         self.assertNotEqual(status, 303, payload.decode())
         text = payload.decode()
-        self.assertIn("الرصيد", text)
-        self.assertGreaterEqual(text.count("72000"), 2, text)
-        self.assertIn("overpayment refused: balance is", text)
+        self.assertIn("Refused — overpayment: balance is 72000.00; nothing was saved", text)
         self.assertEqual(self.store.list_sub_payments(claim_id), [])
 
 
 class PurchaseRefusalsItem5ScreenTest(PurchaseTest):
-    def test_delivery_without_quantity_refused_in_both_languages(self):
+    def test_delivery_without_quantity_refused_in_english(self):
         po = self.make_po()
         status, _, payload, _ = self.post(
             f"/purchase-orders/{po['id']}/deliveries",
@@ -261,8 +313,11 @@ class PurchaseRefusalsItem5ScreenTest(PurchaseTest):
         )
         self.assertNotEqual(status, 303, payload.decode())
         text = payload.decode()
-        self.assertIn("مفيش كمية متدخلة في أي سطر", text)
-        self.assertIn("no quantity entered on any line", text)
+        self.assertIn(
+            "Refused — no quantity entered on any line; enter the "
+            "supplied/delivered quantity on at least one line — nothing stored",
+            text,
+        )
         self.assertEqual(self.store.purchase_match(po["id"])["deliveries"], [])
 
 

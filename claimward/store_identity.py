@@ -7,7 +7,19 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Mapping
 from datetime import date
-from typing import Any
+from typing import Any, TypeVar
+
+T = TypeVar("T")
+
+
+def present(value: T | None, name: str) -> T:
+    """Narrow a checked value without assert (asserts vanish under
+    python -O): a missing value is refused by name in every run
+    mode, never stored or computed with."""
+    if value is None:
+        raise ValueError(f"{name} is missing — refused, nothing stored")
+    return value
+
 
 # A name/title past these lengths is a paste accident, not a contract
 # term; refuse it by name with the actual length instead of storing
@@ -22,7 +34,7 @@ def name_too_long(label: str, value: object) -> str | None:
     length = len(str(value or ""))
     if length <= MAX_NAME_CHARS:
         return None
-    return f"{label}: {length} حرف، فوق حد {MAX_NAME_CHARS} حرف؛ قصّره، ومفيش حاجة اتحفظت — {label} is {length} characters, over the {MAX_NAME_CHARS}-character limit; shorten it — nothing was saved"
+    return f"Refused — {label} is {length} characters, over the {MAX_NAME_CHARS}-character limit; shorten it — nothing was saved"
 
 
 # Short identity fields on a contract: a person, organisation or
@@ -81,7 +93,7 @@ def reason_too_long(label: str, value: object) -> str | None:
     length = len(str(value or ""))
     if length <= MAX_TITLE_CHARS:
         return None
-    return f"{label}: {length} حرف، فوق حد {MAX_TITLE_CHARS} حرف؛ قصّره، ومفيش حاجة اتحفظت — {label} is {length} characters, over the {MAX_TITLE_CHARS}-character limit; shorten it — nothing was saved"
+    return f"Refused — {label} is {length} characters, over the {MAX_TITLE_CHARS}-character limit; shorten it — nothing was saved"
 
 
 def identity_key(value: object) -> str:
@@ -105,15 +117,11 @@ def field_date(fields: dict[str, Any], name: str, required: bool = False) -> dat
     value = str(fields.get(name) or "").strip()
     if not value:
         if required:
-            raise ValueError(
-                f"رفض — {name} مطلوب بصيغة YYYY-MM-DD ومفيش حاجة اتحفظت. "
-                f"{name} is required (YYYY-MM-DD) — refused, nothing stored"
-            )
+            raise ValueError(f"Refused — {name} is required (YYYY-MM-DD) — nothing stored")
         return None
     try:
         return date.fromisoformat(value)
     except ValueError:
         raise ValueError(
-            f"رفض — {name} {value!r} مش تاريخ صالح بصيغة YYYY-MM-DD؛ اترفض بالاسم ومفيش حاجة اتحفظت. "
-            f"{name} {value!r} is not a valid date (YYYY-MM-DD) — refused by name, nothing stored"
+            f"Refused — {name} {value!r} is not a valid date (YYYY-MM-DD) — refused by name, nothing stored"
         ) from None

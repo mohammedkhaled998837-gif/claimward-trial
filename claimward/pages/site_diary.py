@@ -31,15 +31,15 @@ _CORRECT_FIELDS = _FIELDS[1:]
 
 def _entry_inputs() -> str:
     return """
-<div><label>الطقس Weather *</label><input name='weather' required></div>
-<div><label>ساعات توقف الشغل Work stopped hours *</label>
+<div><label>Weather *</label><input name='weather' required></div>
+<div><label>Work stopped hours *</label>
 <input name='stopped_hours' required inputmode='decimal' dir='ltr'></div>
-<div><label>الشغل اللي اتعمل Work done *</label>
+<div><label>Work done *</label>
 <input name='work_done' required></div>
-<div><label>عمالة ومعدات Labor and equipment *
-<small>سطر لكل بند: kind|name|count|hours_each|idle_hours
-والخامل إجمالي السطر كله — one line each, kind is labor or
-equipment, idle is the total for the whole line</small></label>
+<div><label>Labor and equipment *
+<small>One line per item: kind|name|count|hours_each|idle_hours
+— kind is labor or equipment, and idle is the total for the
+whole line</small></label>
 <textarea name='resources' rows='5' required></textarea></div>"""
 
 
@@ -47,7 +47,7 @@ class SiteDiaryMixin(PageHost):
     def site_diary_page(self, contract_id: int, query: dict[str, str]) -> Response:
         contract = self.store.get_contract(contract_id)
         if not contract:
-            return error_page(["العقد مش موجود — contract not found"], status=404)
+            return error_page(["contract not found"], status=404)
         rows = self.store.list_site_diary(contract_id)
         totals = self.store.site_diary_totals(contract_id)
         q = query.get("q", "")
@@ -74,35 +74,33 @@ class SiteDiaryMixin(PageHost):
         nav = five_nav(
             contract_id,
             "site-diary",
-            "تنقل شاشة يومية الموقع — Site diary screen navigation",
-            (f"/contracts/{contract_id}/site-diary.csv", "تصدير CSV — Export CSV"),
+            "Site diary screen navigation",
+            (f"/contracts/{contract_id}/site-diary.csv", "Export CSV"),
         )
         body = f"""
-<h1>يومية الموقع — Site diary</h1>
+<h1>Site diary</h1>
 {nav}
-<p>كل يوم سجل واحد: الطقس زي ما اتكتب، ساعات توقف الشغل،
-الشغل اللي اتعمل، ومين وإيه كان في الموقع — عمالة (حرفة،
-عدد، ساعات كل واحد، ساعات خاملة) ومعدات (اسم، عدد، ساعات،
-خامل). اليوم بيتربط بكشوف الحصر اللي بتثبت الكميات وبسجلات
-التأخير (أحداث مطالبة أو تأخير بأمر) اللي بيدعمها، فاليوم
-الممطر والونش الخامل وحدث الإطالة يبقوا أثر واحد. مفيش حد
-طقس ولا طول يوم قياسي ولا معدل إنتاجية مخترع: البرنامج
-بيضرب العدد في الساعات ويطرح الخامل بس، والخامل هو
-إجمالي الخامل للسطر كله مش لكل واحد: 12 عامل × 8 ساعات
-وخامل 6 يعني منتج 90.
-(Idle is the total idle for the whole line, not per person.) السجلات والتفتيش
-من شغل العقد (SPD GCC 22.1 وتقارير التقدم GCC 30)، وأحداث
-التعويض GCC 46 والتأخير بأمر GCC 33.
-المصدر: World Bank SPD Small Works
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(One entry per day: weather as written, stopped hours, work done,
-labor and equipment with idle hours; days link to measurement
-sheets and delay records. No threshold is invented.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>أيام Days</th><th>توقف Stopped</th>
-<th>عمالة إجمالي Labor gross</th><th>عمالة منتجة Productive</th>
-<th>عمالة خاملة Idle</th><th>معدات إجمالي Equipment gross</th>
-<th>معدات منتجة Productive</th><th>معدات خاملة Idle</th></tr>
+<p>One entry per day: the weather as written, work stopped
+hours, the work done, and who and what was on site — labor
+(trade, count, hours each, idle hours) and equipment (name,
+count, hours, idle). The day links to the measurement sheets
+that prove the quantities and to the delay records (claim
+events or ordered delays) it supports, so the rainy day, the
+idle crane, and the extension event form one trail. No weather
+threshold, standard day length, or productivity rate is
+invented: the program only multiplies count by hours and
+subtracts idle, and idle is the total idle for the whole line,
+not per person: 12 workers × 8 hours with idle 6 means
+productive 90. Records and inspection come from the contract
+work (SPD GCC 22.1 and progress reports GCC 30), compensation
+events GCC 46, and ordered delay GCC 33.
+Source: World Bank SPD Small Works
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Days</th><th>Stopped</th>
+<th>Labor gross</th><th>Labor productive</th>
+<th>Labor idle</th><th>Equipment gross</th>
+<th>Equipment productive</th><th>Equipment idle</th></tr>
 <tr><td class='num total'>{totals["days"]}</td>
 <td class='num total'>{totals["stopped_hours"]}</td>
 <td class='num total'>{totals["labor_gross"]}</td>
@@ -112,35 +110,35 @@ sheets and delay records. No threshold is invented.)</p>
 <td class='num total'>{totals["equipment_productive"]}</td>
 <td class='num total'>{totals["equipment_idle"]}</td></tr></table></div>
 {search}
-{"".join(blocks) or ("<p>لسه مفيش يوميات — no site diary entries yet.</p>" if not rows else "")}
-<div class='card noprint'><h2>يوم جديد — New diary day</h2>
+{"".join(blocks) or ("<p>No site diary entries yet.</p>" if not rows else "")}
+<div class='card noprint'><h2>New diary day</h2>
 <form method='post' action='/contracts/{contract_id}/site-diary'>
 {hidden_search(q)}
 <div class='grid'>
-<div><label>التاريخ Diary date *</label>
+<div><label>Diary date *</label>
 <input name='diary_date' placeholder='YYYY-MM-DD' required dir='ltr'></div>
 {_entry_inputs()}
 </div>
-<button>سجل اليوم — Record diary day</button></form></div>
-<div class='card noprint'><h2>استيراد CSV — Import CSV</h2>
-<p>سطر لكل بند عمالة/معدات وحقول اليوم بتتكرر ولازم تتفق:
+<button>Record diary day</button></form></div>
+<div class='card noprint'><h2>Import CSV</h2>
+<p>One row per labor/equipment item, with the day fields
+repeated and required to agree:
 diary_date,weather,stopped_hours,work_done,resource_kind,
-resource_name,count,hours_each,idle_hours — الفاصل , أو ;
-بيتقرا وبيتسمّى، وكل غلطة برقم سطرها، وأي غلطة تعني
-0 imported. (One row per resource line; delimiter , or ;
-is read and named; any error imports 0.)</p>
+resource_name,count,hours_each,idle_hours — the delimiter , or ;
+is read and named, every error carries its line number, and
+any error means 0 imported.</p>
 <form method='post' enctype='multipart/form-data'
 action='/contracts/{contract_id}/site-diary/import'>
 {hidden_search(q)}
 <div class='grid'><div>{_encoding_select()}</div>
-<div><label>ملف اليومية Diary file *</label>
+<div><label>Diary file *</label>
 <input type='file' name='diary_file' accept='.csv,text/csv' required></div></div>
-<button>استورد — Import diary</button></form></div>"""
-        return page(f"يومية الموقع — Site diary — {contract['name']}", body)
+<button>Import diary</button></form></div>"""
+        return page(f"Site diary — {contract['name']}", body)
 
     def _site_diary_block(self, row: dict[str, Any], q: str) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "الغِ اليوم بسبب — Cancel day" if action_name == "cancel" else "استرجع اليوم بسبب — Restore day"
+        action_label = "Cancel day with reason" if action_name == "cancel" else "Restore day with reason"
         resources = "".join(
             f"<tr><td>{esc(r['kind'])}</td><td>{esc(r['name'])}</td>"
             f"<td class='num'>{r['count']}</td><td class='num'>{esc(r['hours_each'])}</td>"
@@ -149,69 +147,69 @@ action='/contracts/{contract_id}/site-diary/import'>
             for r in row["resources"]
         )
         sheets = "".join(
-            f"<li>كشف حصر measurement sheet {link['sheet_id']} — item {esc(link['item_code'])}, "
+            f"<li>Measurement sheet {link['sheet_id']} — item {esc(link['item_code'])}, "
             f"{esc(link['location'])}, qty {esc(link['quantity'])}, {esc(link['measured_on'])} "
             f"<form method='post' action='/site-diary/{row['id']}/unlink-measurement'>"
             f"{hidden_search(q)}"
             f"<input type='hidden' name='measurement_sheet_id' value='{link['sheet_id']}'>"
-            "<input name='reason' placeholder='السبب Reason' required>"
-            "<button class='secondary'>فك الربط — Unlink</button></form></li>"
+            "<input name='reason' placeholder='Reason' required>"
+            "<button class='secondary'>Unlink</button></form></li>"
             for link in row["measurement_links"]
         )
         delays = "".join(
-            f"<li>تأخير delay {esc(link['event_number'] or link['delay_reference'] or '')} "
+            f"<li>Delay {esc(link['event_number'] or link['delay_reference'] or '')} "
             f"<form method='post' action='/site-diary/{row['id']}/unlink-delay'>"
             f"{hidden_search(q)}"
             f"<input type='hidden' name='delay_kind' "
             f"value='{'claim_event' if link['claim_event_id'] else 'ordered_delay'}'>"
             f"<input type='hidden' name='delay_id' "
             f"value='{link['claim_event_id'] or link['ordered_delay_id']}'>"
-            "<input name='reason' placeholder='السبب Reason' required>"
-            "<button class='secondary'>فك الربط — Unlink</button></form></li>"
+            "<input name='reason' placeholder='Reason' required>"
+            "<button class='secondary'>Unlink</button></form></li>"
             for link in row["delay_links"]
         )
         return f"""
 <div class='card'><h2>{esc(row["diary_date"])} — {esc(row["weather"])}</h2>
-<p>الحالة Status: <strong>{esc(row["status"])}</strong><br>
-توقف Stopped hours: <span class='num'>{esc(row["stopped_hours"])}</span><br>
-الشغل Work done: {esc(row["work_done"])}</p>
-<table><tr><th>النوع Kind</th><th>الاسم Name</th><th>عدد Count</th>
-<th>ساعات/واحد Hours each</th><th>إجمالي Gross</th>
-<th>خامل Idle</th><th>منتج Productive</th></tr>{resources}</table>
-<p>كشوف مرتبطة Linked measurement sheets:</p><ul>{sheets}</ul>
+<p>Status: <strong>{esc(row["status"])}</strong><br>
+Stopped hours: <span class='num'>{esc(row["stopped_hours"])}</span><br>
+Work done: {esc(row["work_done"])}</p>
+<table><tr><th>Kind</th><th>Name</th><th>Count</th>
+<th>Hours each</th><th>Gross</th>
+<th>Idle</th><th>Productive</th></tr>{resources}</table>
+<p>Linked measurement sheets:</p><ul>{sheets}</ul>
 <form method='post' action='/site-diary/{row["id"]}/link-measurement'>
 {hidden_search(q)}
-<label>رقم كشف الحصر Measurement sheet id</label>
+<label>Measurement sheet id</label>
 <input name='measurement_sheet_id' required dir='ltr'>
-<button class='secondary'>اربط كشف — Link sheet</button></form>
-<p>تأخيرات مرتبطة Linked delays:</p><ul>{delays}</ul>
+<button class='secondary'>Link sheet</button></form>
+<p>Linked delays:</p><ul>{delays}</ul>
 <form method='post' action='/site-diary/{row["id"]}/link-delay'>
 {hidden_search(q)}
-<label>نوع التأخير Delay kind</label>
+<label>Delay kind</label>
 <select name='delay_kind' required>
-<option value=''>اختر — choose</option>
-<option value='claim_event'>حدث مطالبة — claim event</option>
-<option value='ordered_delay'>تأخير بأمر — ordered delay</option>
+<option value=''>choose</option>
+<option value='claim_event'>claim event</option>
+<option value='ordered_delay'>ordered delay</option>
 </select>
-<label>رقم سجل التأخير Delay record id</label>
+<label>Delay record id</label>
 <input name='delay_id' required dir='ltr'>
-<button class='secondary'>اربط تأخير — Link delay</button></form>
+<button class='secondary'>Link delay</button></form>
 <form method='post' action='/site-diary/{row["id"]}/correct'>
 {hidden_search(q)}
 <div class='grid'>
 {_entry_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Correction reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح اليوم — Correct diary day</button></form>
+<button class='secondary'>Correct diary day</button></form>
 <form method='post' action='/site-diary/{row["id"]}/{action_name}'>
 {hidden_search(q)}
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 
     def create_site_diary(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):
-            return error_page(["العقد مش موجود — contract not found"], status=404)
+            return error_page(["contract not found"], status=404)
         fields = {k: _first(form, k) for k in _FIELDS}
         try:
             self.store.create_site_diary(contract_id, fields)
@@ -223,7 +221,7 @@ action='/contracts/{contract_id}/site-diary/import'>
     def site_diary_action(self, entry_id: int, form: Form, action: str) -> Response:
         row = self.store.get_site_diary(entry_id)
         if not row:
-            return error_page(["يومية الموقع مش موجودة — site diary entry not found"], status=404)
+            return error_page(["site diary entry not found"], status=404)
         try:
             if action == "correct":
                 fields = {k: _first(form, k) for k in (*_CORRECT_FIELDS, "reason")}
@@ -247,7 +245,7 @@ action='/contracts/{contract_id}/site-diary/import'>
                     _first(form, "reason"),
                 )
             else:  # pragma: no cover - routes only pass known actions
-                return error_page([f"إجراء يومية مش معروف {action} — unknown site diary action {action}"], status=404)
+                return error_page([f"unknown site diary action {action}"], status=404)
         except ValueError as exc:
             return error_page([str(exc)], f"/contracts/{row['contract_id']}/site-diary{kept_search(form)}")
         self.store.audit(row["contract_id"], f"site_diary_{action}", row["diary_date"])
@@ -255,7 +253,7 @@ action='/contracts/{contract_id}/site-diary/import'>
 
     def import_site_diary(self, contract_id: int, files: Files, form: Form) -> Response:
         if not self.store.get_contract(contract_id):
-            return error_page(["العقد مش موجود — contract not found"], status=404)
+            return error_page(["contract not found"], status=404)
         encoding = _first(form, "encoding")
         if encoding not in ("utf-8", "windows-1256"):
             return error_page(
@@ -278,25 +276,25 @@ action='/contracts/{contract_id}/site-diary/import'>
             return error_page([str(exc), "0 imported"], f"/contracts/{contract_id}/site-diary{kept_search(form)}")
         if errors:
             body = (
-                "<h1>استيراد يومية الموقع — Site diary import</h1>"
-                f"<p>الفاصل Delimiter: {esc(delimiter)}</p>"
-                "<p><strong>0 imported</strong> — ما دخلش حاجة:</p><ul>"
+                "<h1>Site diary import</h1>"
+                f"<p>Delimiter: {esc(delimiter)}</p>"
+                "<p><strong>0 imported</strong> — nothing was imported:</p><ul>"
                 + "".join(f"<li>{esc(e)}</li>" for e in errors)
-                + f"</ul><p><a href='/contracts/{contract_id}/site-diary{kept_search(form)}'>← يومية الموقع Site diary</a></p>"
+                + f"</ul><p><a href='/contracts/{contract_id}/site-diary{kept_search(form)}'>← Site diary</a></p>"
             )
-            return page("استيراد يومية الموقع", body)
+            return page("Site diary import", body)
         self.store.audit(contract_id, "site_diary_import", f"{imported} days")
         body = (
-            "<h1>استيراد يومية الموقع — Site diary import</h1>"
-            f"<p>الفاصل Delimiter: {esc(delimiter)}</p>"
-            f"<p><strong>{imported} imported</strong> — أيام دخلت.</p>"
-            f"<p><a href='/contracts/{contract_id}/site-diary{kept_search(form)}'>← يومية الموقع Site diary</a></p>"
+            "<h1>Site diary import</h1>"
+            f"<p>Delimiter: {esc(delimiter)}</p>"
+            f"<p><strong>{imported} imported</strong> — days imported.</p>"
+            f"<p><a href='/contracts/{contract_id}/site-diary{kept_search(form)}'>← Site diary</a></p>"
         )
-        return page("استيراد يومية الموقع", body)
+        return page("Site diary import", body)
 
     def site_diary_csv(self, contract_id: int) -> Response:
         if not self.store.get_contract(contract_id):
-            return error_page(["العقد مش موجود — contract not found"], status=404)
+            return error_page(["contract not found"], status=404)
         out = io.StringIO()
         writer = csv.writer(out)
         writer.writerow(

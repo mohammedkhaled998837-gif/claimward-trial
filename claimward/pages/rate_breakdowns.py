@@ -14,18 +14,18 @@ _BREAKDOWN_FIELDS = ENTRY_FIELDS[5:]
 
 def _breakdown_inputs() -> str:
     return """
-<div><label>حالة التفصيل Breakdown state *</label>
+<div><label>Breakdown state *</label>
 <select name='breakdown_state' required>
-<option value=''>اختر — choose</option>
-<option value='provided'>اتقدّم — provided</option>
-<option value='not_yet'>لسه ما اتقدّمش — not yet provided</option>
+<option value=''>choose</option>
+<option value='provided'>provided</option>
+<option value='not_yet'>not yet provided</option>
 </select></div>
-<div><label>تاريخ التقديم Provided date</label>
+<div><label>Provided date</label>
 <input name='provided_date' type='date'></div>
-<div><label>عمالة Labor amount</label><input name='labor_amount'></div>
-<div><label>خامات Materials amount</label><input name='materials_amount'></div>
-<div><label>معدات Equipment amount</label><input name='equipment_amount'></div>
-<div><label>أخرى Other amount</label><input name='other_amount'></div>"""
+<div><label>Labor amount</label><input name='labor_amount'></div>
+<div><label>Materials amount</label><input name='materials_amount'></div>
+<div><label>Equipment amount</label><input name='equipment_amount'></div>
+<div><label>Other amount</label><input name='other_amount'></div>"""
 
 
 class RateBreakdownsMixin(PageHost):
@@ -41,66 +41,68 @@ class RateBreakdownsMixin(PageHost):
             for currency, amount in sorted(totals["rates_by_currency"].items())
         )
         body = f"""
-<h1>تفصيل تكلفة الأسعار — Rate cost breakdowns</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>لو مدير المشروع طلب، المقاول يقدّم له تفصيل تكلفة مفصّل لأي
-سعر في جدول الكميات. كل سجل طلب واحد لسعر بند واحد: البند
-بيتكتب زي ما هو، والسعر مبلغ Decimal بعملة مسماة ومفيش سعر أو
-عملة بيتخترعوا. حالة التفصيل صريحة من غير افتراضي: اتقدّم
-بتاريخ مش قبل الطلب ومكوّنات عمالة وخامات ومعدات وأخرى كلها
-مكتوبة صراحة (الصفر بيتكتب صفر ومابيتخمّنش) ومفيش مكوّن
-سالب، والمكوّنات لازم تجمع للسعر بالظبط وإلا الطلب بيترفض
-مسمّيًا البند والمجموعين ومفيش حاجة بتتسجل؛ أو لسه ما اتقدّمش
-من غير تاريخ ولا مكوّنات وبيتمسّى مستني التفصيل ضد البند،
-والبند مافيهوش مدة للتقديم ومفيش مدة بتتخترع. إجماليات
-الأسعار لكل عملة لوحدها ومابتتخلطش.
-المصدر: World Bank SPD Small Works GCC 41.2
+<h1>Rate cost breakdowns</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>If the Project Manager requests it, the Contractor shall provide
+him with a detailed cost breakdown of any rate in the Bill of
+Quantities. Each record is one request for one item rate: the item
+is written as it is, and the rate is a Decimal amount in a named
+currency, with no rate or currency invented. The breakdown state is
+explicit with no default: provided, with a date not before the
+request and labor, materials, equipment and other components all
+written explicitly (zero is written as zero and is not guessed)
+and no negative component, and the components must sum exactly to
+the rate or the request is refused naming the item and both totals
+and nothing is recorded; or not yet provided, with no date and no
+components, named as awaiting the breakdown against the item, and
+the clause has no period for providing it and no period is
+invented. Rate totals are per currency separately and are not
+mixed.
+Source: World Bank SPD Small Works GCC 41.2
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (If requested by the Project Manager, the Contractor shall
 provide the Project Manager with a detailed cost breakdown of
 any rate in the Bill of Quantities, GCC 41.2.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتقدّم Provided</th>
-<th>لسه Not yet provided</th><th>الأسعار لكل عملة Rates by currency</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Provided</th>
+<th>Not yet provided</th><th>Rates by currency</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["provided"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
 <td>{rates or "—"}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش طلبات تفصيل أسعار — no rate breakdown requests yet.</p>"}
-<div class='card'><h2>طلب جديد — New request</h2>
+{"".join(blocks) or "<p>no rate breakdown requests yet.</p>"}
+<div class='card'><h2>New request</h2>
 <form method='post' action='/contracts/{contract_id}/rate-breakdowns'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>بند جدول الكميات BOQ item *</label><input name='boq_item' required></div>
-<div><label>السعر Rate amount *</label><input name='rate_amount' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
-<div><label>تاريخ الطلب Request date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>BOQ item *</label><input name='boq_item' required></div>
+<div><label>Rate amount *</label><input name='rate_amount' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
+<div><label>Request date *</label>
 <input name='request_date' type='date' required></div>
 {_breakdown_inputs()}
 </div>
-<button>سجل — Record request</button></form></div>"""
-        return page("تفصيل تكلفة الأسعار", body)
+<button>Record request</button></form></div>"""
+        return page("Rate cost breakdowns", body)
 
     def _rate_breakdowns_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         rate = f"{row['currency']} {format(Decimal(row['rate_amount']), 'f')}"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["boq_item"])}</h2>
-<p>السعر Rate: {esc(rate)}<br>
-اتطلب Requested: {esc(row["request_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(rate_breakdowns_standing(row))}</strong></p>
+<p>Rate: {esc(rate)}<br>
+Requested: {esc(row["request_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(rate_breakdowns_standing(row))}</strong></p>
 <form method='post' action='/rate-breakdowns/{row["id"]}/correct'>
 <div class='grid'>
 {_breakdown_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح التفصيل — Correct breakdown</button></form>
+<button class='secondary'>Correct breakdown</button></form>
 <form method='post' action='/rate-breakdowns/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

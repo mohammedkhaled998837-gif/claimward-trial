@@ -18,17 +18,17 @@ _FIELDS = ("reference", "reporting_period", *_METRIC_FIELDS)
 
 def _metric_inputs() -> str:
     return """
-<div><label>المنطقة Area *</label>
+<div><label>Area *</label>
 <input name='area' required></div>
-<div><label>التخفيف المطلوب Required mitigation *</label>
+<div><label>Required mitigation *</label>
 <input name='required_mitigation' required></div>
-<div><label>اتعمل في الفترة Undertaken in the period *</label>
+<div><label>Undertaken in the period *</label>
 <select name='undertaken_state' required>
-<option value=''>اختر — choose</option>
-<option value='undertaken'>اتعمل — undertaken</option>
-<option value='none_undertaken'>ما اتعملش — none undertaken</option>
+<option value=''>choose</option>
+<option value='undertaken'>undertaken</option>
+<option value='none_undertaken'>none undertaken</option>
 </select></div>
-<div><label>تفاصيل اللي اتعمل Details undertaken</label>
+<div><label>Details undertaken</label>
 <input name='undertaken_details'></div>"""
 
 
@@ -41,58 +41,58 @@ class WaterSwampProtectionMixin(PageHost):
         totals = self.store.water_swamp_protection_totals(contract_id)
         blocks = [self._water_swamp_protection_block(row) for row in rows]
         body = f"""
-<h1>حماية المية والمستنقعات — Water/swamp protection</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>إجراءات تخفيف البيئة ومشاكلها في تقارير التقدم: تفاصيل
-تخفيفات حماية المية والمستنقعات المطلوبة اللي اتعملت في
-فترة التقرير (Appendix B(m)(viii)). كل سجل تخفيف مطلوب
-واحد في فترة تقرير: المرجع وفترة التقرير والمنطقة
-والتخفيف المطلوب بيتكتبوا زي ما هما. حالة التنفيذ صريحة
-من غير افتراضي: اتعمل بتفاصيله زي ما اتكتبت، أو ما
-اتعملش تخفيف حماية مية/مستنقعات من غير نص وبيتمسّى كده
-ضد البند.
-المصدر: World Bank SPD Small Works Appendix B(m)(viii)
+<h1>Water/swamp protection</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Environmental mitigation measures and issues in progress
+reports: details of the required water and swamp protection
+mitigations undertaken in the reporting period
+(Appendix B(m)(viii)). Each record is one required mitigation
+in a reporting period: the reference, reporting period, area
+and required mitigation are written as they are. The
+undertaken state is explicit with no default: undertaken, with
+its details as written, or no water/swamp protection
+mitigation undertaken, with no text, and it is named as such
+against the clause.
+Source: World Bank SPD Small Works Appendix B(m)(viii)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Details of water and swamp protection mitigations required
 undertaken in the reporting period, Appendix B(m)(viii).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th>
-<th>اتعمل Undertaken</th>
-<th>ما اتعملش None undertaken</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th>
+<th>Undertaken</th>
+<th>None undertaken</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["undertaken"]}</td>
 <td class='num'>{totals["none_undertaken"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات حماية مية/مستنقعات — no water/swamp protection records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no water/swamp protection records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/water-swamp-protection'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_metric_inputs()}
 </div>
-<button>سجل — Record water/swamp protection</button></form></div>"""
-        return page("حماية المية والمستنقعات", body)
+<button>Record water/swamp protection</button></form></div>"""
+        return page("Water/swamp protection", body)
 
     def _water_swamp_protection_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
-<p>المنطقة Area: {esc(row["area"])}، التنفيذ
+<p>Area: {esc(row["area"])},
 Undertaken: {esc(row["undertaken_state"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(water_swamp_protection_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(water_swamp_protection_standing(row))}</strong></p>
 <form method='post' action='/water-swamp-protection/{row["id"]}/correct'>
 <div class='grid'>
 {_metric_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح السجل — Correct record</button></form>
+<button class='secondary'>Correct record</button></form>
 <form method='post' action='/water-swamp-protection/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

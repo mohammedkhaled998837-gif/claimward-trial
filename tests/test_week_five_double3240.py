@@ -86,7 +86,7 @@ class WeekFiveDoubleSubmitTest(unittest.TestCase):
     def claim(self, cid: int, meas: bytes, period_from: str, period_to: str, first: bool) -> int:
         headers = self.twice(
             f"/contracts/{cid}/claims",
-            "تتداخل" if first else "تتداخل",
+            "claim period overlaps claim",
             {
                 "period_from": [period_from],
                 "period_to": [period_to],
@@ -103,7 +103,7 @@ class WeekFiveDoubleSubmitTest(unittest.TestCase):
             {"encoding": ["utf-8"]},
             files={"measurements_file": ("meas.csv", meas)},
         )
-        self.twice(f"/claims/{claim_id}/submit", "مش", {"submitted_date": [period_to]})
+        self.twice(f"/claims/{claim_id}/submit", "The claim is not a draft", {"submitted_date": [period_to]})
         self.twice(f"/claims/{claim_id}/certify", "submit", {"certificate_date": [period_to]})
         return claim_id
 

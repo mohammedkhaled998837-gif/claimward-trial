@@ -1,7 +1,6 @@
 # Claimward documentation
 
-Every topic chapter in English, one file per topic. The full Arabic
-text is in [README.ar.md](README.ar.md). Start with the
+Every topic chapter in English, one file per topic. Start with the
 [README](../README.md) for install and the engineer's month.
 
 ## Topic chapters

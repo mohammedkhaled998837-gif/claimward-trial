@@ -34,34 +34,32 @@ class PestNuisanceMixin(PageHost):
         totals = self.store.pest_nuisance_totals(contract_id)
         blocks = [self._pest_nuisance_block(row) for row in rows]
         body = f"""
-<h1>إجراءات الحشرات والآفات — Insect and pest nuisance</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول لازم طول الوقت ياخد الاحتياطات اللازمة لحماية
-عماله في الموقع من إزعاج الحشرات والآفات وتقليل الخطر على
-صحتهم، ويلتزم بلوائح سلطات الصحة المحلية شامل استخدام
-مبيد حشري مناسب (GCC 9.4.10). كل سجل احتياط واحد: نوع
-الإزعاج مختار صراحة حشرات أو آفات من غير افتراضي،
-والاحتياط ومجموعة العمال والمكان والمسؤول ولائحة الصحة
-المحلية زي ما اتكتبت من غير لائحة بتتخترع، وتاريخ بدء
-الاحتياط. حالة المراجعة مختارة صراحة: اتراجع بتاريخ
-ونتيجة، أو لسه ما اتراجعش وبيتمسّى كده ومفيش فترة مراجعة
-بتتخترع لكلمة «طول الوقت». حالة المبيد مختارة صراحة:
-اتستخدم باسمه زي ما هو مكتوب على العبوة وتاريخه، أو ما
-اتستخدمش وبيتمسّى ضد البند ما يتخبيش.
-المصدر: World Bank SPD Small Works GCC 9.4.10
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The Contractor shall at all times take the necessary
+<h1>Insect and pest nuisance</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor shall at all times take the necessary
 precautions to protect the Contractor's Personnel employed on
 the Site from insect and pest nuisance, and to reduce the
 danger to their health, and shall comply with all the
 regulations of the local health authorities, including use of
-appropriate insecticide, GCC 9.4.10.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>حشرات Insect</th>
-<th>آفات Pest</th><th>اتراجعت Reviewed</th>
-<th>لسه ما اتراجعتش Not yet reviewed</th>
-<th>مبيد اتستخدم Insecticide used</th>
-<th>مبيد ما اتستخدمش Insecticide not used</th></tr>
+appropriate insecticide (GCC 9.4.10). Each record is one
+precaution: nuisance type chosen explicitly, insect or pest,
+with no default, and the precaution, personnel group, place,
+responsible person and local health regulation as written,
+with no regulation invented, and the precaution's effective
+date. Review state is chosen explicitly: reviewed, with a
+date and result, or not yet reviewed and named as such, and
+no review period is invented for the words "at all times".
+Insecticide state is chosen explicitly: used, with its name
+as labelled on the container and its date, or not used and
+named against the clause, not hidden.
+Source: World Bank SPD Small Works GCC 9.4.10
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Insect</th>
+<th>Pest</th><th>Reviewed</th>
+<th>Not yet reviewed</th>
+<th>Insecticide used</th>
+<th>Insecticide not used</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["insect"]}</td>
 <td class='num'>{totals["pest"]}</td>
@@ -69,69 +67,67 @@ appropriate insecticide, GCC 9.4.10.)</p>
 <td class='num'>{totals["not_reviewed"]}</td>
 <td class='num'>{totals["insecticide_used"]}</td>
 <td class='num'>{totals["insecticide_not_used"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش احتياطات — no precautions yet.</p>"}
-<div class='card'><h2>احتياط جديد — New precaution</h2>
+{"".join(blocks) or "<p>no precautions yet.</p>"}
+<div class='card'><h2>New precaution</h2>
 <form method='post' action='/contracts/{contract_id}/pest-nuisance'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>نوع الإزعاج Nuisance type *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Nuisance type *</label>
 <select name='nuisance_type' required>
-<option value=''>اختر — choose</option>{_options(NUISANCE_TYPES)}
+<option value=''>choose</option>{_options(NUISANCE_TYPES)}
 </select></div>
-<div><label>الاحتياط Precaution *</label><input name='precaution' required></div>
-<div><label>مجموعة العمال Personnel group *</label>
+<div><label>Precaution *</label><input name='precaution' required></div>
+<div><label>Personnel group *</label>
 <input name='personnel_group' required></div>
-<div><label>المكان Place *</label><input name='place' required></div>
-<div><label>المسؤول Responsible *</label><input name='responsible' required></div>
-<div><label>لائحة الصحة المحلية Local health regulation *</label>
+<div><label>Place *</label><input name='place' required></div>
+<div><label>Responsible *</label><input name='responsible' required></div>
+<div><label>Local health regulation *</label>
 <input name='health_regulation' required></div>
-<div><label>تاريخ البدء Effective date *</label>
+<div><label>Effective date *</label>
 <input name='effective_date' type='date' required></div>
 {review_inputs()}
-<div><label>حالة المبيد Insecticide state *</label>
+<div><label>Insecticide state *</label>
 <select name='insecticide_state' required>
-<option value=''>اختر — choose</option>
-<option value='used'>اتستخدم — insecticide used</option>
-<option value='not_used'>ما اتستخدمش — insecticide not used</option></select></div>
-<div><label>اسم المبيد Insecticide name as labelled</label>
+<option value=''>choose</option>
+<option value='used'>insecticide used</option>
+<option value='not_used'>insecticide not used</option></select></div>
+<div><label>Insecticide name as labelled</label>
 <input name='insecticide_name'></div>
-<div><label>تاريخ الاستخدام Insecticide date</label>
+<div><label>Insecticide date</label>
 <input name='insecticide_date' type='date'></div>
 </div>
-<button>سجل الاحتياط — Record precaution</button></form></div>"""
-        return page("إجراءات الحشرات والآفات", body)
+<button>Record precaution</button></form></div>"""
+        return page("Insect and pest nuisance", body)
 
     def _pest_nuisance_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
-<div class='card'><h2>احتياط Precaution {esc(row["reference"])} — {esc(row["precaution"])}</h2>
-<p>نوع الإزعاج Nuisance: {esc(NUISANCE_TYPES[row["nuisance_type"]])} |
+<div class='card'><h2>Precaution {esc(row["reference"])} — {esc(row["precaution"])}</h2>
+<p>Nuisance: {esc(NUISANCE_TYPES[row["nuisance_type"]])} |
 {esc(row["personnel_group"])} | {esc(row["place"])}<br>
-المسؤول Responsible: {esc(row["responsible"])} |
-لائحة الصحة Health regulation: {esc(row["health_regulation"])} |
-منذ Effective {esc(row["effective_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(pest_nuisance_standing(row))}</strong></p>
+Responsible: {esc(row["responsible"])} |
+Health regulation: {esc(row["health_regulation"])} |
+Effective {esc(row["effective_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(pest_nuisance_standing(row))}</strong></p>
 <form method='post' action='/pest-nuisance/{row["id"]}/correct'>
 <div class='grid'>
 {review_inputs()}
-<div><label>حالة المبيد Insecticide state *</label>
+<div><label>Insecticide state *</label>
 <select name='insecticide_state' required>
-<option value=''>اختر — choose</option>
-<option value='used'>اتستخدم — insecticide used</option>
-<option value='not_used'>ما اتستخدمش — insecticide not used</option></select></div>
-<div><label>اسم المبيد Insecticide name as labelled</label>
+<option value=''>choose</option>
+<option value='used'>insecticide used</option>
+<option value='not_used'>insecticide not used</option></select></div>
+<div><label>Insecticide name as labelled</label>
 <input name='insecticide_name'></div>
-<div><label>تاريخ الاستخدام Insecticide date</label>
+<div><label>Insecticide date</label>
 <input name='insecticide_date' type='date'></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح المراجعة والمبيد — Correct review and insecticide</button></form>
+<button class='secondary'>Correct review and insecticide</button></form>
 <form method='post' action='/pest-nuisance/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

@@ -135,8 +135,8 @@ class SixBugsTest(unittest.TestCase):
             "01.02,ردم,Backfill,,600,45.25\n"
         ).encode()
         preview = text(self.import_boq(contract_id, data))
-        self.assertIn("سطر 2", preview)
-        self.assertIn("سطر 3", preview)
+        self.assertIn("Row 2", preview)
+        self.assertIn("Row 3", preview)
         self.assertEqual(self.store.list_items(contract_id), [])
         # Empty required form field is not filled by the program either:
         # a claim without delay days stated is refused, not assumed 0.

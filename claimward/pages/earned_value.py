@@ -28,67 +28,69 @@ class EarnedValueMixin(PageHost):
             if r["status"] == "standing":
                 forms = f"""
 <form method='post' action='/earned-value/{r["id"]}/correct'>
-<input name='pv' placeholder='PV مصحح' required>
-<input name='ev' placeholder='EV مصحح' required>
-<input name='ac' placeholder='AC مصحح' required>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+<input name='pv' placeholder='Corrected PV' required>
+<input name='ev' placeholder='Corrected EV' required>
+<input name='ac' placeholder='Corrected AC' required>
+<input name='reason' placeholder='Correction reason' required>
+<button class='secondary'>Correct</button></form>
 <form method='post' action='/earned-value/{r["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='Cancellation reason' required>
+<button class='secondary'>Cancel</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/earned-value/{r["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
+<input name='reason' placeholder='Restore reason' required>
+<button class='secondary'>Restore</button></form>"""
             blocks.append(f"""
 <div class='card'><h2>{esc(r["month"])}</h2>
-<p>{f"(ملغي — {esc(r['status'])})<br>" if r["status"] != "standing" else ""}
-المخطط PV: {esc(r["pv"])} |
-المكتسب EV: {esc(r["ev"])} |
-التكلفة الفعلية AC: {esc(r["ac"])}<br>
-فرق التكلفة CV = EV − AC: {r["cv"]:+} |
-فرق الجدول SV = EV − PV: {r["sv"]:+}<br>
-مؤشر التكلفة CPI = EV/AC: <strong>{_index_text(r["cpi"])}</strong> |
-مؤشر الجدول SPI = EV/PV: <strong>{_index_text(r["spi"])}</strong></p>
+<p>{f"(cancelled — {esc(r['status'])})<br>" if r["status"] != "standing" else ""}
+PV: {esc(r["pv"])} |
+EV: {esc(r["ev"])} |
+AC: {esc(r["ac"])}<br>
+CV = EV − AC: {r["cv"]:+} |
+SV = EV − PV: {r["sv"]:+}<br>
+CPI = EV/AC: <strong>{_index_text(r["cpi"])}</strong> |
+SPI = EV/PV: <strong>{_index_text(r["spi"])}</strong></p>
 {forms}
 <p><small>{esc(r["history"])}</small></p></div>""")
         latest = "—"
         if totals["latest_month"]:
             latest = (
-                f"{esc(totals['latest_month'])}: CV {totals['latest_cv']:+}، "
-                f"SV {totals['latest_sv']:+}، CPI {_index_text(totals['latest_cpi'])}، "
+                f"{esc(totals['latest_month'])}: CV {totals['latest_cv']:+}, "
+                f"SV {totals['latest_sv']:+}, CPI {_index_text(totals['latest_cpi'])}, "
                 f"SPI {_index_text(totals['latest_spi'])}"
             )
         body = f"""
-<h1>القيمة المكتسبة — Earned value</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/earned-value.csv'>تصدير CSV — Export</a></p>
-<p>القيمة المكتسبة (Earned Value Management) مفهوم من PMI: المهندس
-بيكتب لكل شهر القيم التراكمية بنفسه — المخطط PV من البرنامج،
-والمكتسب EV من الشغل المنفذ مقيمًا بأسعار المقايسة، والتكلفة
-الفعلية AC من سجلات التكلفة. البرنامج ما بيخترعش قيمة ولا ميزانية،
-والخانة الفاضية بتترفض باسمها. فرق التكلفة CV = EV − AC وفرق
-الجدول SV = EV − PV، ومؤشر التكلفة CPI = EV/AC ومؤشر الجدول
-SPI = EV/PV؛ والمقام صفر يخلي المؤشر undefined مسمّى، عمره ما صفر.
-تصحيح وإلغاء واسترجاع بسبب والتاريخ محفوظ.
+<h1>Earned value</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/earned-value.csv'>Export CSV</a></p>
+<p>Earned value (Earned Value Management) is a PMI concept: the
+engineer writes the cumulative values for each month themselves —
+planned PV from the programme, earned EV from the work done
+valued at bill rates, and actual cost AC from the cost records.
+The program invents no value and no budget, and an empty field is
+refused by name. Cost variance CV = EV − AC and schedule variance
+SV = EV − PV, cost index CPI = EV/AC and schedule index
+SPI = EV/PV; a zero denominator makes the index named undefined,
+never zero. Correction, cancellation and restore are with a
+reason and the history is kept.
 (The engineer writes cumulative PV, EV and AC per month; CV is
 EV minus AC, SV is EV minus PV, CPI is EV over AC and SPI is EV
 over PV, with a zero denominator named undefined.)</p>
-<p>شهور واقفة Standing months: {totals["standing"]} |
-ملغية Cancelled: {totals["cancelled"]} |
-أحدث شهر Latest: {latest}</p>
-{"".join(blocks) or "<p>لسه مفيش شهور قيمة مكتسبة مسجلة.</p>"}
-<div class='card'><h2>شهر جديد — New month</h2>
+<p>Standing months: {totals["standing"]} |
+Cancelled: {totals["cancelled"]} |
+Latest: {latest}</p>
+{"".join(blocks) or "<p>No earned value months recorded yet.</p>"}
+<div class='card'><h2>New month</h2>
 <form method='post' action='/contracts/{contract_id}/earned-value'>
 <div class='grid'>
-<div><label>الشهر Month *</label>
+<div><label>Month *</label>
 <input name='month' placeholder='YYYY-MM' required></div>
-<div><label>المخطط التراكمي PV *</label><input name='pv' required></div>
-<div><label>المكتسب التراكمي EV *</label><input name='ev' required></div>
-<div><label>التكلفة الفعلية التراكمية AC *</label><input name='ac' required></div>
-</div><button>سجل الشهر — Record</button></form></div>"""
-        return page("القيمة المكتسبة", body)
+<div><label>Cumulative planned PV *</label><input name='pv' required></div>
+<div><label>Cumulative earned EV *</label><input name='ev' required></div>
+<div><label>Cumulative actual cost AC *</label><input name='ac' required></div>
+</div><button>Record</button></form></div>"""
+        return page("Earned value", body)
 
     def create_earned_value(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

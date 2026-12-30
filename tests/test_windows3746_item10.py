@@ -95,8 +95,8 @@ class ManualOnlyFieldsTest(unittest.TestCase):
             self.assertIn("required", self.field_tag(page, name), name)
         status, _, payload, _ = self.post(f"/contracts/{cid}/claims", self.claim_form(cid, {}))
         self.assertEqual(status, 400, payload.decode())
-        self.assertIn("صرف المحتجز", payload.decode())
-        self.assertIn("استرداد الدفعة", payload.decode())
+        self.assertIn("retention release is required", payload.decode())
+        self.assertIn("advance recovery is required", payload.decode())
         status, _, payload, headers = self.post(
             f"/contracts/{cid}/claims",
             self.claim_form(cid, {"retention_release": ["0"], "advance_recovery": ["0"]}),

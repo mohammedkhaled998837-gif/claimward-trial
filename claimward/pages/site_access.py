@@ -11,17 +11,17 @@ from .register import open_register_page
 
 _FIELDS = ENTRY_FIELDS
 _KIND_LABELS = {
-    "site_access": "دخول موقع — site access (GCC 21.1)",
-    "pm_instruction": "تعليمات مدير المشروع — PM instruction (GCC 22.1)",
-    "bank_audit": "تفتيش/تدقيق البنك — Bank inspection & audit (GCC 22.3)",
+    "site_access": "site access (GCC 21.1)",
+    "pm_instruction": "PM instruction (GCC 22.1)",
+    "bank_audit": "Bank inspection & audit (GCC 22.3)",
 }
 _OUTCOME_LABELS = {
-    "access_given": "الدخول اتسمح بيه — access given",
-    "access_refused": "الدخول اترفض — access refused",
-    "instruction_carried_out": "التعليمات اتنفذت — instruction carried out",
-    "not_carried_out_unlawful": "ما اتنفذتش لأنها مخالفة للقانون — not carried out, unlawful",
-    "records_provided": "السجلات اتقدمت — records provided",
-    "records_refused": "السجلات اترفضت — records refused",
+    "access_given": "access given",
+    "access_refused": "access refused",
+    "instruction_carried_out": "instruction carried out",
+    "not_carried_out_unlawful": "not carried out, unlawful",
+    "records_provided": "records provided",
+    "records_refused": "records refused",
 }
 _OUTCOMES = {
     "site_access": ("access_given", "access_refused"),
@@ -47,21 +47,24 @@ class SiteAccessMixin(PageHost):
             f"<option value='{value}'>{esc(label)}</option>" for value, label in _KIND_LABELS.items()
         )
         body = f"""
-<h1>دخول الموقع والتعليمات والتدقيق — Site access, instructions &amp; audit</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول يسمح لمدير المشروع ولأي شخص مأذون منه (منهم موظفو البنك
-ومستشاروه وأصحاب المصلحة وأطراف تالتة) بدخول الموقع وأي مكان الشغل
-بيتعمل فيه أو هيتعمل فيه، بما فيه التدقيق البيئي والاجتماعي
-(GCC 21.1). المقاول ينفذ كل تعليمات مدير المشروع اللي بتتوافق مع
-القوانين المعمول بيها في مكان الموقع (GCC 22.1)، ويحتفظ بحسابات
-وسجلات دقيقة ومنظمة بتوضح تغييرات الوقت والتكاليف (GCC 22.2)،
-ويسمح للبنك أو من يعيّنه بتفتيش الموقع والحسابات والسجلات
-والمستندات وتدقيقها (GCC 22.3).
-المصدر: SPD Small Works Sep 2025 GCC 21.1, 22.1–22.3
+<h1>Site access, instructions &amp; audit</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor shall allow the Project Manager and any person
+authorized by the Project Manager (including Bank staff, consultants,
+stakeholders and third parties) access to the Site and any place where
+work is being or is to be carried out, including environmental and
+social audit (GCC 21.1). The Contractor shall carry out all Project
+Manager instructions that comply with the laws applicable at the Site
+(GCC 22.1), keep accurate and systematic accounts and records showing
+time and cost changes (GCC 22.2), and allow the Bank or its appointee
+to inspect and audit the Site, accounts, records and documents
+(GCC 22.3).
+Source: SPD Small Works Sep 2025 GCC 21.1, 22.1–22.3
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-النوع والنتيجة اختيار صريح — مفيش اختيار متعلّم من الأول —
-وتاريخ الاستحقاق بيتكتب زي ما هو في الطلب أو التعليمات.</p>
-<p>الأحداث Events: standing {counts["standing"]} |
+Kind and outcome are explicit choices — no option is pre-selected —
+and the due date is entered exactly as stated in the request or
+instruction.</p>
+<p>Events: standing {counts["standing"]} |
 completed {counts["completed"]} | awaiting {counts["awaiting"]} |
 late {counts["late"]} | {overdue} |
 access given {counts["access_given"]} |
@@ -70,25 +73,25 @@ not carried out (unlawful) {counts["unlawful_not_carried_out"]} |
 records provided {counts["records_provided"]} |
 refused {counts["refused"]}</p>
 <form method='get' action='/contracts/{contract_id}/site-access'>
-<label>الحالة بتاريخ As of</label>
+<label>As of</label>
 <input name='as_of' value='{esc(as_of_raw)}' placeholder='YYYY-MM-DD'>
-<button class='secondary'>اعرض — Show</button></form>
-{"".join(blocks) or "<p>لسه مفيش أحداث مسجلة — no events recorded yet.</p>"}
-<div class='card'><h2>حدث جديد — New event</h2>
+<button class='secondary'>Show</button></form>
+{"".join(blocks) or "<p>no events recorded yet.</p>"}
+<div class='card'><h2>New event</h2>
 <form method='post' action='/contracts/{contract_id}/site-access'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
-<select name='kind' required><option value=''>— اختر Choose —</option>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
+<select name='kind' required><option value=''>— Choose —</option>
 {kind_options}</select></div>
-<div><label>مين Party *</label><input name='party_name' required></div>
-<div><label>الغرض Purpose *</label><input name='purpose' required></div>
-<div><label>تاريخ الحدث Event date *</label>
+<div><label>Party *</label><input name='party_name' required></div>
+<div><label>Purpose *</label><input name='purpose' required></div>
+<div><label>Event date *</label>
 <input name='event_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>تاريخ الاستحقاق Due date *</label>
+<div><label>Due date *</label>
 <input name='due_date' placeholder='YYYY-MM-DD' required></div>
-</div><button>سجل الحدث — Record event</button></form></div>"""
-        return page("دخول الموقع والتعليمات والتدقيق", body)
+</div><button>Record event</button></form></div>"""
+        return page("Site access, instructions and audit", body)
 
     def _event_block(self, r: dict[str, Any], as_of: date | None) -> str:
         standing = r["status"] == "standing"
@@ -99,39 +102,39 @@ refused {counts["refused"]}</p>
                 state += f" — {late} day(s) late after the due date {esc(r['due_date'])}"
         elif as_of is not None and date.fromisoformat(r["due_date"]) < as_of:
             past = (as_of - date.fromisoformat(r["due_date"])).days
-            state = f"مستني awaiting — {past} day(s) overdue as of {as_of.isoformat()}"
+            state = f"awaiting — {past} day(s) overdue as of {as_of.isoformat()}"
         elif as_of is not None:
-            state = f"مستني awaiting — due {esc(r['due_date'])} as of {as_of.isoformat()}"
+            state = f"awaiting — due {esc(r['due_date'])} as of {as_of.isoformat()}"
         else:
-            state = f"مستني awaiting — due {esc(r['due_date'])} (choose an as-of date to judge it)"
+            state = f"awaiting — due {esc(r['due_date'])} (choose an as-of date to judge it)"
         outcome_options = "".join(
             f"<option value='{value}'>{esc(_OUTCOME_LABELS[value])}</option>" for value in _OUTCOMES[r["kind"]]
         )
         action = "cancel" if standing else "restore"
-        label = "الغِ الحدث بسبب — Cancel event" if standing else "استرجع الحدث بسبب — Restore event"
+        label = "Cancel event" if standing else "Restore event"
         return f"""
 <div class='card'><h2>{esc(r["reference"])}</h2>
-<p>الحالة Status: <strong>{"واقف — standing" if standing else "ملغي بسبب — cancelled"}</strong><br>
-النوع Kind: {esc(_KIND_LABELS.get(r["kind"], r["kind"]))}
-| مين Party: {esc(r["party_name"])}<br>
-الغرض Purpose: {esc(r["purpose"])}<br>
-تاريخ الحدث Event: {esc(r["event_date"])} | الاستحقاق Due: {esc(r["due_date"])}<br>
+<p>Status: <strong>{"standing" if standing else "cancelled"}</strong><br>
+Kind: {esc(_KIND_LABELS.get(r["kind"], r["kind"]))}
+| Party: {esc(r["party_name"])}<br>
+Purpose: {esc(r["purpose"])}<br>
+Event: {esc(r["event_date"])} | Due: {esc(r["due_date"])}<br>
 {state}</p>
 <form method='post' action='/site-access/{r["id"]}/complete'>
-<select name='outcome' required><option value=''>— اختر Choose —</option>
+<select name='outcome' required><option value=''>— Choose —</option>
 {outcome_options}</select>
-<input name='completed_date' placeholder='تاريخ الإتمام Completed YYYY-MM-DD' required>
-<button class='secondary'>سجل الإتمام — Record completion</button></form>
+<input name='completed_date' placeholder='Completed YYYY-MM-DD' required>
+<button class='secondary'>Record completion</button></form>
 <form method='post' action='/site-access/{r["id"]}/withdraw-completion'>
-<input name='reason' placeholder='سبب سحب الإتمام — withdrawal reason' required>
-<button class='secondary'>اسحب الإتمام — Withdraw completion</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw completion</button></form>
 <form method='post' action='/site-access/{r["id"]}/correct'>
 <input name='party_name' value='{esc(r["party_name"])}' required>
 <input name='purpose' value='{esc(r["purpose"])}' required>
-<input name='reason' placeholder='سبب التصحيح — correction reason' required>
-<button class='secondary'>صحّح — Correct</button></form>
+<input name='reason' placeholder='correction reason' required>
+<button class='secondary'>Correct</button></form>
 <form method='post' action='/site-access/{r["id"]}/{action}'>
-<input name='reason' placeholder='سبب مكتوب — written reason' required>
+<input name='reason' placeholder='written reason' required>
 <button class='secondary'>{label}</button></form>
 <p><small>{esc(r["history"])}</small></p></div>"""
 

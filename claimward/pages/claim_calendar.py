@@ -12,9 +12,9 @@ from .register import open_as_of_text_page
 
 _FIELDS = ENTRY_FIELDS
 _LABELS = {
-    "submission": "التقديم Submission",
-    "certification": "الاعتماد Certification",
-    "payment": "الدفع Payment",
+    "submission": "Submission",
+    "certification": "Certification",
+    "payment": "Payment",
 }
 _ACTUALS = {
     "submission": "actual_submitted",
@@ -25,12 +25,12 @@ _ACTUALS = {
 
 def _late_text(late: int | None) -> str:
     if late is None:
-        return "لسه ما حصلش — not yet"
+        return "not yet"
     if late > 0:
-        return f"متأخر {late} يوم — {late} days late"
+        return f"{late} days late"
     if late < 0:
-        return f"بدري {-late} يوم — {-late} days early"
-    return "في ميعاده — on time"
+        return f"{-late} days early"
+    return "on time"
 
 
 class ClaimCalendarMixin(PageHost):
@@ -46,8 +46,8 @@ class ClaimCalendarMixin(PageHost):
             for milestone in ("submission", "certification", "payment"):
                 actual = r[_ACTUALS[milestone]] or "—"
                 lines.append(
-                    f"{_LABELS[milestone]}: مستحق {esc(r[f'{milestone}_due'])} |"
-                    f" فعلي {esc(actual)} | {_late_text(r[f'{milestone}_late_days'])}"
+                    f"{_LABELS[milestone]}: due {esc(r[f'{milestone}_due'])} |"
+                    f" actual {esc(actual)} | {_late_text(r[f'{milestone}_late_days'])}"
                 )
             if r["status"] == "standing":
                 forms = f"""
@@ -57,86 +57,89 @@ class ClaimCalendarMixin(PageHost):
 <input name='certification_days' value='{r["certification_days"]}' required>
 <input name='payment_days' value='{r["payment_days"]}' required>
 <input name='actual_submitted' value='{esc(r["actual_submitted"] or "")}'
- placeholder='تقديم فعلي YYYY-MM-DD'>
+ placeholder='Actual submitted YYYY-MM-DD'>
 <input name='actual_certified' value='{esc(r["actual_certified"] or "")}'
- placeholder='اعتماد فعلي YYYY-MM-DD'>
+ placeholder='Actual certified YYYY-MM-DD'>
 <input name='actual_paid' value='{esc(r["actual_paid"] or "")}'
- placeholder='دفع فعلي YYYY-MM-DD'>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+ placeholder='Actual paid YYYY-MM-DD'>
+<input name='reason' placeholder='Correction reason' required>
+<button class='secondary'>Correct</button></form>
 <form method='post' action='/claim-calendar/{r["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='Cancellation reason' required>
+<button class='secondary'>Cancel</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/claim-calendar/{r["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
+<input name='reason' placeholder='Restore reason' required>
+<button class='secondary'>Restore</button></form>"""
             blocks.append(f"""
 <div class='card'><h2>{esc(r["month"])}</h2>
-<p>{f"(ملغي — {esc(r['status'])})<br>" if r["status"] != "standing" else ""}
-نهاية الفترة Period end: {esc(r["period_end"])} |
-الأيام Days: تقديم {r["submission_days"]}، اعتماد {r["certification_days"]}،
-دفع {r["payment_days"]}<br>
+<p>{f"(cancelled — {esc(r['status'])})<br>" if r["status"] != "standing" else ""}
+Period end: {esc(r["period_end"])} |
+Days: submission {r["submission_days"]}, certification {r["certification_days"]},
+payment {r["payment_days"]}<br>
 {"<br>".join(lines)}</p>
 {forms}
 <p><small>{esc(r["history"])}</small></p></div>""")
         if as_of:
             overdue = (
-                "، ".join(f"{esc(m)} {_LABELS[s]} متأخر {d} يوم" for m, s, d in totals["overdue"])
-                or "مفيش خطوة متأخرة — none overdue"
+                ", ".join(f"{esc(m)} {_LABELS[s]} {d} days overdue" for m, s, d in totals["overdue"]) or "none overdue"
             )
-            overdue_line = f"المتأخر حتى {esc(as_of)} Overdue: {overdue}"
+            overdue_line = f"Overdue as of {esc(as_of)}: {overdue}"
         else:
-            overdue_line = "اكتب تاريخ as-of عشان التأخير يتحكم — enter an as-of date to judge overdue steps"
+            overdue_line = "enter an as-of date to judge overdue steps"
         next_due = totals["next_due"]
-        next_line = f"{esc(next_due[0])} {_LABELS[next_due[1]]} مستحق {esc(next_due[2])}" if next_due else "—"
+        next_line = f"{esc(next_due[0])} {_LABELS[next_due[1]]} due {esc(next_due[2])}" if next_due else "—"
         body = f"""
-<h1>تقويم المستخلص الشهري — Monthly claim calendar</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/claim-calendar.csv'>تصدير CSV — Export</a></p>
-<p>المستخلص الشهري واعتماده ودفعه هي سلسلة GCC 44/45 في عقد
-الأشغال الصغيرة للبنك الدولي المذكور في README، وعدد أيام كل خطوة
-مكتوب في العقد فالمهندس بيكتبه لكل شهر بنفسه: التقديم مستحق بعد
-نهاية الفترة بأيام التقديم، والاعتماد بعد ميعاد التقديم بأيام
-الاعتماد، والدفع بعد ميعاد الاعتماد بأيام الدفع. البرنامج ما
-بيخترعش مدة والخانة الفاضية بتترفض باسمها. التاريخ الفعلي الفاضي
-معناه لسه ما حصلش، والتأخير بيتحكم بس عند تاريخ as-of يكتبه
-المستخدم، وأول خطوة واقفة في كل شهر هي اللي بتتسمى متأخرة.
-تصحيح وإلغاء واسترجاع بسبب والتاريخ محفوظ.
+<h1>Monthly claim calendar</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/claim-calendar.csv'>CSV — Export</a></p>
+<p>The monthly claim, its certification and its payment are the
+GCC 44/45 chain in the World Bank Small Works contract mentioned
+in the README, and the number of days for each step is written in
+the contract, so the engineer writes it for each month himself:
+submission is due the submission days after the period end,
+certification is due the certification days after the submission
+due date, and payment is due the payment days after the
+certification due date. The program does not invent a duration,
+and a blank field is refused by its name. A blank actual date
+means it has not happened yet, overdue is judged only at an
+as-of date the user writes, and the first standing step in each
+month is the one named overdue. Correction, cancellation and
+restore require a reason and the history is preserved.
 (The engineer writes the submission, certification and payment day
 counts from the contract for every month; due dates chain from the
 period end, actual dates are recorded as they happen, and overdue
 is judged only at a user-entered as-of date.)</p>
 <form method='get' action='/contracts/{contract_id}/claim-calendar'>
-<label>حتى تاريخ As of <input name='as_of' placeholder='YYYY-MM-DD'
+<label>As of <input name='as_of' placeholder='YYYY-MM-DD'
 value='{esc(as_of)}' required></label>
-<button class='secondary'>احكم على التأخير — Judge overdue</button></form>
-<p>شهور واقفة Standing months: {totals["standing"]} |
-ملغية Cancelled: {totals["cancelled"]} |
-أقرب مستحق Next due: {next_line}<br>{overdue_line}</p>
-{"".join(blocks) or "<p>لسه مفيش شهور تقويم مسجلة.</p>"}
-<div class='card'><h2>شهر جديد — New month</h2>
+<button class='secondary'>Judge overdue</button></form>
+<p>Standing months: {totals["standing"]} |
+Cancelled: {totals["cancelled"]} |
+Next due: {next_line}<br>{overdue_line}</p>
+{"".join(blocks) or "<p>No calendar months recorded yet.</p>"}
+<div class='card'><h2>New month</h2>
 <form method='post' action='/contracts/{contract_id}/claim-calendar'>
 <div class='grid'>
-<div><label>الشهر Month *</label>
+<div><label>Month *</label>
 <input name='month' placeholder='YYYY-MM' required></div>
-<div><label>نهاية الفترة Period end *</label>
+<div><label>Period end *</label>
 <input name='period_end' placeholder='YYYY-MM-DD' required></div>
-<div><label>أيام التقديم Submission days *</label>
+<div><label>Submission days *</label>
 <input name='submission_days' required></div>
-<div><label>أيام الاعتماد Certification days *</label>
+<div><label>Certification days *</label>
 <input name='certification_days' required></div>
-<div><label>أيام الدفع Payment days *</label>
+<div><label>Payment days *</label>
 <input name='payment_days' required></div>
-<div><label>تقديم فعلي Actual submitted</label>
+<div><label>Actual submitted</label>
 <input name='actual_submitted' placeholder='YYYY-MM-DD'></div>
-<div><label>اعتماد فعلي Actual certified</label>
+<div><label>Actual certified</label>
 <input name='actual_certified' placeholder='YYYY-MM-DD'></div>
-<div><label>دفع فعلي Actual paid</label>
+<div><label>Actual paid</label>
 <input name='actual_paid' placeholder='YYYY-MM-DD'></div>
-</div><button>سجل الشهر — Record</button></form></div>"""
-        return page("تقويم المستخلص", body)
+</div><button>Record</button></form></div>"""
+        return page("Claim calendar", body)
 
     def create_claim_calendar(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

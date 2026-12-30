@@ -37,35 +37,35 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "allegation": "Allegation — ادعاء",
-    "incident": "Incident — حادثة",
-    "accident": "Accident — حادث",
+    "allegation": "Allegation",
+    "incident": "Incident",
+    "accident": "Accident",
 }
 
 CATEGORIES = {
-    "environment": "Environment — البيئة",
-    "affected_communities": "Affected communities — المجتمعات المتأثرة",
-    "public": "Public — الجمهور",
-    "employer_personnel": "Employer's Personnel — أفراد صاحب العمل",
-    "pm_personnel": "Project Manager's personnel — أفراد مدير المشروع",
-    "contractor_personnel": "Contractor's Personnel — أفراد المقاول",
-    "fatality_serious_injury": "Fatality or serious injury — وفاة أو إصابة خطيرة",
-    "private_property": "Damage to private property — ضرر بممتلكات خاصة",
-    "cyber_security": "Cyber security incident — حادثة أمن سيبراني",
-    "sea_sh": "SEA/SH allegation — ادعاء SEA/SH",
-    "other": "Other significant adverse effect — أثر سلبي كبير تاني",
+    "environment": "Environment",
+    "affected_communities": "Affected communities",
+    "public": "Public",
+    "employer_personnel": "Employer's Personnel",
+    "pm_personnel": "Project Manager's personnel",
+    "contractor_personnel": "Contractor's Personnel",
+    "fatality_serious_injury": "Fatality or serious injury",
+    "private_property": "Damage to private property",
+    "cyber_security": "Cyber security incident",
+    "sea_sh": "SEA/SH allegation",
+    "other": "Other significant adverse effect",
 }
 
 PLACES = {
-    "site": "Site — الموقع",
-    "subcontractor_premises": "Subcontractor's premises — مقر مقاول باطن",
-    "supplier_premises": "Supplier's premises — مقر مورّد",
+    "site": "Site",
+    "subcontractor_premises": "Subcontractor's premises",
+    "supplier_premises": "Supplier's premises",
 }
 
 SEA_TYPES = {
-    "sexual_exploitation": "Sexual exploitation — استغلال جنسي",
-    "sexual_abuse": "Sexual abuse — اعتداء جنسي",
-    "sexual_harassment": "Sexual harassment — تحرش جنسي",
+    "sexual_exploitation": "Sexual exploitation",
+    "sexual_abuse": "Sexual abuse",
+    "sexual_harassment": "Sexual harassment",
 }
 
 

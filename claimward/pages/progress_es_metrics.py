@@ -39,26 +39,26 @@ class ProgressEsMetricsMixin(PageHost):
         totals = self.store.progress_es_metrics_totals(contract_id)
         blocks = [self._report_block(row) for row in rows]
         body = f"""
-<h1>مقاييس ES في تقرير التقدم — Progress report ES metrics</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>ما لم تقل المواصفات غير كده، كل تقرير تقدم لازم يضمّن
-مقاييس البيئة والمجتمع (ES) اللي في Appendix B. ولو مذكور في
-PCC، التقرير يضمّن حالة الالتزام بإدارة مخاطر الأمن
-السيبراني وأي خطر سيبراني متوقع وتخفيفه. الأساس بيتختار
-صراحة من غير افتراضي ومرجع المواصفات بيتكتب زي ما هو ومفيش
-مقياس بيتخترع، و«لسه ما اتضمّنتش» بتتمسّى ضد GCC 30.4.
-المصدر: World Bank SPD Small Works GCC 30.4
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Unless otherwise stated in the Specification, each progress
-report shall include the ES metrics set out in Appendix B; if
-stated in the PCC, it shall include cyber security compliance
-status and any foreseeable risk and mitigation, GCC 30.4.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>Appendix B</th>
-<th>المواصفات غير كده Specification otherwise</th>
-<th>اتضمّنت Included</th><th>لسه Not yet</th>
-<th>سايبر مذكور Cyber stated</th>
-<th>سايبر مش مذكور Cyber not stated</th></tr>
+<h1>Progress report ES metrics</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Unless otherwise stated in the Specification, each
+progress report shall include the environmental and
+social (ES) metrics set out in Appendix B. If stated in
+the PCC, the report shall also include the cyber
+security risk management compliance status and any
+foreseeable cyber risk and its mitigation. The basis is
+chosen explicitly, with no default; the Specification
+reference is written as it stands; no metric is
+invented; and "not yet included" is named against
+GCC 30.4.
+Source: World Bank SPD Small Works GCC 30.4
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Appendix B</th>
+<th>Specification otherwise</th>
+<th>Included</th><th>Not yet</th>
+<th>Cyber stated</th>
+<th>Cyber not stated</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["appendix_b"]}</td>
 <td class='num'>{totals["specification_otherwise"]}</td>
@@ -66,81 +66,79 @@ status and any foreseeable risk and mitigation, GCC 30.4.)</p>
 <td class='num'>{totals["not_yet"]}</td>
 <td class='num'>{totals["cyber_stated"]}</td>
 <td class='num'>{totals["cyber_not_stated"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش تقارير — no progress reports yet.</p>"}
-<div class='card'><h2>تقرير تقدم جديد — New progress report check</h2>
+{"".join(blocks) or "<p>No progress reports yet.</p>"}
+<div class='card'><h2>New progress report check</h2>
 <form method='post' action='/contracts/{contract_id}/progress-es-metrics'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Report period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Report period *</label>
 <input name='report_period' required></div>
-<div><label>تاريخ التقرير Report date *</label>
+<div><label>Report date *</label>
 <input name='report_date' type='date' required></div>
-<div><label>أساس ES — ES basis *</label>
+<div><label>ES basis *</label>
 <select name='es_basis' required>
-<option value=''>اختر — choose</option>{_options(ES_BASES)}
+<option value=''>choose</option>{_options(ES_BASES)}
 </select></div>
-<div><label>مرجع المواصفات Specification reference</label>
+<div><label>Specification reference</label>
 <input name='specification_reference'></div>
-<div><label>حالة ES — ES state *</label>
+<div><label>ES state *</label>
 <select name='es_state' required>
-<option value=''>اختر — choose</option>{_options(ES_STATES)}
+<option value=''>choose</option>{_options(ES_STATES)}
 </select></div>
-<div><label>تفصيل المقاييس Metrics detail</label>
+<div><label>Metrics detail</label>
 <input name='es_detail'></div>
-<div><label>السايبر في PCC — Cyber in PCC *</label>
+<div><label>Cyber in PCC *</label>
 <select name='cyber_pcc_state' required>
-<option value=''>اختر — choose</option>{_options(CYBER_PCC_STATES)}
+<option value=''>choose</option>{_options(CYBER_PCC_STATES)}
 </select></div>
-<div><label>حالة الالتزام Compliance status</label>
+<div><label>Compliance status</label>
 <input name='cyber_compliance_status'></div>
-<div><label>الخطر المتوقع Foreseeable risk</label>
+<div><label>Foreseeable risk</label>
 <input name='cyber_foreseeable_risk'></div>
-<div><label>التخفيف Mitigation</label>
+<div><label>Mitigation</label>
 <input name='cyber_mitigation'></div>
 </div>
-<button>سجل — Record report</button></form></div>"""
-        return page("مقاييس ES في تقرير التقدم", body)
+<button>Record report</button></form></div>"""
+        return page("Progress report ES metrics", body)
 
     def _report_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["report_period"])}</h2>
 <p>{esc(ES_BASES.get(row["es_basis"], row["es_basis"]))}
 {esc(row["specification_reference"])}<br>
-تاريخ التقرير Report date: {esc(row["report_date"])}<br>
+Report date: {esc(row["report_date"])}<br>
 ES: {esc(ES_STATES.get(row["es_state"], row["es_state"]))}
 {esc(row["es_detail"])}<br>
-السايبر Cyber: {esc(CYBER_PCC_STATES.get(row["cyber_pcc_state"], row["cyber_pcc_state"]))}
+Cyber: {esc(CYBER_PCC_STATES.get(row["cyber_pcc_state"], row["cyber_pcc_state"]))}
 {esc(row["cyber_compliance_status"])} {esc(row["cyber_foreseeable_risk"])}
 {esc(row["cyber_mitigation"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(progress_es_metrics_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(progress_es_metrics_standing(row))}</strong></p>
 <form method='post' action='/progress-es-metrics/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>حالة ES — ES state *</label>
+<div><label>ES state *</label>
 <select name='es_state' required>
-<option value=''>اختر — choose</option>{_options(ES_STATES)}
+<option value=''>choose</option>{_options(ES_STATES)}
 </select></div>
-<div><label>تفصيل المقاييس Metrics detail</label>
+<div><label>Metrics detail</label>
 <input name='es_detail'></div>
-<div><label>السايبر في PCC — Cyber in PCC *</label>
+<div><label>Cyber in PCC *</label>
 <select name='cyber_pcc_state' required>
-<option value=''>اختر — choose</option>{_options(CYBER_PCC_STATES)}
+<option value=''>choose</option>{_options(CYBER_PCC_STATES)}
 </select></div>
-<div><label>حالة الالتزام Compliance status</label>
+<div><label>Compliance status</label>
 <input name='cyber_compliance_status'></div>
-<div><label>الخطر المتوقع Foreseeable risk</label>
+<div><label>Foreseeable risk</label>
 <input name='cyber_foreseeable_risk'></div>
-<div><label>التخفيف Mitigation</label>
+<div><label>Mitigation</label>
 <input name='cyber_mitigation'></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الحالات — Correct states</button></form>
+<button class='secondary'>Correct states</button></form>
 <form method='post' action='/progress-es-metrics/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

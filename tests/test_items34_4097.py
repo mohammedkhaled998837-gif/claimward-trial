@@ -124,12 +124,12 @@ class Items34Test(unittest.TestCase):
         self.assertIn("differs from the claim cumulative", text)
         self.assertIn("70.000", text)
         self.assertNotIn("differs from previous certified", text)
-        self.assertNotIn("مختلف عن السابق المعتمد", text)
+        self.assertNotIn("differs from the previous certified", text)
 
         # Item 4 on the same page: 15 delay days and 5% retention,
         # 12 defects months and 28 payment days, no padded zeros;
         # quantities keep three decimals.
-        self.assertIn("15 يوم", text)
+        self.assertIn("15 days", text)
         self.assertNotIn("15.000", text)
         self.assertIn("(5%)", text)
         self.assertNotIn("5.000%", text)

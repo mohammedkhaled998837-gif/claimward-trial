@@ -14,13 +14,13 @@ _CORRECT_FIELDS = _FIELDS[5:]
 
 def _state_inputs() -> str:
     return """
-<div><label>حالة السعر Rate state *</label>
+<div><label>Rate state *</label>
 <select name='rate_state' required>
-<option value=''>اختر — choose</option>
-<option value='no_rate'>مفيش سعر مدخل — no rate entered</option>
-<option value='rate_entered'>سعر مدخل — rate entered</option>
+<option value=''>choose</option>
+<option value='no_rate'>no rate entered</option>
+<option value='rate_entered'>rate entered</option>
 </select></div>
-<div><label>مرجع السعر Rate reference</label>
+<div><label>Rate reference</label>
 <input name='rate_reference'></div>"""
 
 
@@ -39,71 +39,72 @@ class UnpricedItemsMixin(PageHost):
             )
 
         body = f"""
-<h1>بنود من غير سعر — Unpriced items</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>بنود الشغل اللي مفيش سعر أو تمن مدخل ليها صاحب الشغل
-مش هيدفع تمنها، وبتعتبر متغطية بأسعار وأثمان تانية في
-العقد. كل سجل بند واحد اتطالب بيه في الشهر: البند بيتكتب
-زي ما هو، والمبلغ المطالب بيه Decimal بعملة مسماة ومفيش
-مبلغ أو عملة بيتخترعوا. حالة السعر صريحة من غير افتراضي:
-مفيش سعر مدخل من غير مرجع سعر وبيتمسّى مش هيتدفع ومتغطي
-بأسعار تانية ضد البند ومبلغه بيتحسب مش مدفوع لكل عملة؛ أو
-سعر مدخل بمرجعه زي ما اتكتب وبيتمسّى بره حاجز البند،
-والبرنامج بيسجل مرجع السعر المدخل ومش بيدفع البند.
-الإجماليات لكل عملة لوحدها ومابتتخلطش.
-المصدر: World Bank SPD Small Works GCC 45.4
+<h1>Unpriced items</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Items of the Works for which no rate or price has been
+entered shall not be paid for by the Employer, and are deemed
+covered by other rates and prices in the Contract. Each record
+is one item claimed in the month: the item is written as it is,
+and the claimed amount is a Decimal in a named currency, and no
+amount or currency is invented. The rate state is explicit with
+no default: no rate entered, with no rate reference, is named
+shall not be paid and covered by other rates against the clause,
+and its amount is counted as not paid for each currency; or a
+rate entered with its reference as written is named outside the
+clause's bar, and the program records the entered rate reference
+and does not pay the item. Totals are for each currency on its
+own and are never mixed.
+Source: World Bank SPD Small Works GCC 45.4
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Items of the Works for which no rate or price has been
 entered shall not be paid for by the Employer and shall be
 deemed covered by other rates and prices in the Contract,
 GCC 45.4.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th>
-<th>مفيش سعر No rate entered</th>
-<th>سعر مدخل Rate entered</th>
-<th>المطالب بيه لكل عملة Claimed by currency</th>
-<th>مش هيتدفع لكل عملة Shall not be paid by currency</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th>
+<th>No rate entered</th>
+<th>Rate entered</th>
+<th>Claimed by currency</th>
+<th>Shall not be paid by currency</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["no_rate"]}</td>
 <td class='num'>{totals["rate_entered"]}</td>
 <td>{money(totals["claimed_by_currency"]) or "—"}</td>
 <td>{money(totals["not_paid_by_currency"]) or "—"}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش بنود — no unpriced items yet.</p>"}
-<div class='card'><h2>بند جديد — New item</h2>
+{"".join(blocks) or "<p>no unpriced items yet.</p>"}
+<div class='card'><h2>New item</h2>
 <form method='post' action='/contracts/{contract_id}/unpriced-items'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>البند Item *</label><input name='item' required></div>
-<div><label>المبلغ المطالب بيه Claimed amount *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Item *</label><input name='item' required></div>
+<div><label>Claimed amount *</label>
 <input name='claimed_amount' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
-<div><label>تاريخ المطالبة Claim date *</label>
+<div><label>Currency *</label><input name='currency' required></div>
+<div><label>Claim date *</label>
 <input name='claim_date' type='date' required></div>
 {_state_inputs()}
 </div>
-<button>سجل — Record item</button></form></div>"""
-        return page("بنود من غير سعر", body)
+<button>Record item</button></form></div>"""
+        return page("Unpriced items", body)
 
     def _unpriced_items_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         claimed = f"{row['currency']} {format(Decimal(row['claimed_amount']), 'f')}"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["item"])}</h2>
-<p>المطالب بيه Claimed: {esc(claimed)}<br>
-اتطالبت Claimed on: {esc(row["claim_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(unpriced_items_standing(row))}</strong></p>
+<p>Claimed: {esc(claimed)}<br>
+Claimed on: {esc(row["claim_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(unpriced_items_standing(row))}</strong></p>
 <form method='post' action='/unpriced-items/{row["id"]}/correct'>
 <div class='grid'>
 {_state_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح حالة السعر — Correct rate state</button></form>
+<button class='secondary'>Correct rate state</button></form>
 <form method='post' action='/unpriced-items/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

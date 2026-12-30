@@ -125,7 +125,7 @@ class Sheet460Fix484Test(unittest.TestCase):
         )
         self.assertEqual(status, 400, payload.decode())
         self.assertIn("0 imported", payload.decode())
-        self.assertIn("سطر 2", payload.decode())
+        self.assertIn("row 2:", payload.decode())
         self.assertEqual(self.sheets(claim_id), [])
 
 

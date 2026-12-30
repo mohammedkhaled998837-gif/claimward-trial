@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
 from .store_fields import required_field
-from .store_identity import field_date, identity_key, name_too_long, reason_too_long
+from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import insert_entry, update_entry
 
 if TYPE_CHECKING:
@@ -138,7 +138,10 @@ def _create_security(self: Store, contract_id: int, fields: dict[str, Any]) -> i
         expiry = field_date(fields, "expiry_date", required=True)
         provided = field_date(fields, "provided_date", required=True)
         loa_deadline = field_date(fields, "loa_deadline_date", required=True)
-        assert issue is not None and expiry is not None and provided is not None and loa_deadline is not None
+        issue = present(issue, "issue")
+        expiry = present(expiry, "expiry")
+        provided = present(provided, "provided")
+        loa_deadline = present(loa_deadline, "loa_deadline")
         if expiry < issue:
             raise ValueError(
                 f"security {reference} expires {expiry.isoformat()} before it was"
@@ -192,7 +195,7 @@ def _correct_security(self: Store, security_id: int, fields: dict[str, Any]) -> 
             raise ValueError(too_long)
         amount = _amount(fields)
         expiry = field_date(fields, "expiry_date", required=True)
-        assert expiry is not None
+        expiry = present(expiry, "expiry")
         if expiry.isoformat() < row["issue_date"]:
             raise ValueError(
                 f"security {row['reference']} would expire {expiry.isoformat()}"

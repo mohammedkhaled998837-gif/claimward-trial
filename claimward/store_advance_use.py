@@ -33,26 +33,22 @@ if TYPE_CHECKING:
     from .store import Store
 
 PURPOSES: dict[str, str] = {
-    "equipment": "Equipment — معدات (GCC 53.2)",
-    "plant": "Plant — آلات ومحطات (GCC 53.2)",
-    "materials": "Materials — خامات (GCC 53.2)",
-    "mobilization": "mobilization expenses — مصاريف تعبئة (GCC 53.2)",
-    "other": "other use — استخدام آخر (outside the GCC 53.2 list)",
+    "equipment": "Equipment (GCC 53.2)",
+    "plant": "Plant (GCC 53.2)",
+    "materials": "Materials (GCC 53.2)",
+    "mobilization": "mobilization expenses (GCC 53.2)",
+    "other": "other use (outside the GCC 53.2 list)",
 }
 
 SPECIFIC: dict[str, str] = {
-    "specifically_required": (
-        "required specifically for execution of the Contract — مطلوب خصيصًا لتنفيذ العقد (GCC 53.2)"
-    ),
-    "not_specifically_required": (
-        "not required specifically for execution of the Contract — مش مطلوب خصيصًا لتنفيذ العقد"
-    ),
+    "specifically_required": "required specifically for execution of the Contract (GCC 53.2)",
+    "not_specifically_required": "not required specifically for execution of the Contract",
 }
 
 EVIDENCE: dict[str, str] = {
-    "invoice_copy": "copy of invoice supplied to the Project Manager — صورة فاتورة اتسلمت لمدير المشروع (GCC 53.2)",
-    "other_document": "other document supplied to the Project Manager — مستند آخر اتسلم لمدير المشروع (GCC 53.2)",
-    "none_yet": "no invoice or document supplied yet — لسه مفيش فاتورة أو مستند اتسلم",
+    "invoice_copy": "copy of invoice supplied to the Project Manager (GCC 53.2)",
+    "other_document": "other document supplied to the Project Manager (GCC 53.2)",
+    "none_yet": "no invoice or document supplied yet",
 }
 
 

@@ -37,30 +37,30 @@ if TYPE_CHECKING:
     from .store import Store
 
 POSTER_KINDS = {
-    "contractor": "contractor — المقاول",
-    "subcontractor": "subcontractor — مقاول باطن",
-    "supplier": "supplier — مورد",
-    "manufacturer": "manufacturer — مصنّع",
-    "personnel": "contractor's personnel — عاملين المقاول",
+    "contractor": "contractor",
+    "subcontractor": "subcontractor",
+    "supplier": "supplier",
+    "manufacturer": "manufacturer",
+    "personnel": "contractor's personnel",
 }
 
 SIGNAGE_KINDS = {
-    "flag": "flag — علم",
-    "billboard": "billboard — لوحة",
-    "advertising": "advertising material — مادة إعلانية",
-    "other": "other similar item — حاجة تانية مشابهة",
+    "flag": "flag",
+    "billboard": "billboard",
+    "advertising": "advertising material",
+    "other": "other similar item",
 }
 
 LOCATION_KINDS = {
-    "site": "on the Site — في الموقع",
-    "other_works_place": "other place where the Works are carried out — مكان تاني الشغل بيتنفذ فيه",
+    "site": "on the Site",
+    "other_works_place": "other place where the Works are carried out",
 }
 
 BASES = {
-    "required_contract": "required under the Contract — مطلوبة بالعقد",
-    "required_law": "required by the Laws of the Country — مطلوبة بقوانين البلد",
-    "employer_approved": "approved by the Employer — معتمدة من المالك",
-    "no_basis": "no basis — من غير أساس",
+    "required_contract": "required under the Contract",
+    "required_law": "required by the Laws of the Country",
+    "employer_approved": "approved by the Employer",
+    "no_basis": "no basis",
 }
 
 

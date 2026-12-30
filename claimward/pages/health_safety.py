@@ -20,55 +20,52 @@ class HealthSafetyMixin(PageHost):
         totals = self.store.health_safety_totals(contract_id, as_of.isoformat() if as_of else None)
         if as_of is None:
             as_of_note = (
-                "<p>اختار تاريخ عرض as_of عشان الواجبات والبلاغات المفتوحة "
-                "المتأخرة تتحكم عليها؛ من غيره مفيش حكم بالتأخير. "
-                "(Choose an as_of date to judge overdue open duties and "
-                "reports; without one no overdue judgement is made.)</p>"
+                "<p>Choose an as_of date to judge overdue open duties and "
+                "reports; without one no overdue judgement is made.</p>"
             )
             overdue = "—"
         else:
-            as_of_note = f"<p>الحكم عند {as_of.isoformat()} — judged at {as_of.isoformat()}.</p>"
+            as_of_note = f"<p>judged at {as_of.isoformat()}.</p>"
             overdue = str(totals["overdue"])
         blocks = [self._health_safety_block(row) for row in rows]
         duty_options = "".join(f"<option value='{code}'>{esc(label)}</option>" for code, label in DUTIES.items())
         body = f"""
-<h1>الصحة والسلامة — Health and safety</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول مسؤول عن سلامة كل الأنشطة في الموقع (GCC 18.1)،
-وعليه واجبات الصحة والسلامة (أ)–(ل) في GCC 18.2: الالتزام
-باللوائح والقوانين وبنود العقد، والعناية بمن لهم حق التواجد
-في الموقع، وإخلاء الموقع من العوائق غير الضرورية، وتوفير
-الأسوار والإضاءة والدخول الآمن والحراسة لحد شهادة الإتمام،
-وتدريب العاملين وحفظ سجلات التدريب، وإشراك العاملين وتوفير
-معدات الوقاية من غير تكلفة عليهم، ووضع إجراءات للإبلاغ عن
-الأوضاع غير الآمنة والانسحاب من الخطر الجسيم الوشيك، وعدم
-إلزام من انسحب بالعودة قبل إجراء علاجي ضروري وعدم الانتقام
-منه، والتعاون لما غيره يشتغل في الموقع أو جنبه، ونظام مراجعة
-منتظمة (كل ستة شهور على الأقل) لأداء الصحة والسلامة وبيئة
-العمل. وبشرط GCC 16.2 المقاول بيقدم لمدير المشروع للاعتماد
-دليل صحة وسلامة معمول للأعمال والموقع. سجّل كل واقعة بنوعها
-مختار صراحة من غير افتراضي: دليل، أو واجب بحرفه، أو بلاغ
-وضع غير آمن مع اختيار صريح هل الشخص انسحب ولا لأ.
-المصدر: World Bank SPD Small Works GCC 18.1-18.2
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The Contractor is responsible for the safety of all
-activities on the Site and shall carry out the GCC 18.2
-(a)-(l) duties, submit a health and safety manual to the PM
-for approval, and never require personnel who removed
-themselves from serious danger to return before necessary
-remedial action.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
+<h1>Health and safety</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor is responsible for the safety of all activities
+on the Site (GCC 18.1), and has the health and safety duties
+(a)-(l) in GCC 18.2: complying with the regulations, laws and
+contract clauses, taking care of those entitled to be on the
+Site, clearing the Site of unnecessary obstructions, providing
+fences, lighting, safe access and guarding until the completion
+certificate, training workers and keeping training records,
+involving workers and providing protective equipment at no cost
+to them, putting in place procedures for reporting unsafe
+conditions and withdrawing from serious imminent danger, not
+requiring anyone who withdrew to return before necessary
+remedial action and not retaliating against them, cooperating
+when others work on or next to the Site, and a system of regular
+review (at least every six months) of health and safety
+performance and the working environment. Under GCC 16.2 the
+Contractor submits to the Project Manager for approval a health
+and safety manual prepared for the Works and the Site. Record
+each entry with its kind chosen explicitly with no default: a
+manual, or a duty by its letter, or an unsafe-condition report
+with an explicit choice of whether the person withdrew or not.
+Source: World Bank SPD Small Works GCC 18.1-18.2
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
 {as_of_note}
 <form method='get' action='/contracts/{contract_id}/health-safety'>
-<label>تاريخ العرض As of</label>
-<input name='as_of' placeholder='YYYY-MM-DD أو DD/MM/YYYY'>
-<button class='secondary'>اعرض عند التاريخ — Judge at date</button></form>
-<table><tr><th>واقفة Standing</th><th>أدلة Manuals</th>
-<th>معتمدة Approved</th><th>مستنية اعتماد Awaiting approval</th>
-<th>واجبات Duties</th><th>واجبات خلصت Done</th>
-<th>واجبات مفتوحة Open</th><th>بلاغات غير آمن Unsafe reports</th>
-<th>بلاغات مفتوحة Unsafe open</th><th>منسحبين لسه Workers away</th>
-<th>رجعوا Returned</th><th>متأخر Overdue</th></tr>
+<label>As of</label>
+<input name='as_of' placeholder='YYYY-MM-DD or DD/MM/YYYY'>
+<button class='secondary'>Judge at date</button></form>
+<table><tr><th>Standing</th><th>Manuals</th>
+<th>Approved</th><th>Awaiting approval</th>
+<th>Duties</th><th>Done</th>
+<th>Open</th><th>Unsafe reports</th>
+<th>Unsafe open</th><th>Workers away</th>
+<th>Returned</th><th>Overdue</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["manuals"]}</td>
 <td class='num'>{totals["manuals_approved"]}</td>
@@ -81,41 +78,41 @@ remedial action.)</p>
 <td class='num'>{totals["workers_away"]}</td>
 <td class='num'>{totals["returned"]}</td>
 <td class='num'>{overdue}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش وقائع — no entries yet.</p>"}
-<div class='card'><h2>واقعة جديدة — New entry</h2>
+{"".join(blocks) or "<p>no entries yet.</p>"}
+<div class='card'><h2>New entry</h2>
 <form method='post' action='/contracts/{contract_id}/health-safety'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
 <select name='kind' required>
-<option value=''>اختر — choose</option>
-<option value='manual'>دليل صحة وسلامة — manual</option>
-<option value='duty'>واجب GCC 18.2 — duty</option>
-<option value='unsafe_report'>بلاغ وضع غير آمن — unsafe report</option>
+<option value=''>choose</option>
+<option value='manual'>manual</option>
+<option value='duty'>GCC 18.2 — duty</option>
+<option value='unsafe_report'>unsafe report</option>
 </select></div>
-<div><label>حرف الواجب Duty letter (duty only)</label>
+<div><label>Duty letter (duty only)</label>
 <select name='duty_code'>
-<option value=''>اختر — choose</option>
+<option value=''>choose</option>
 {duty_options}
 </select></div>
-<div><label>الشخص انسحب؟ Removed themselves (unsafe only)</label>
+<div><label>Removed themselves (unsafe only)</label>
 <select name='worker_removed'>
-<option value=''>اختر — choose</option>
-<option value='yes'>أيوه انسحب — yes</option>
-<option value='no'>لأ — no</option>
+<option value=''>choose</option>
+<option value='yes'>yes</option>
+<option value='no'>no</option>
 </select></div>
-<div><label>المكان Place *</label><input name='place' required></div>
-<div><label>تاريخ التسجيل/التقديم Recorded/submitted *</label>
-<input name='recorded_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>ميعاد الاستحقاق Due date</label>
-<input name='due_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY'></div>
-<div><label>المسؤول Responsible person *</label>
+<div><label>Place *</label><input name='place' required></div>
+<div><label>Recorded/submitted *</label>
+<input name='recorded_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Due date</label>
+<input name='due_date' placeholder='YYYY-MM-DD or DD/MM/YYYY'></div>
+<div><label>Responsible person *</label>
 <input name='responsible_person' required></div>
 </div>
-<label>الوصف Description *</label>
+<label>Description *</label>
 <textarea name='description' rows='3' required></textarea>
-<button>سجل الواقعة — Record entry</button></form></div>"""
-        return page("الصحة والسلامة", body)
+<button>Record entry</button></form></div>"""
+        return page("Health and safety", body)
 
     def _health_safety_block(self, row: dict[str, Any]) -> str:
         forms = []
@@ -123,71 +120,71 @@ remedial action.)</p>
             if row["approval_date"]:
                 forms.append(f"""
 <form method='post' action='/health-safety/{row["id"]}/withdraw-approval'>
-<input name='reason' placeholder='سبب سحب الاعتماد Reason' required>
-<button class='secondary'>اسحب اعتماد الدليل بسبب — Withdraw approval</button></form>""")
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw approval</button></form>""")
             else:
                 forms.append(f"""
 <form method='post' action='/health-safety/{row["id"]}/approve-manual'>
 <div class='grid'>
-<div><label>تاريخ اعتماد مدير المشروع PM approval date *</label>
-<input name='approval_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>مرجع الاعتماد Approval reference *</label>
+<div><label>PM approval date *</label>
+<input name='approval_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Approval reference *</label>
 <input name='approval_reference' required></div>
 </div>
-<button class='secondary'>سجل اعتماد الدليل — Record manual approval</button></form>""")
+<button class='secondary'>Record manual approval</button></form>""")
         else:
             if row["returned_date"]:
                 forms.append(f"""
 <form method='post' action='/health-safety/{row["id"]}/withdraw-return'>
-<input name='reason' placeholder='سبب سحب العودة Reason' required>
-<button class='secondary'>اسحب العودة بسبب — Withdraw return</button></form>""")
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw return</button></form>""")
             elif row["completed_date"]:
                 if row["kind"] == "unsafe_report" and row["worker_removed"] == "yes":
                     forms.append(f"""
 <form method='post' action='/health-safety/{row["id"]}/record-return'>
-<div><label>تاريخ العودة للعمل Returned date *</label>
-<input name='returned_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<button class='secondary'>سجل العودة بعد العلاج — Record return</button></form>""")
+<div><label>Returned date *</label>
+<input name='returned_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<button class='secondary'>Record return</button></form>""")
                 forms.append(f"""
 <form method='post' action='/health-safety/{row["id"]}/withdraw-completion'>
-<input name='reason' placeholder='سبب سحب الإتمام/العلاج Reason' required>
-<button class='secondary'>اسحب الإتمام بسبب — Withdraw completion</button></form>""")
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw completion</button></form>""")
             else:
                 forms.append(f"""
 <form method='post' action='/health-safety/{row["id"]}/complete'>
 <div class='grid'>
-<div><label>تاريخ الإتمام/الإجراء العلاجي Completed date *</label>
-<input name='completed_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>بواسطة Completed by *</label><input name='completed_by' required></div>
+<div><label>Completed date *</label>
+<input name='completed_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Completed by *</label><input name='completed_by' required></div>
 </div>
-<button class='secondary'>سجل الإتمام/العلاج — Record completion</button></form>""")
+<button class='secondary'>Record completion</button></form>""")
         if not (row["approval_date"] or row["completed_date"] or row["returned_date"]):
             forms.append(f"""
 <form method='post' action='/health-safety/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>الوصف Description *</label>
+<div><label>Description *</label>
 <input name='description' value='{esc(row["description"])}' required></div>
-<div><label>المكان Place *</label>
+<div><label>Place *</label>
 <input name='place' value='{esc(row["place"])}' required></div>
-<div><label>المسؤول Responsible *</label>
+<div><label>Responsible *</label>
 <input name='responsible_person' value='{esc(row["responsible_person"])}' required></div>
-<div><label>الاستحقاق Due date</label>
+<div><label>Due date</label>
 <input name='due_date' value='{esc(row["due_date"] or "")}'></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الواقعة — Correct entry</button></form>""")
+<button class='secondary'>Correct entry</button></form>""")
         duty = f" | {esc(DUTIES[row['duty_code']])}" if row["duty_code"] else ""
         removed = f" | removed themselves: {esc(row['worker_removed'])}" if row["worker_removed"] else ""
         due = f" | due {esc(row['due_date'])}" if row["due_date"] else ""
         return f"""
-<div class='card'><h2>واقعة Entry {esc(row["reference"])}</h2>
+<div class='card'><h2>Entry {esc(row["reference"])}</h2>
 <p>{esc(KINDS[row["kind"]])}{duty}{removed} |
 {esc(row["place"])} | recorded {esc(row["recorded_date"])}{due}<br>
 {esc(row["description"])}<br>
-المسؤول Responsible: {esc(row["responsible_person"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(health_safety_standing(row))}</strong></p>
-{entry_card_tail("health-safety", row, forms, "الغِ الواقعة بسبب — Cancel entry", "استرجع الواقعة بسبب — Restore entry")}"""
+Responsible: {esc(row["responsible_person"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(health_safety_standing(row))}</strong></p>
+{entry_card_tail("health-safety", row, forms, "Cancel entry", "Restore entry")}"""
 
     def create_health_safety(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

@@ -36,13 +36,13 @@ if TYPE_CHECKING:
     from .store import Store
 
 REQUIREMENT_STATES = {
-    "required": "Required by local regulations — مطلوبة باللوائح المحلية",
-    "not_required": "Not required by local regulations — مش مطلوبة باللوائح المحلية",
+    "required": "Required by local regulations",
+    "not_required": "Not required by local regulations",
 }
 
 ARRANGEMENT_STATES = {
-    "made": "Arrangements made — اتعملت الترتيبات",
-    "not_yet": "Not yet made — لسه ما اتعملتش",
+    "made": "Arrangements made",
+    "not_yet": "Not yet made",
 }
 
 

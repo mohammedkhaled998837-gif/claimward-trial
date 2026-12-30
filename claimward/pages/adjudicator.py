@@ -10,10 +10,10 @@ from .register import open_register_page
 
 _FIELDS = ("reference", "occasion", "occasion_date")
 _OCCASION_LABELS = {
-    "initial": "تعيين أول مع خطاب القبول — initial, at the Letter of Acceptance",
-    "replacement_resigned": "بديل بعد استقالة — replacement, resigned",
-    "replacement_died": "بديل بعد وفاة — replacement, died",
-    "replacement_not_functioning": "بديل باتفاق الطرفين إنه مش شغال — replacement, not functioning",
+    "initial": "initial, at the Letter of Acceptance",
+    "replacement_resigned": "replacement, resigned",
+    "replacement_died": "replacement, died",
+    "replacement_not_functioning": "replacement, not functioning",
 }
 
 
@@ -34,47 +34,52 @@ class AdjudicatorMixin(PageHost):
             f"<option value='{value}'>{esc(label)}</option>" for value, label in _OCCASION_LABELS.items()
         )
         body = f"""
-<h1>تعيين المحكّم — Appointment of the Adjudicator</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المحكّم بيتعيّن باتفاق المالك والمقاول مع إصدار خطاب القبول، ولو
-المالك ما وافقش في خطاب القبول يطلب من سلطة التعيين المسمّاة في
-الشروط الخاصة PCC تعيّنه خلال 14 يوم من استلام الطلب (GCC 23.1).
-لو المحكّم استقال أو مات أو الطرفين اتفقوا إنه مش شغال، يتعيّن
-بديل باتفاقهم، ولو اختلفوا خلال 30 يوم سلطة التعيين تعيّنه بطلب
-أي طرف خلال 14 يوم (GCC 23.2).
-المصدر: SPD Small Works Sep 2025 GCC 23.1–23.2
+<h1>Appointment of the Adjudicator</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Adjudicator is appointed by agreement of the Employer and the
+Contractor at the issue of the Letter of Acceptance, and if the
+Employer does not agree in the Letter of Acceptance, it asks the
+Appointing Authority named in the Particular Conditions of Contract
+(PCC) to appoint the Adjudicator within 14 days of receiving the
+request (GCC 23.1). If the Adjudicator resigns or dies or the two
+parties agree that the Adjudicator is not functioning, a replacement
+is appointed by their agreement, and if they disagree within 30
+days, the Appointing Authority appoints the replacement at the
+request of either party within 14 days (GCC 23.2).
+Source: SPD Small Works Sep 2025 GCC 23.1–23.2
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-المناسبة وطريقة التعيين اختيار صريح — مفيش اختيار متعلّم من
-الأول — وميعاد الـ14 يوم بيتحسب من تاريخ استلام الطلب المسجل.</p>
-<p>المناسبات Occasions: standing {counts["standing"]} |
+The occasion and the method of appointment are an explicit choice —
+no choice is marked in advance — and the 14-day deadline is counted
+from the recorded date on which the request was received.</p>
+<p>Occasions: standing {counts["standing"]} |
 appointed jointly {counts["appointed_jointly"]} |
 by authority {counts["appointed_by_authority"]} |
 awaiting appointment {counts["awaiting_appointment"]} |
 awaiting authority {counts["awaiting_authority"]} |
 {overdue} | appointed late {counts["appointed_late"]}</p>
 <form method='get' action='/contracts/{contract_id}/adjudicator'>
-<label>الحالة بتاريخ As of</label>
+<label>As of</label>
 <input name='as_of' value='{esc(as_of_raw)}' placeholder='YYYY-MM-DD'>
-<button class='secondary'>اعرض — Show</button></form>
-{"".join(blocks) or "<p>لسه مفيش مناسبات تعيين مسجلة — no appointment occasions recorded yet.</p>"}
-<div class='card'><h2>مناسبة تعيين جديدة — New appointment occasion</h2>
+<button class='secondary'>Show</button></form>
+{"".join(blocks) or "<p>no appointment occasions recorded yet.</p>"}
+<div class='card'><h2>New appointment occasion</h2>
 <form method='post' action='/contracts/{contract_id}/adjudicator'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>المناسبة Occasion *</label>
-<select name='occasion' required><option value=''>— اختر Choose —</option>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Occasion *</label>
+<select name='occasion' required><option value=''>— Choose —</option>
 {occasion_options}</select></div>
-<div><label>تاريخ المناسبة Occasion date *</label>
+<div><label>Occasion date *</label>
 <input name='occasion_date' placeholder='YYYY-MM-DD' required></div>
-</div><button>سجل المناسبة — Record occasion</button></form></div>"""
-        return page("تعيين المحكّم", body)
+</div><button>Record occasion</button></form></div>"""
+        return page("Appointment of the Adjudicator", body)
 
     def _appointment_block(self, r: dict[str, Any], as_of: date | None) -> str:
         standing = r["status"] == "standing"
         occasion_date = date.fromisoformat(r["occasion_date"])
         if r["adjudicator_name"]:
             if r["appointed_by"] == "jointly":
-                state = f"اتعيّن appointed {esc(r['adjudicator_name'])} jointly {esc(r['appointed_date'])}"
+                state = f"appointed {esc(r['adjudicator_name'])} jointly {esc(r['appointed_date'])}"
                 if r["occasion"] != "initial":
                     window_end = occasion_date + timedelta(days=30)
                     if date.fromisoformat(r["appointed_date"]) > window_end:
@@ -83,7 +88,7 @@ awaiting authority {counts["awaiting_authority"]} |
                 deadline = date.fromisoformat(r["request_received_date"]) + timedelta(days=14)
                 late = (date.fromisoformat(r["appointed_date"]) - deadline).days
                 state = (
-                    f"اتعيّن appointed {esc(r['adjudicator_name'])} by"
+                    f"appointed {esc(r['adjudicator_name'])} by"
                     f" {esc(r['appointing_authority'])} {esc(r['appointed_date'])}"
                 )
                 state += (
@@ -96,59 +101,59 @@ awaiting authority {counts["awaiting_authority"]} |
             if as_of is not None and deadline < as_of:
                 past = (as_of - deadline).days
                 state = (
-                    f"مستني سلطة التعيين awaiting appointment —"
+                    f"awaiting appointment —"
                     f" {esc(r['appointing_authority'])} is {past} day(s) past"
                     f" its 14 days (deadline {deadline.isoformat()})"
                     f" as of {as_of.isoformat()}"
                 )
             elif as_of is not None:
                 state = (
-                    f"مستني سلطة التعيين awaiting appointment —"
+                    f"awaiting appointment —"
                     f" {esc(r['appointing_authority'])} to appoint by"
                     f" {deadline.isoformat()} as of {as_of.isoformat()}"
                 )
             else:
                 state = (
-                    f"مستني سلطة التعيين awaiting appointment —"
+                    f"awaiting appointment —"
                     f" {esc(r['appointing_authority'])} to appoint by"
                     f" {deadline.isoformat()} (choose an as-of date to judge it)"
                 )
         else:
-            state = "مستني التعيين awaiting appointment"
+            state = "awaiting appointment"
             if r["occasion"] != "initial":
                 window_end = occasion_date + timedelta(days=30)
                 state += f" — 30-day joint window to {window_end.isoformat()}"
         action = "cancel" if standing else "restore"
-        label = "الغِ المناسبة بسبب — Cancel occasion" if standing else "استرجع المناسبة بسبب — Restore occasion"
+        label = "Cancel occasion" if standing else "Restore occasion"
         return f"""
 <div class='card'><h2>{esc(r["reference"])}</h2>
-<p>الحالة Status: <strong>{"واقف — standing" if standing else "ملغي بسبب — cancelled"}</strong><br>
-المناسبة Occasion: {esc(_OCCASION_LABELS.get(r["occasion"], r["occasion"]))}
-| تاريخها Occasion date: {esc(r["occasion_date"])}<br>
+<p>Status: <strong>{"standing" if standing else "cancelled"}</strong><br>
+Occasion: {esc(_OCCASION_LABELS.get(r["occasion"], r["occasion"]))}
+| Occasion date: {esc(r["occasion_date"])}<br>
 {state}</p>
 <form method='post' action='/adjudicator/{r["id"]}/request'>
-<input name='appointing_authority' placeholder='سلطة التعيين في الـPCC — Appointing Authority' required>
-<input name='request_received_date' placeholder='تاريخ استلام الطلب Request received YYYY-MM-DD' required>
-<button class='secondary'>سجل الطلب — Record request</button></form>
+<input name='appointing_authority' placeholder='Appointing Authority' required>
+<input name='request_received_date' placeholder='Request received YYYY-MM-DD' required>
+<button class='secondary'>Record request</button></form>
 <form method='post' action='/adjudicator/{r["id"]}/withdraw-request'>
-<input name='reason' placeholder='سبب سحب الطلب — withdrawal reason' required>
-<button class='secondary'>اسحب الطلب — Withdraw request</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw request</button></form>
 <form method='post' action='/adjudicator/{r["id"]}/appoint'>
-<input name='adjudicator_name' placeholder='اسم المحكّم Adjudicator name' required>
-<select name='appointed_by' required><option value=''>— اختر Choose —</option>
-<option value='jointly'>باتفاق الطرفين — jointly</option>
-<option value='appointing_authority'>بسلطة التعيين — by the Appointing Authority</option></select>
-<input name='appointed_date' placeholder='تاريخ التعيين Appointed YYYY-MM-DD' required>
-<button class='secondary'>سجل التعيين — Record appointment</button></form>
+<input name='adjudicator_name' placeholder='Adjudicator name' required>
+<select name='appointed_by' required><option value=''>— Choose —</option>
+<option value='jointly'>jointly</option>
+<option value='appointing_authority'>by the Appointing Authority</option></select>
+<input name='appointed_date' placeholder='Appointed YYYY-MM-DD' required>
+<button class='secondary'>Record appointment</button></form>
 <form method='post' action='/adjudicator/{r["id"]}/withdraw-appointment'>
-<input name='reason' placeholder='سبب سحب التعيين — withdrawal reason' required>
-<button class='secondary'>اسحب التعيين — Withdraw appointment</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw appointment</button></form>
 <form method='post' action='/adjudicator/{r["id"]}/correct'>
 <input name='adjudicator_name' value='{esc(r["adjudicator_name"] or "")}' required>
-<input name='reason' placeholder='سبب التصحيح — correction reason' required>
-<button class='secondary'>صحّح الاسم — Correct name</button></form>
+<input name='reason' placeholder='correction reason' required>
+<button class='secondary'>Correct name</button></form>
 <form method='post' action='/adjudicator/{r["id"]}/{action}'>
-<input name='reason' placeholder='سبب مكتوب — written reason' required>
+<input name='reason' placeholder='written reason' required>
 <button class='secondary'>{label}</button></form>
 <p><small>{esc(r["history"])}</small></p></div>"""
 

@@ -49,8 +49,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 LAW_STATES = {
-    "recognizes": "labor laws recognize workers' organizations — القوانين تعترف بمنظمات العمال",
-    "substantially_restricts": "labor laws substantially restrict workers' organizations — القوانين تقيّد منظمات العمال جدًا",
+    "recognizes": "labor laws recognize workers' organizations",
+    "substantially_restricts": "labor laws substantially restrict workers' organizations",
 }
 
 

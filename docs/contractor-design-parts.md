@@ -10,3 +10,21 @@ if stated in the Specification: climate change in structural
 design, universal access, and incremental public-exposure
 risks (GCC 15.2); each consideration is chosen explicitly
 and a stated one names its Specification clause.)
+
+From the contract page: **Contractor design parts**. The
+considerations are: (a) design of the structural elements taking
+climate change into account, (b) universal access, (c) the risks
+of incremental public exposure to operational accidents or natural
+hazards, including extreme weather (GCC 15.2). Each part is
+recorded with the Specification and Drawings reference and its
+basis chosen explicitly — Contractor design specified in the
+Contract, or construction in accordance with the Specification and
+Drawings only, with no assumed basis — and each of the three
+considerations is chosen explicitly, stated in the Specification
+or not; a stated one must name its clause, a clause on a
+consideration that is not stated is refused, and considerations on
+a construction-only part are refused by name. A design part with
+no consideration stated for it is named as such and no
+consideration is invented. Correction, cancellation and restore
+require a written reason, and the history is preserved.
+Source: SPD Small Works, September 2025, GCC 15.1-15.2.

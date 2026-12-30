@@ -137,16 +137,16 @@ class RetentionReleaseGateTest(unittest.TestCase):
         release = self.create_claim(contract_id, {}, ("2028-04-10", "2028-04-30"), is_final=["retention_release"])
         self.certify(release)
         pack = self.get(f"/claims/{release}")
-        self.assertIn("صرف باقي المحتجز", pack)
+        self.assertRegex(pack, r"<h1>Payment claim \d+ \(retention-release\)")
         self.assertIn("retention-release", pack)
-        self.assertNotIn("الختامي", pack.split("</h1>")[0])
+        self.assertNotIn("final", pack.split("</h1>")[0])
         self.assertNotIn("(final)", pack.split("</h1>")[0])
         listing = self.get(f"/contracts/{contract_id}")
         # Anchor on the release claim's own link: the payment-allocation
-        # form earlier on the page also says "لمستخلص N", so splitting
+        # form earlier on the page also says "Claim N", so splitting
         # on the bare claim label slices across the final claim's link.
         number = self.store.get_claim(release)["number"]
-        self.assertIn(f"<a href='/claims/{release}'>مستخلص {number} (صرف باقي المحتجز retention release)</a>", listing)
+        self.assertIn(f"<a href='/claims/{release}'>Claim {number} (retention release)</a>", listing)
         csv_text = self.get(f"/claims/{release}/export.csv")
         self.assertIn("claim_kind,retention_release", csv_text)
         self.assertNotIn("claim_kind,final", csv_text)

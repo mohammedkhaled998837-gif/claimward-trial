@@ -11,3 +11,20 @@ practices during procurement, selection and/or execution,
 without timely and appropriate Borrower action satisfactory
 to the Bank, Appendix A 2.2(c); choices are explicit with
 no default.)
+
+## Record rules
+
+Timely and appropriate Borrower action includes notifying the Bank in a
+timely manner when the Borrower became aware; the practices are defined
+in 2.2(a). Each record is one decision: the reference, the date and the
+representative are written as they are. Whose representative (the
+Borrower or a recipient of loan proceeds), the practice, the stage, the
+Borrower action (timely and appropriate, with its details, or not taken,
+with details of the inaction) and the outcome (declared, with the Bank's
+action, and only when the Borrower action was not taken, or not
+declared, with the basis) are all explicit with no default, and the
+other choice's fields are refused by name against the clause.
+Correction, cancellation and restoration take a written reason and the
+history is kept; an archived contract refuses creation, correction and
+cancellation. Source: World Bank SPD Small Works September 2025 Appendix
+A 2.2(c).

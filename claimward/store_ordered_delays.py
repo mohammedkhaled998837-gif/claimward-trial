@@ -24,8 +24,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 SCOPES = {
-    "start": "delay the start — تأخير بدء النشاط",
-    "progress": "delay the progress — تأخير تقدم النشاط",
+    "start": "delay the start",
+    "progress": "delay the progress",
 }
 
 

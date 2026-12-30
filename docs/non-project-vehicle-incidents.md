@@ -7,3 +7,16 @@ and accidents involving non-project vehicles or property
 (also reported under immediate metrics): date, location,
 damage, cause, follow-up, Appendix B(l)(ii); follow-up
 state is explicit and no interval is invented.)
+
+## Record rules
+
+Each record is one incident: the reference, the reporting period, the
+vehicle or property, the location, the damage and the cause are written
+as they are, the incident date must be a valid date as written, and
+nothing is invented. Follow-up done is recorded with the follow-up as
+written; not yet recorded is recorded with no follow-up text and is
+named as such against the clause, the clause stating no period so no
+period is invented. Correction, cancellation and restoration take a
+written reason and the history is kept; an archived contract refuses
+creation, correction and cancellation. Source: World Bank SPD Small
+Works September 2025 Appendix B(l)(ii).

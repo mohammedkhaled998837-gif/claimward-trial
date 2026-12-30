@@ -26,20 +26,25 @@ class ValueEngineeringMixin(PageHost):
         )
         blocks = [self._value_engineering_block(row) for row in rows]
         body = f"""
-<h1>هندسة القيمة — Value engineering</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول يقدر يجهّز على حسابه مقترح هندسة قيمة في أي وقت،
-ولازم يشمل على الأقل: التغيير المقترح والفرق عن متطلبات العقد،
-وتحليل تكلفة ومنفعة كامل شامل تقدير تكاليف دورة الحياة، وأثره
-على الأداء أو الوظيفة، والشغل المقترح وبرنامج تنفيذه ومعلومات
-بيئية واجتماعية كافية. وصاحب العمل يقدر يقبله لو بيسرّع الإتمام
-أو بيقلل سعر العقد أو تكاليف دورة الحياة أو بيحسّن الجودة أو
-الكفاءة أو السلامة أو الاستدامة أو بيحقق منافع تانية من غير
-مساس بالوظيفة. ولو اتوافق عليه وقلّل سعر العقد، اللي بيتدفع
-للمقاول هو نسبة PCC من التخفيض؛ ولو زوّد سعر العقد وقلّل
-تكاليف دورة الحياة، بيتدفع له الزيادة كاملة (GCC 42.7).
-المنفعة والقرار ونتيجة السعر بيتختاروا صراحة من غير افتراضي،
-ونسبة PCC بتتكتب من PCC ومفيش نسبة بتتخترع. المصدر:
+<h1>Value engineering</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor may prepare, at its own cost, a value
+engineering proposal at any time, and it shall include at a
+minimum: the proposed change and the difference to the contract
+requirements, a full cost/benefit analysis including an estimate
+of life cycle costs, its effect on performance or functionality,
+and the proposed work, its program for execution and sufficient
+environmental and social information. The Employer may accept
+it if it accelerates completion, reduces the Contract Price or
+life cycle costs, improves quality, efficiency, safety or
+sustainability, or achieves other benefits without compromising
+functionality. If it is approved and reduces the Contract Price,
+what is payable to the Contractor is the PCC percentage of the
+reduction; and if it increases the Contract Price and reduces
+life cycle costs, the full increase is payable to the Contractor
+(GCC 42.7). The benefit, decision and price outcome are chosen
+explicitly with no default, and the PCC percentage is written
+from the PCC and no percentage is invented. Source:
 World Bank SPD Small Works GCC 42.7
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Contractor may prepare, at its own cost, a value engineering
@@ -50,117 +55,115 @@ work, its program and sufficient ES information. The Employer may
 accept it for the GCC 42.7 benefits; an approved reduction pays
 the PCC percentage of the reduction, and an approved increase
 with reduced life cycle costs pays the full increase.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<p>واقفة Standing: <strong>{totals["standing"]}</strong> |
-مقبولة Accepted: <strong>{totals["per_decision"]["accepted"]}</strong> |
-مستنية قرار Pending: <strong>{totals["per_decision"]["pending"]}</strong> |
-مرفوضة Rejected: <strong>{totals["per_decision"]["rejected"]}</strong></p>
-<table><tr><th>العملة Currency</th>
-<th>تخفيض السعر Price reduction</th>
-<th>زيادة السعر Price increase</th>
-<th>تخفيض دورة الحياة Life cycle reduction</th>
-<th>المستحق للمقاول Payable to Contractor (GCC 42.7)</th></tr>
+<div class='card'><h2>Totals</h2>
+<p>Standing: <strong>{totals["standing"]}</strong> |
+Accepted: <strong>{totals["per_decision"]["accepted"]}</strong> |
+Pending: <strong>{totals["per_decision"]["pending"]}</strong> |
+Rejected: <strong>{totals["per_decision"]["rejected"]}</strong></p>
+<table><tr><th>Currency</th>
+<th>Price reduction</th>
+<th>Price increase</th>
+<th>Life cycle reduction</th>
+<th>Payable to Contractor (GCC 42.7)</th></tr>
 {currency_rows}</table>
-<p>العملات مابتتخلطش — currencies are never mixed.</p></div>
-{"".join(blocks) or "<p>لسه مفيش مقترحات هندسة قيمة — no value engineering proposals recorded yet.</p>"}
-<div class='card'><h2>مقترح جديد — New proposal</h2>
+<p>currencies are never mixed.</p></div>
+{"".join(blocks) or "<p>no value engineering proposals recorded yet.</p>"}
+<div class='card'><h2>New proposal</h2>
 <form method='post' action='/contracts/{contract_id}/value-engineering'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>تاريخ المقترح Proposal date *</label>
-<input name='proposal_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>المنفعة Benefit *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Proposal date *</label>
+<input name='proposal_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Benefit *</label>
 <select name='benefit' required>
-<option value=''>اختر — choose</option>
-<option value='accelerates_completion'>يسرّع الإتمام — Accelerates completion (42.7)</option>
-<option value='reduces_price_or_lifecycle'>يقلل السعر أو دورة الحياة — Reduces price or life cycle costs (42.7)</option>
-<option value='improves_quality_safety'>يحسّن الجودة/الكفاءة/السلامة/الاستدامة — Improves quality, efficiency, safety or sustainability (42.7)</option>
-<option value='other'>منفعة أخرى — Other benefit (42.7)</option>
+<option value=''>choose</option>
+<option value='accelerates_completion'>Accelerates completion (42.7)</option>
+<option value='reduces_price_or_lifecycle'>Reduces price or life cycle costs (42.7)</option>
+<option value='improves_quality_safety'>Improves quality, efficiency, safety or sustainability (42.7)</option>
+<option value='other'>Other benefit (42.7)</option>
 </select></div>
-<div><label>اسم المنفعة الأخرى Other benefit name</label>
+<div><label>Other benefit name</label>
 <input name='benefit_other_name'></div>
-<div><label>قرار صاحب العمل Employer decision *</label>
+<div><label>Employer decision *</label>
 <select name='decision' required>
-<option value=''>اختر — choose</option>
-<option value='pending'>مستني قرار — Pending</option>
-<option value='accepted'>مقبول — Accepted</option>
-<option value='rejected'>مرفوض — Rejected</option>
+<option value=''>choose</option>
+<option value='pending'>Pending</option>
+<option value='accepted'>Accepted</option>
+<option value='rejected'>Rejected</option>
 </select></div>
-<div><label>مرجع القرار Decision reference</label>
+<div><label>Decision reference</label>
 <input name='decision_reference'></div>
-<div><label>تاريخ القرار Decision date</label>
-<input name='decision_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY'></div>
-<div><label>نتيجة سعر العقد Contract Price outcome</label>
+<div><label>Decision date</label>
+<input name='decision_date' placeholder='YYYY-MM-DD or DD/MM/YYYY'></div>
+<div><label>Contract Price outcome</label>
 <select name='price_outcome'>
-<option value=''>اختر — choose</option>
-<option value='reduction'>تخفيض — Reduction (42.7)</option>
-<option value='increase'>زيادة مع تخفيض دورة حياة — Increase, life cycle reduced (42.7)</option>
-<option value='no_change'>مفيش تغيير — No change</option>
+<option value=''>choose</option>
+<option value='reduction'>Reduction (42.7)</option>
+<option value='increase'>Increase, life cycle reduced (42.7)</option>
+<option value='no_change'>No change</option>
 </select></div>
-<div><label>العملة Currency</label><input name='currency'></div>
-<div><label>مبلغ التخفيض/الزيادة Reduction/increase amount</label>
+<div><label>Currency</label><input name='currency'></div>
+<div><label>Reduction/increase amount</label>
 <input name='price_amount'></div>
-<div><label>نسبة PCC من التخفيض PCC percentage of reduction</label>
+<div><label>PCC percentage of reduction</label>
 <input name='pcc_percentage'></div>
-<div><label>تخفيض تكاليف دورة الحياة Life cycle cost reduction</label>
+<div><label>Life cycle cost reduction</label>
 <input name='lifecycle_reduction'></div>
 </div>
-<label>التغيير المقترح Proposed change (42.7 a) *</label>
+<label>Proposed change (42.7 a) *</label>
 <textarea name='proposed_change' rows='2' required></textarea>
-<label>الفرق عن متطلبات العقد Difference to contract requirements (42.7 a) *</label>
+<label>Difference to contract requirements (42.7 a) *</label>
 <textarea name='difference' rows='2' required></textarea>
-<label>تحليل التكلفة والمنفعة Full cost/benefit analysis (42.7 b) *</label>
+<label>Full cost/benefit analysis (42.7 b) *</label>
 <textarea name='cost_benefit' rows='2' required></textarea>
-<label>تقدير تكاليف دورة الحياة Life cycle cost estimate (42.7 b) *</label>
+<label>Life cycle cost estimate (42.7 b) *</label>
 <textarea name='lifecycle_estimate' rows='2' required></textarea>
-<label>الأثر على الأداء/الوظيفة Effect on performance/functionality (42.7 c) *</label>
+<label>Effect on performance/functionality (42.7 c) *</label>
 <textarea name='performance_effect' rows='2' required></textarea>
-<label>الشغل المقترح Proposed work (42.7 d) *</label>
+<label>Proposed work (42.7 d) *</label>
 <textarea name='proposed_work' rows='2' required></textarea>
-<label>برنامج التنفيذ Program for execution (42.7 d) *</label>
+<label>Program for execution (42.7 d) *</label>
 <textarea name='execution_program' rows='2' required></textarea>
-<label>المعلومات البيئية والاجتماعية ES information (42.7 d) *</label>
+<label>ES information (42.7 d) *</label>
 <textarea name='es_information' rows='2' required></textarea>
-<button>سجل — Record</button></form></div>"""
-        return page("هندسة القيمة", body)
+<button>Record</button></form></div>"""
+        return page("Value engineering", body)
 
     def _value_engineering_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ القيد بسبب — Cancel entry" if action_name == "cancel" else "استرجع القيد بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         correct_form = ""
         if row["price_outcome"] == "reduction":
             correct_form = f"""
 <form method='post' action='/value-engineering/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>نسبة PCC PCC percentage *</label>
+<div><label>PCC percentage *</label>
 <input name='pcc_percentage' value='{esc(row["pcc_percentage"])}' required></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح نسبة PCC — Correct PCC percentage</button></form>"""
+<button class='secondary'>Correct PCC percentage</button></form>"""
         return f"""
-<div class='card'><h2>مقترح Proposal {esc(row["reference"])}</h2>
-<p>المنفعة Benefit: <strong>{esc(BENEFITS[row["benefit"]])}</strong>
+<div class='card'><h2>Proposal {esc(row["reference"])}</h2>
+<p>Benefit: <strong>{esc(BENEFITS[row["benefit"]])}</strong>
 {esc(row["benefit_other_name"])}<br>
-المقترح Proposal: {esc(row["proposal_date"])} |
-القرار Decision: <strong>{esc(DECISIONS[row["decision"]])}</strong>
+Proposal: {esc(row["proposal_date"])} |
+Decision: <strong>{esc(DECISIONS[row["decision"]])}</strong>
 {esc(row["decision_reference"])} {esc(row["decision_date"] or "")} |
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-المستحق للمقاول Payable: <strong>{payable_amount(row)}
+Status: <strong>{esc(row["status"])}</strong><br>
+Payable: <strong>{payable_amount(row)}
 {esc(row["currency"])}</strong><br>
 {esc(proposal_standing(row))}<br>
-التغيير Change: {esc(row["proposed_change"])}<br>
-الفرق Difference: {esc(row["difference"])}<br>
-التكلفة والمنفعة Cost/benefit: {esc(row["cost_benefit"])}<br>
-دورة الحياة Life cycle: {esc(row["lifecycle_estimate"])}<br>
-الأداء Performance: {esc(row["performance_effect"])}<br>
-الشغل Work: {esc(row["proposed_work"])}<br>
-البرنامج Program: {esc(row["execution_program"])}<br>
-بيئي واجتماعي ES: {esc(row["es_information"])}</p>
+Change: {esc(row["proposed_change"])}<br>
+Difference: {esc(row["difference"])}<br>
+Cost/benefit: {esc(row["cost_benefit"])}<br>
+Life cycle: {esc(row["lifecycle_estimate"])}<br>
+Performance: {esc(row["performance_effect"])}<br>
+Work: {esc(row["proposed_work"])}<br>
+Program: {esc(row["execution_program"])}<br>
+ES: {esc(row["es_information"])}</p>
 {correct_form}
 <form method='post' action='/value-engineering/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

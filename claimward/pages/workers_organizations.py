@@ -18,21 +18,21 @@ def _options(choices: dict[str, str]) -> str:
 
 def _arrangement_inputs() -> str:
     return """
-<div><label>حالة الترتيب Arrangement state *</label>
+<div><label>Arrangement state *</label>
 <select name='arrangement_state' required>
-<option value=''>اختر — choose</option>
-<option value='provided'>اتوفّر — provided / enabled</option>
-<option value='not_yet'>لسه ما اتوفّرش — not yet provided</option>
+<option value=''>choose</option>
+<option value='provided'>provided / enabled</option>
+<option value='not_yet'>not yet provided</option>
 </select></div>
-<div><label>تاريخ الترتيب Arrangement date</label>
+<div><label>Arrangement date</label>
 <input name='arrangement_date' type='date'></div>
-<div><label>تفاصيل الترتيب Arrangement detail</label>
+<div><label>Arrangement detail</label>
 <input name='arrangement_detail'></div>
-<div><label>المقاول ما بيأثرش ولا يسيطر؟ Not influenced or controlled</label>
+<div><label>Not influenced or controlled</label>
 <select name='not_influenced'>
-<option value=''>اختر — choose</option>
-<option value='yes'>أيوه — yes</option>
-<option value='no'>لأ — no</option>
+<option value=''>choose</option>
+<option value='yes'>yes</option>
+<option value='no'>no</option>
 </select></div>"""
 
 
@@ -45,38 +45,36 @@ class WorkersOrganizationsMixin(PageHost):
         totals = self.store.workers_organizations_totals(contract_id)
         blocks = [self._workers_organizations_block(row) for row in rows]
         body = f"""
-<h1>منظمات العمال — Workers' organizations</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>حيث قوانين العمل بتعترف بحق العمال في تكوين منظمات من اختيارهم
-والانضمام لها والتفاوض الجماعي من غير تدخل، المقاول يلتزم
-بالقوانين دي، والمنظمات القائمة قانونًا والممثلين الشرعيين
-يُحترموا ويتوفّر لهم المعلومات اللازمة لتفاوض له معنى في وقته.
-وحيث القوانين بتقيّد منظمات العمال جدًا، المقاول يمكّن وسائل
-بديلة للتعبير عن الشكاوى وحماية الحقوق في ظروف وشروط الشغل،
-ومايسعاش للتأثير فيها أو السيطرة عليها. وممنوع التمييز أو
-الانتقام ضد اللي بيشارك أو يسعى يشارك في المنظمات أو التفاوض
-الجماعي أو الآليات البديلة. حالة القانون بتتختار صراحة من غير
-افتراضي، والمنظمة أو الوسيلة ومجموعة العمال ومرجع قانون العمل
-بيتكتبوا زي ما هم ومفيش قانون بيتخترع. حالة الترتيب صريحة
-(اتوفّر بتاريخ وتفاصيل أو لسه ما اتوفّرش مسمّى ضد البند ومفيش
-فترة مخترعة لكلمة «في وقته»)، وحالة حادثة التمييز أو الانتقام
-صريحة (مفيش أو حصلت بتاريخ ووصف وإجراء اتاخد).
-المصدر: World Bank SPD Small Works GCC 9.4.17
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Where labor laws recognize workers' rights to form and join
-organizations of their choosing and bargain collectively without
-interference, the Contractor complies and legally established
-organizations and legitimate representatives are respected and
-provided with information needed for meaningful negotiation in a
-timely manner; where laws substantially restrict organizations,
-alternative means are enabled without Contractor influence or
-control; no discrimination or retaliation for participation,
-GCC 9.4.17.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>القانون يعترف Recognizes</th>
-<th>يقيّد جدًا Substantially restricts</th><th>اتوفّر Provided</th>
-<th>لسه Not yet provided</th><th>مفيش حادثة No incident</th>
-<th>حصلت Occurred</th></tr>
+<h1>Workers' organizations</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Where labor laws recognize workers' right to form organizations
+of their choosing, join them, and bargain collectively without
+interference, the Contractor shall comply with those laws, and
+legally established organizations and legitimate representatives
+shall be respected and provided with the information needed for
+meaningful negotiation in a timely manner. Where the laws
+substantially restrict workers' organizations, the Contractor
+shall enable alternative means for expressing grievances and
+protecting rights regarding working conditions and terms of
+employment, and shall not seek to influence or control them.
+Discrimination or retaliation against anyone who participates or
+seeks to participate in the organizations, collective bargaining,
+or the alternative mechanisms is prohibited. The law state is
+chosen explicitly with no default, and the organization or means,
+the personnel group, and the labor-law reference are recorded as
+they are and no law is invented. The arrangement state is explicit
+(provided, with a date and detail, or not yet provided, named
+against the clause, with no interval invented for the words
+"in a timely manner"), and the discrimination or retaliation
+incident state is explicit (none, or occurred with a date, a
+description, and the action taken).
+Source: World Bank SPD Small Works GCC 9.4.17
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Recognizes</th>
+<th>Substantially restricts</th><th>Provided</th>
+<th>Not yet provided</th><th>No incident</th>
+<th>Occurred</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["recognizes"]}</td>
 <td class='num'>{totals["substantially_restricts"]}</td>
@@ -84,49 +82,47 @@ GCC 9.4.17.)</p>
 <td class='num'>{totals["not_yet"]}</td>
 <td class='num'>{totals["none"]}</td>
 <td class='num'>{totals["occurred"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات منظمات عمال — no workers' organizations entries yet.</p>"}
-<div class='card'><h2>سجل جديد — New entry</h2>
+{"".join(blocks) or "<p>no workers' organizations entries yet.</p>"}
+<div class='card'><h2>New entry</h2>
 <form method='post' action='/contracts/{contract_id}/workers-organizations'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>حالة القانون Law state *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Law state *</label>
 <select name='law_state' required>
-<option value=''>اختر — choose</option>{_options(LAW_STATES)}
+<option value=''>choose</option>{_options(LAW_STATES)}
 </select></div>
-<div><label>المنظمة أو الوسيلة Organization or means *</label>
+<div><label>Organization or means *</label>
 <input name='organization_name' required></div>
-<div><label>مجموعة العمال Personnel group *</label>
+<div><label>Personnel group *</label>
 <input name='personnel_group' required></div>
-<div><label>مرجع قانون العمل Labor-law reference *</label>
+<div><label>Labor-law reference *</label>
 <input name='law_reference' required></div>
-<div><label>تاريخ السريان Effective date *</label>
+<div><label>Effective date *</label>
 <input name='effective_date' type='date' required></div>
 {_arrangement_inputs()}
-{incident_inputs("حالة حادثة التمييز أو الانتقام Retaliation incident state")}
+{incident_inputs("Retaliation incident state")}
 </div>
-<button>سجل — Record entry</button></form></div>"""
-        return page("منظمات العمال", body)
+<button>Record entry</button></form></div>"""
+        return page("Workers' organizations", body)
 
     def _workers_organizations_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["organization_name"])}</h2>
-<p>{esc(row["personnel_group"])} | حالة القانون Law state: {esc(row["law_state"])}<br>
-مرجع قانون العمل Labor-law reference: {esc(row["law_reference"])}<br>
-من From: {esc(row["effective_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(workers_organizations_standing(row))}</strong></p>
+<p>{esc(row["personnel_group"])} | Law state: {esc(row["law_state"])}<br>
+Labor-law reference: {esc(row["law_reference"])}<br>
+From: {esc(row["effective_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(workers_organizations_standing(row))}</strong></p>
 <form method='post' action='/workers-organizations/{row["id"]}/correct'>
 <div class='grid'>
 {_arrangement_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الترتيب — Correct arrangement</button></form>
+<button class='secondary'>Correct arrangement</button></form>
 <form method='post' action='/workers-organizations/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

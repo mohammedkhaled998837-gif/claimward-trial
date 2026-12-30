@@ -13,40 +13,40 @@ _CORRECT_FIELDS = ENTRY_FIELDS[2:]
 
 def _entry_inputs() -> str:
     return """
-<div><label>الطرف Party *</label>
+<div><label>Party *</label>
 <input name='party' required></div>
-<div><label>نوع الطرف Party kind *</label>
+<div><label>Party kind *</label>
 <select name='party_kind' required>
-<option value=''>اختر — choose</option>
-<option value='borrower'>مقترض — borrower</option>
-<option value='beneficiary'>مستفيد من تمويل البنك — beneficiary of Bank financing</option>
-<option value='bidder'>مقدم عرض — bidder / applicant / proposer</option>
-<option value='consultant'>استشاري — consultant</option>
-<option value='contractor'>مقاول — contractor</option>
-<option value='supplier'>مورد — supplier</option>
-<option value='subcontractor'>مقاول باطن — sub-contractor</option>
-<option value='subconsultant'>استشاري باطن — sub-consultant</option>
-<option value='service_provider'>مقدم خدمة — service provider</option>
-<option value='agent_declared'>وكيل معلن — declared agent</option>
-<option value='agent_undeclared'>وكيل غير معلن — undeclared agent</option>
-<option value='personnel'>أفراد — personnel</option>
+<option value=''>choose</option>
+<option value='borrower'>borrower</option>
+<option value='beneficiary'>beneficiary of Bank financing</option>
+<option value='bidder'>bidder / applicant / proposer</option>
+<option value='consultant'>consultant</option>
+<option value='contractor'>contractor</option>
+<option value='supplier'>supplier</option>
+<option value='subcontractor'>sub-contractor</option>
+<option value='subconsultant'>sub-consultant</option>
+<option value='service_provider'>service provider</option>
+<option value='agent_declared'>declared agent</option>
+<option value='agent_undeclared'>undeclared agent</option>
+<option value='personnel'>personnel</option>
 </select></div>
-<div><label>المرحلة Phase *</label>
+<div><label>Phase *</label>
 <select name='phase' required>
-<option value=''>اختر — choose</option>
-<option value='procurement'>عملية الشراء — procurement process</option>
-<option value='selection'>الاختيار — selection</option>
-<option value='contract_execution'>تنفيذ العقد — contract execution</option>
+<option value=''>choose</option>
+<option value='procurement'>procurement process</option>
+<option value='selection'>selection</option>
+<option value='contract_execution'>contract execution</option>
 </select></div>
-<div><label>الوضع Standing *</label>
+<div><label>Standing *</label>
 <select name='standing_kind' required>
-<option value=''>اختر — choose</option>
-<option value='observed'>اتلاحظ الالتزام — observed</option>
-<option value='concern'>فيه قلق — concern</option>
+<option value=''>choose</option>
+<option value='observed'>observed</option>
+<option value='concern'>concern</option>
 </select></div>
-<div><label>بيان الالتزام Statement</label>
+<div><label>Statement</label>
 <input name='statement'></div>
-<div><label>تفاصيل القلق Concern detail</label>
+<div><label>Concern detail</label>
 <input name='concern_detail'></div>"""
 
 
@@ -59,60 +59,61 @@ class EthicsRequirementsMixin(PageHost):
         totals = self.store.ethics_requirements_totals(contract_id)
         blocks = [self._ethics_requirements_block(row) for row in rows]
         body = f"""
-<h1>متطلب الأخلاقيات — Ethics requirement</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>البنك بيطلب من المقترضين (بما فيهم المستفيدين من تمويل
-البنك) ومقدمي العروض والاستشاريين والمقاولين والموردين
-ومقاولي واستشاريي الباطن ومقدمي الخدمات وأي وكلاء (معلنين
-أو غير معلنين) وأفرادهم، مراعاة أعلى معايير الأخلاقيات
-أثناء عملية الشراء والاختيار وتنفيذ عقود ممولة من البنك،
-والامتناع عن الغش والفساد (Appendix A 2.1). كل سجل تعهد
-طرف واحد: المرجع والتاريخ والطرف بيتكتبوا زي ما هما.
-نوع الطرف والمرحلة والوضع صريحين من غير افتراضي: التزام
-متلاحظ ببيانه ومن غير نص قلق، أو قلق بتفاصيله ومن غير
-بيان وبيتمسّى كده ضد البند، والخانات المتقاطعة بتترفض.
-المصدر: World Bank SPD Small Works Appendix A 2.1
+<h1>Ethics requirement</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Bank requires Borrowers (including beneficiaries of Bank
+financing) and bidders, consultants, contractors, suppliers,
+sub-contractors, sub-consultants, service providers and any
+agents (declared or undeclared) and their personnel to observe
+the highest standard of ethics during the procurement process,
+selection and execution of Bank-financed contracts, and to
+refrain from Fraud and Corruption (Appendix A 2.1). Each record
+is one party undertaking: the reference, date and party are
+written as they are. The party kind, phase and standing are
+explicit with no default: observed compliance with its statement
+and no concern text, or a concern with its detail and no
+statement, named so against the clause, and crossed fields are
+refused.
+Source: World Bank SPD Small Works Appendix A 2.1
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Bank requires the parties named in Appendix A 2.1 to
 observe the highest standard of ethics during procurement,
 selection and contract execution, and refrain from Fraud
 and Corruption.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>التزام متلاحظ Observed</th>
-<th>قلق Concern</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Observed</th>
+<th>Concern</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["observed"]}</td>
 <td class='num'>{totals["concern"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات متطلب أخلاقيات — no ethics requirement records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no ethics requirement records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/ethics-requirements'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>تاريخ التسجيل Recorded on *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Recorded on *</label>
 <input name='recorded_on' required></div>
 {_entry_inputs()}
 </div>
-<button>سجل — Record ethics requirement</button></form></div>"""
-        return page("متطلب الأخلاقيات", body)
+<button>Record ethics requirement</button></form></div>"""
+        return page("Ethics requirement", body)
 
     def _ethics_requirements_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>تاريخ التسجيل Recorded on: {esc(row["recorded_on"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(ethics_requirements_standing(row))}</strong></p>
+<p>Recorded on: {esc(row["recorded_on"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(ethics_requirements_standing(row))}</strong></p>
 <form method='post' action='/ethics-requirements/{row["id"]}/correct'>
 <div class='grid'>
 {_entry_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح السجل — Correct ethics requirement</button></form>
+<button class='secondary'>Correct ethics requirement</button></form>
 <form method='post' action='/ethics-requirements/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

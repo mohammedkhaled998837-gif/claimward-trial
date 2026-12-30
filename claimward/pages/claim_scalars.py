@@ -25,7 +25,7 @@ class ClaimScalarsMixin(PageHost):
         known_ids = {str(item["id"]) for item in items}
         # A quantity field for an item that is not on this contract
         # (current_99999=7), or under a noncanonical spelling of a
-        # real one (current_01, current_١), must never vanish
+        # real one (current_01, or current_ with an Arabic-Indic digit), must never vanish
         # silently: the entered quantity is refused by name, nothing
         # is saved.  A blank such field entered nothing, so it stays
         # harmless.  Ids compare as text, so a 5000-digit field is
@@ -42,9 +42,7 @@ class ClaimScalarsMixin(PageHost):
             if not entered or parsed[1] in known_ids:
                 continue
             errors.append(
-                f"خانة {field} فيها كمية {entered} لبند "
-                f"{parsed[1]}، والبند ده مش موجود في العقد ده "
-                f"— quantity field {field}={entered} names item "
+                f"quantity field {field}={entered} names item "
                 f"{parsed[1]}, which does not exist on this "
                 f"contract; the quantity would vanish unnamed. "
                 f"Nothing was saved."
@@ -62,8 +60,8 @@ class ClaimScalarsMixin(PageHost):
             if current is not None and cum is not None:
                 if prev_qty + current != cum:
                     errors.append(
-                        f"بند {item['code']}: السابق المعتمد {prev_qty} + "
-                        f"الحالي {current} لا يساوي التراكمي المكتوب {cum}"
+                        f"Item {item['code']}: certified previous {prev_qty} + "
+                        f"current {current} does not equal the written cumulative {cum}"
                     )
                     continue
             elif current is not None:
@@ -74,7 +72,7 @@ class ClaimScalarsMixin(PageHost):
                 # quantities or a no-work confirmation naming the items.
                 continue
             if cum < 0:
-                errors.append(f"بند {item['code']}: كمية تراكمية سالبة {cum}")
+                errors.append(f"Item {item['code']}: negative cumulative quantity {cum}")
                 continue
             quantities[item["id"]] = cum
         return quantities, errors
@@ -130,13 +128,7 @@ class ClaimScalarsMixin(PageHost):
         effect = self._ld_target(contract, delay, revised) - prev_ld
         refund = -effect
         return [
-            f"أيام التأخير التراكمية السابق المعتمد {fmt_plain(prev_days)} "
-            f"يوم، والمكتوب {fmt_plain(delay)} يوم — النقص ده تصحيح "
-            f"بيرجّع {fmt(refund)} {contract['currency']} من غرامة "
-            f"اتخصمت واعتمدت قبل كده (أثره على هذا المستخلص "
-            f"{fmt(effect)}). اكتب سبب التصحيح (مدّ معتمد EOT مثلًا) "
-            f"في خانة سبب تصحيح أيام التأخير، أو اكتب "
-            f"{fmt_plain(prev_days)} زي السابق المعتمد. Cumulative delay "
+            f"Cumulative delay "
             f"days drop from the previous certified "
             f"{fmt_plain(prev_days)} to {fmt_plain(delay)}, refunding "
             f"{fmt(refund)} {contract['currency']} of damages already "
@@ -163,8 +155,8 @@ class ClaimScalarsMixin(PageHost):
         errors = []
         values: dict[str, Any] = {}
         manual_only = (
-            ("retention_release", "صرف المحتجز", (contract or {}).get("retention_release_mode") == "manual"),
-            ("advance_recovery", "استرداد الدفعة", (contract or {}).get("advance_recovery_method") == "manual"),
+            ("retention_release", "retention release", (contract or {}).get("retention_release_mode") == "manual"),
+            ("advance_recovery", "advance recovery", (contract or {}).get("advance_recovery_method") == "manual"),
         )
         for name, label, is_manual in manual_only:
             try:
@@ -174,19 +166,19 @@ class ClaimScalarsMixin(PageHost):
                 continue
             if value is None:
                 if is_manual:
-                    errors.append(f"{label} مطلوب — اكتب 0 لو مفيش ({name})")
+                    errors.append(f"{label} is required — write 0 if none ({name})")
                 else:
                     # Manual-only field on a non-manual contract:
                     # blank submits as no manual amount.
                     values[name] = ZERO
                 continue
             if value < 0:
-                errors.append(f"{label} لا يكون سالبًا")
+                errors.append(f"{label} must not be negative")
                 continue
             values[name] = value
         is_final_raw = _first(form, "is_final")
         if is_final_raw not in ("yes", "no", "retention_release"):
-            errors.append("حدد نوع المستخلص — state interim, final, or retention release")
+            errors.append("state interim, final, or retention release")
         values["is_final"] = {"yes": True, "no": False, "retention_release": "retention_release"}.get(
             is_final_raw, False
         )
@@ -202,18 +194,10 @@ class ClaimScalarsMixin(PageHost):
                 errors.append(str(exc))
                 cert_date = ""
         if is_final_raw == "yes" and contract and not contract.get("completion_date"):
-            errors.append(
-                "تاريخ الإتمام التعاقدي مش مسجل في إعدادات العقد — "
-                "صحّح الإعدادات قبل المستخلص الختامي عشان أيام "
-                "التأخير تتحسب وتتفحص. Contract completion date is "
-                "not recorded; correct the settings before the final "
-                "claim."
-            )
+            errors.append("Contract completion date is not recorded; correct the settings before the final claim.")
         if is_final_raw == "yes" and not cert_date:
             errors.append(
-                "تاريخ شهادة الإتمام مطلوب للمستخلص الختامي — the "
-                "completion certificate date is required on the final "
-                "claim; delay days are derived from it"
+                "the completion certificate date is required on the final claim; delay days are derived from it"
             )
         values["completion_certificate_date"] = cert_date
         derived_days = None
@@ -237,17 +221,13 @@ class ClaimScalarsMixin(PageHost):
         # An early final claim must not silently lose (or invent) bonus.
         if is_final_raw == "yes" and derived_early_days and contract and not contract.get("bonus_rate_kind"):
             errors.append(
-                f"الإتمام بدري {fmt_plain(derived_early_days)} يوم ومكافأة الإنهاء المبكر "
-                "مش مسجلة في إعدادات العقد — سجّل المعدل والحد من PCC أو اختر "
-                "صراحة مفيش مكافأة قبل المستخلص الختامي. Early completion by "
+                f"Early completion by "
                 f"{fmt_plain(derived_early_days)} days but the early-completion bonus "
                 "is not recorded in contract settings; record the PCC bonus rate/cap "
                 "or explicitly choose no bonus. Nothing was saved."
             )
         try:
-            acceleration = parse_optional_decimal(
-                _first(form, "acceleration_days_paid"), "أيام التعجيل المدفوعة acceleration days paid"
-            )
+            acceleration = parse_optional_decimal(_first(form, "acceleration_days_paid"), "acceleration days paid")
         except ValueError as exc:
             errors.append(str(exc))
             acceleration = None
@@ -255,21 +235,16 @@ class ClaimScalarsMixin(PageHost):
         if is_final_raw == "yes" and derived_early_days and bonus_active and acceleration is None:
             if not any("acceleration" in e for e in errors):
                 errors.append(
-                    "أيام التعجيل المدفوعة مطلوبة للمكافأة — اكتب 0 لو مفيش أيام "
-                    "تعجيل مدفوعة (acceleration_days_paid is required; GCC 52.1 "
+                    "(acceleration_days_paid is required; GCC 52.1 "
                     "deducts paid acceleration days from early days). Nothing was saved."
                 )
         if acceleration is not None:
             if acceleration < 0 or acceleration != acceleration.to_integral_value():
-                errors.append(
-                    "أيام التعجيل المدفوعة عدد صحيح غير سالب — acceleration_days_paid "
-                    "must be a whole number, write 0 if none. Nothing was saved."
-                )
+                errors.append("acceleration_days_paid must be a whole number, write 0 if none. Nothing was saved.")
                 acceleration = None
             elif derived_early_days is not None and acceleration > derived_early_days:
                 errors.append(
-                    f"أيام التعجيل المدفوعة {fmt_plain(acceleration)} أكتر من أيام الإنهاء "
-                    f"المبكر {fmt_plain(derived_early_days)} — acceleration_days_paid "
+                    f"acceleration_days_paid "
                     f"{fmt_plain(acceleration)} exceeds early days {fmt_plain(derived_early_days)}. "
                     "Nothing was saved."
                 )
@@ -278,12 +253,12 @@ class ClaimScalarsMixin(PageHost):
         reason = _first(form, "delay_days_reason").strip()
         values["delay_days_reason"] = reason
         try:
-            delay = parse_optional_decimal(_first(form, "delay_days"), "أيام التأخير")
+            delay = parse_optional_decimal(_first(form, "delay_days"), "delay days")
         except ValueError as exc:
             errors.append(str(exc))
             delay = None
         if delay is not None and delay < 0:
-            errors.append("أيام التأخير لا تكون سالبة")
+            errors.append("delay days must not be negative")
             delay = None
         # Sanity bound only: 999999 days is ~2,737 years,
         # a typing error, not a delay the program may silently store
@@ -292,26 +267,25 @@ class ClaimScalarsMixin(PageHost):
         # payment-due and defects bounds in the contract settings.
         if delay is not None and delay > 36500:
             errors.append(
-                f"أيام التأخير {fmt_plain(delay)} يوم فوق حد 36500 يوم "
-                f"(100 سنة) — delay_days {fmt_plain(delay)} is above the "
+                f"delay_days {fmt_plain(delay)} is above the "
                 f"36500-day maximum; check for extra digits. "
                 f"Nothing was saved."
             )
             delay = None
-        if delay is None and not any("أيام التأخير" in e for e in errors):
+        if delay is None and not any("delay days" in e or "delay_days" in e for e in errors):
             if derived_days is not None:
                 delay = derived_days
             else:
                 errors.append(
-                    "أيام التأخير مطلوبة — اكتب 0 لو مفيش تأخير، أو "
-                    "سجّل تاريخ شهادة الإتمام وسيحسبها البرنامج منه "
-                    "(delay_days)"
+                    "delay days are required — write 0 if there is no delay, or "
+                    "record the completion certificate date and the program will "
+                    "derive them from it (delay_days)"
                 )
         if delay is not None and derived_days is not None and delay != derived_days and not reason:
             errors.append(
-                f"أيام التأخير المكتوبة {delay} مختلفة عن المحسوبة من "
-                f"شهادة الإتمام {derived_days} يوم — اكتب سبب التصحيح "
-                "(مدّ معتمد مثلًا) في خانة سبب تصحيح أيام التأخير"
+                f"Written delay days {delay} differ from those derived from "
+                f"the completion certificate {derived_days} days — write the correction reason "
+                "(an approved extension, for example) in the delay-days correction reason field"
             )
         if contract is not None and previous_delay is not None:
             prev_days, prev_ld = previous_delay
@@ -319,7 +293,9 @@ class ClaimScalarsMixin(PageHost):
             values["delay_days_previous_cumulative"] = prev_days
         values["delay_days"] = delay if delay is not None else ZERO
         try:
-            price_manual = parse_optional_decimal(_first(form, "price_adjustment_manual"), "مبلغ فروق أسعار/تصحيح مؤشر")
+            price_manual = parse_optional_decimal(
+                _first(form, "price_adjustment_manual"), "price-adjustment / index-correction amount"
+            )
         except ValueError as exc:
             errors.append(str(exc))
             price_manual = None
@@ -329,7 +305,5 @@ class ClaimScalarsMixin(PageHost):
         if too_long:
             errors.append(too_long)
         if values["price_adjustment_manual"] and not values["price_adjustment_reason"]:
-            errors.append(
-                "سبب مبلغ فروق الأسعار/تصحيح المؤشر مطلوب — a manual price-adjustment amount needs a written reason"
-            )
+            errors.append("a manual price-adjustment amount needs a written reason")
         return values, errors

@@ -57,27 +57,25 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "key_personnel": "Key Personnel (GCC 9.1) — أفراد رئيسيون",
-    "equipment": "Equipment (GCC 9.1) — معدات",
-    "other_personnel": "other personnel (GCC 9.1) — أفراد آخرون",
+    "key_personnel": "Key Personnel (GCC 9.1)",
+    "equipment": "Equipment (GCC 9.1)",
+    "other_personnel": "other personnel (GCC 9.1)",
 }
 
 SOURCES = {
-    "bid": "identified in the Bid — مذكور في العطاء",
-    "pm_approved_other": "other, for Project Manager approval — آخر لاعتماد مدير المشروع",
-    "replacement": "proposed replacement — بديل مقترح",
+    "bid": "identified in the Bid",
+    "pm_approved_other": "other, for Project Manager approval",
+    "replacement": "proposed replacement",
 }
 
 GROUNDS = {
-    "misconduct": "(a) persists in misconduct or lack of care — سوء سلوك أو إهمال متكرر",
-    "incompetent": "(b) carries out duties incompetently or negligently — أداء غير كفء أو مهمل",
-    "noncompliance": "(c) fails to comply with the Contract — عدم الالتزام بالعقد",
-    "safety_health_environment": (
-        "(d) conduct prejudicial to safety, health or the environment — سلوك يضر بالسلامة أو الصحة أو البيئة"
-    ),
-    "fraud_corruption": "(e) Fraud and Corruption on reasonable evidence — غش وفساد بدليل معقول",
-    "recruited_from_employer": "(f) recruited from the Employer's Personnel — مُستقطب من أفراد صاحب العمل",
-    "code_of_conduct": "(g) breaches the Code of Conduct — مخالفة كود السلوك",
+    "misconduct": "(a) persists in misconduct or lack of care",
+    "incompetent": "(b) carries out duties incompetently or negligently",
+    "noncompliance": "(c) fails to comply with the Contract",
+    "safety_health_environment": "(d) conduct prejudicial to safety, health or the environment",
+    "fraud_corruption": "(e) Fraud and Corruption on reasonable evidence",
+    "recruited_from_employer": "(f) recruited from the Employer's Personnel",
+    "code_of_conduct": "(g) breaches the Code of Conduct",
 }
 
 

@@ -10,3 +10,17 @@ Manager shall provide instructions clarifying queries about these
 GCC, GCC 2.1. Basis is explicit with no default; not yet
 instructed is named awaiting the clarifying instruction with no
 interval invented.)
+
+- Each record is one query: the clause or word queried, its text, who
+  asked, and its date are typed exactly as they are, and the
+  interpretation basis is chosen explicitly from the clause's own rules
+  (gender, singular and plural, heading, normal meaning, defined term)
+  with no default.
+- The instruction state is explicit: issued by the Project Manager, with
+  a date not before the query date and its text and reference exactly as
+  typed; or not yet issued, named awaiting the clarifying instruction,
+  with no period invented.
+- Correcting the instruction state, cancelling, and restoring each need
+  a written reason and preserve the history; an archived contract
+  refuses creation, correction, and cancelling.
+- Source: World Bank SPD Small Works Sep 2025 GCC 2.1.

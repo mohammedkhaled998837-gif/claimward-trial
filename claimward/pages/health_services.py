@@ -13,21 +13,21 @@ _CORRECT_FIELDS = ENTRY_FIELDS[4:]
 
 def _count_inputs() -> str:
     return """
-<div><label>علاجات Treatments (non-safety disease/illness) *</label>
+<div><label>Treatments (non-safety disease/illness) *</label>
 <input name='treatments' required></div>
-<div><label>تشخيصات Diagnoses *</label>
+<div><label>Diagnoses *</label>
 <input name='diagnoses' required></div>"""
 
 
 def _state_inputs() -> str:
     return """
-<div><label>حالة المعلومات/التدريب Information/training state *</label>
+<div><label>Information/training state *</label>
 <select name='info_state' required>
-<option value=''>اختر — choose</option>
-<option value='provided'>اتقدمت معلومات/تدريب — information and/or training provided</option>
-<option value='not_yet'>لسه ما اتسجلتش — not yet recorded</option>
+<option value=''>choose</option>
+<option value='provided'>information and/or training provided</option>
+<option value='not_yet'>not yet recorded</option>
 </select></div>
-<div><label>المعلومات/التدريب Information and/or training</label>
+<div><label>Information and/or training</label>
 <input name='info_training'></div>"""
 
 
@@ -40,71 +40,72 @@ class HealthServicesMixin(PageHost):
         totals = self.store.health_service_totals(contract_id)
         blocks = [self._health_service_block(row) for row in rows]
         body = f"""
-<h1>خدمات الصحة — Health services</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتشمل خدمات الصحة: مقدم الخدمة، والمعلومات
-و/أو التدريب، ومكان العيادة، وعدد علاجات وتشخيصات الأمراض
-غير المرتبطة بالسلامة (من غير أسماء — no names to be
-provided) (Appendix B(g)). كل سجل مقدم/عيادة واحدة في فترة
-تقرير واحدة: المرجع والمقدم ومكان العيادة وفترة التقرير
-بيتكتبوا زي ما هما، والعلاجات والتشخيصات أعداد كاملة زي ما
-اتكتبت (الصفر مسموح، والسالب وغير الكامل بيترفض بالاسم)
-ومفيش أسماء مرضى بتتسجل. حالة المعلومات/التدريب صريحة من
-غير افتراضي: اتقدمت بنصها زي ما اتكتب؛ أو لسه ما اتسجلتش
-من غير نص وبيتمسّى كده ضد البند والبند ما قالش فترة فمفيش
-فترة بتتخترع.
-المصدر: World Bank SPD Small Works Appendix B(g)
+<h1>Health services</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports include health services: the provider,
+information and/or training, the clinic location, and the
+number of treatments and diagnoses of non-safety-related
+diseases (no names to be
+provided) (Appendix B(g)). Each record is one
+provider/clinic in one reporting period: the reference,
+provider, clinic location and reporting period are written
+as they are, and treatments and diagnoses are whole numbers
+as written (zero is allowed, and negative and non-whole
+values are refused by name) and no patient names are
+recorded. The information/training state is explicit with no
+default: provided, with its text as written; or not yet
+recorded, without text and named so against the clause, and
+the clause said no period so no period is invented.
+Source: World Bank SPD Small Works Appendix B(g)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Health services: provider of health services, information
 and/or training, location of clinic, number of non-safety
 disease or illness treatments and diagnoses (no names to be
 provided), Appendix B(g).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>علاجات Treatments</th>
-<th>تشخيصات Diagnoses</th><th>اتقدمت Provided</th>
-<th>لسه Not yet</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Treatments</th>
+<th>Diagnoses</th><th>Provided</th>
+<th>Not yet</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["treatments"]}</td>
 <td class='num'>{totals["diagnoses"]}</td>
 <td class='num'>{totals["provided"]}</td>
 <td class='num'>{totals["not_yet"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات خدمات صحة — no health services records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no health services records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/health-services'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>مقدم الخدمة Provider of health services *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Provider of health services *</label>
 <input name='provider' required></div>
-<div><label>مكان العيادة Location of clinic *</label>
+<div><label>Location of clinic *</label>
 <input name='clinic_location' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_count_inputs()}
 {_state_inputs()}
 </div>
-<button>سجل — Record health services</button></form></div>"""
-        return page("خدمات الصحة", body)
+<button>Record health services</button></form></div>"""
+        return page("Health services", body)
 
     def _health_service_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["provider"])}</h2>
-<p>مكان العيادة Clinic location: {esc(row["clinic_location"])}<br>
-فترة التقرير Reporting period: {esc(row["reporting_period"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(health_service_standing(row))}</strong></p>
+<p>Clinic location: {esc(row["clinic_location"])}<br>
+Reporting period: {esc(row["reporting_period"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(health_service_standing(row))}</strong></p>
 <form method='post' action='/health-services/{row["id"]}/correct'>
 <div class='grid'>
 {_count_inputs()}
 {_state_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الأعداد والحالة — Correct counts and state</button></form>
+<button class='secondary'>Correct counts and state</button></form>
 <form method='post' action='/health-services/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

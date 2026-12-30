@@ -26,29 +26,24 @@ class NextClaimMixin(PageHost):
             result = self._forecast_block(forecast)
             export_link = (
                 f" | <a href='/contracts/{contract_id}/next-claim-forecast.csv"
-                f"?expected_pct={esc(raw_pct.strip())}'>تصدير CSV — Export</a>"
+                f"?expected_pct={esc(raw_pct.strip())}'>Export</a>"
             )
         body = f"""
-<h1>توقع المستخلص الجاي — Next-claim forecast</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a>{export_link}</p>
-<p>التوقع من الشغل المقاس ولسه ما اتعتمدش (كميات أحدث
-مستخلص مسودة أو مقدّم ناقص المعتمد بند بند) زائد تغيّر
-موقف المواد في الموقع من آخر اعتماد. نسبة الاعتماد
-المتوقعة انت اللي تكتبها كل مرة — مفيش نسبة افتراضية.
-الأرقام إجمالية قبل الاحتجاز واسترداد الدفعة المقدمة
-والغرامات. (Forecast from measured-but-uncertified work —
-the latest draft or submitted claim's cumulative quantities
-minus certified, item by item — plus the change in the
-materials-on-site position since certification. The expected
-certification percentage is yours to enter every time; none
-is assumed. Figures are gross, before retention, advance
-recovery and damages.)</p>
+<h1>Next-claim forecast</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a>{export_link}</p>
+<p>Forecast from measured-but-uncertified work — the latest
+draft or submitted claim's cumulative quantities minus
+certified, item by item — plus the change in the
+materials-on-site position since the last certification. The
+expected certification percentage is yours to enter every
+time; none is assumed. Figures are gross, before retention,
+advance recovery and damages.</p>
 <form method='get' action='/contracts/{contract_id}/next-claim-forecast'>
-<div><label>نسبة الاعتماد المتوقعة % Expected certification % *</label>
+<div><label>Expected certification % *</label>
 <input name='expected_pct' value='{esc(raw_pct)}' required></div>
-<button>احسب التوقع — Forecast</button></form>
+<button>Forecast</button></form>
 {result}"""
-        return page("توقع المستخلص الجاي", body)
+        return page("Next-claim forecast", body)
 
     def _forecast_block(self, forecast: dict[str, Any]) -> str:
         rows = "".join(
@@ -61,36 +56,36 @@ recovery and damages.)</p>
             for line in forecast["lines"]
         )
         open_text = (
-            f"مستخلص {forecast['open_claim_number']} ({esc(forecast['open_claim_status'])})"
+            f"Claim {forecast['open_claim_number']} ({esc(forecast['open_claim_status'])})"
             if forecast["open_claim_number"] is not None
-            else "مفيش مستخلص مفتوح — no open claim"
+            else "no open claim"
         )
         return f"""
-<div class='card'><h2>التوقع — Forecast ({esc(forecast["currency"])})</h2>
-<p>أساس القياس Measured from: {open_text} |
-نسبة الاعتماد المتوقعة Expected %: {esc(forecast["expected_pct"])}</p>
-<table><tr><th>بند Item</th><th>وصف Description</th>
-<th>كمية معتمدة Certified qty</th><th>قيمة معتمدة Certified</th>
-<th>كمية مقاسة Measured qty</th><th>قيمة مقاسة Measured</th>
-<th>لسه ما اتعتمدش Uncertified</th></tr>{rows}</table>
+<div class='card'><h2>Forecast ({esc(forecast["currency"])})</h2>
+<p>Measured from: {open_text} |
+Expected %: {esc(forecast["expected_pct"])}</p>
+<table><tr><th>Item</th><th>Description</th>
+<th>Certified qty</th><th>Certified</th>
+<th>Measured qty</th><th>Measured</th>
+<th>Uncertified</th></tr>{rows}</table>
 <table>
-<tr><td>شغل معتمد تراكمي Certified work (cumulative)</td>
+<tr><td>Certified work (cumulative)</td>
 <td class='num'>{fmt(forecast["certified_work_cum"])}</td></tr>
-<tr><td>شغل مقاس تراكمي Measured work (cumulative)</td>
+<tr><td>Measured work (cumulative)</td>
 <td class='num'>{fmt(forecast["measured_work_cum"])}</td></tr>
-<tr><td>شغل مقاس لسه ما اتعتمدش Measured, uncertified</td>
+<tr><td>Measured, uncertified</td>
 <td class='num'>{fmt(forecast["uncertified_work"])}</td></tr>
-<tr><td>مواد في الموقع دلوقتي Materials on site now</td>
+<tr><td>Materials on site now</td>
 <td class='num'>{fmt(forecast["materials_on_site_cum"])}</td></tr>
-<tr><td>مواد معتمدة قبل كده Materials already certified</td>
+<tr><td>Materials already certified</td>
 <td class='num'>{fmt(forecast["materials_certified_cum"])}</td></tr>
-<tr><td>تغيّر المواد Materials change</td>
+<tr><td>Materials change</td>
 <td class='num'>{fmt(forecast["materials_delta"])}</td></tr>
-<tr><td><strong>إجمالي المستخلص الجاي المتوقع Forecast gross</strong></td>
+<tr><td><strong>Forecast gross</strong></td>
 <td class='num'><strong>{fmt(forecast["forecast_gross"])}</strong></td></tr>
-<tr><td><strong>المتوقع اعتماده Expected certified gross</strong></td>
+<tr><td><strong>Expected certified gross</strong></td>
 <td class='num'><strong>{fmt(forecast["expected_certified_gross"])}</strong></td></tr>
-<tr><td>الباقي بعد المتوقع Remaining after expected</td>
+<tr><td>Remaining after expected</td>
 <td class='num'>{fmt(forecast["remaining_after_expected"])}</td></tr>
 </table></div>"""
 

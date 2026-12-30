@@ -13,21 +13,21 @@ _CORRECT_FIELDS = ENTRY_FIELDS[2:]
 
 def _count_inputs() -> str:
     return """
-<div><label>عدد اجتماعات التول بوكس Number of toolbox talks *</label>
+<div><label>Number of toolbox talks *</label>
 <input name='talks' required></div>
-<div><label>عمال خدوا تدريب سلامة وصحة مهنية وبيئي واجتماعي Workers receiving Occupational Health and Safety (OHS), environmental and social training *</label>
+<div><label>Workers receiving Occupational Health and Safety (OHS), environmental and social training *</label>
 <input name='workers_trained' required></div>"""
 
 
 def _state_inputs() -> str:
     return """
-<div><label>حالة الاجتماعات Toolbox talks state *</label>
+<div><label>Toolbox talks state *</label>
 <select name='talks_state' required>
-<option value=''>اختر — choose</option>
-<option value='held'>اتعملت — toolbox talks held</option>
-<option value='not_yet'>لسه ما اتعملتش — toolbox talks not yet held</option>
+<option value=''>choose</option>
+<option value='held'>toolbox talks held</option>
+<option value='not_yet'>toolbox talks not yet held</option>
 </select></div>
-<div><label>تواريخ الاجتماعات Dates of toolbox talks</label>
+<div><label>Dates of toolbox talks</label>
 <input name='talk_dates'></div>"""
 
 
@@ -40,64 +40,65 @@ class ToolboxTalksMixin(PageHost):
         totals = self.store.toolbox_talk_totals(contract_id)
         blocks = [self._toolbox_talk_block(row) for row in rows]
         body = f"""
-<h1>اجتماعات التول بوكس والتدريب — Toolbox talks and training</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتشمل التدريب: عدد وتواريخ اجتماعات التول
-بوكس، وعدد العمال اللي خدوا تدريب سلامة وصحة مهنية وبيئي
-واجتماعي (Appendix B(i)(ii)). كل سجل فترة تقرير واحدة:
-المرجع وفترة التقرير بيتكتبوا زي ما هما، وعدد الاجتماعات
-والعمال أعداد كاملة زي ما اتكتبت (الصفر مسموح، والسالب وغير
-الكامل بيترفض بالاسم). حالة الاجتماعات صريحة من غير
-افتراضي: اتعملت بعدد واحد على الأقل وتواريخها زي ما اتكتبت
-وكل تاريخ سليم؛ أو لسه ما اتعملتش بصفر ومن غير تواريخ
-وبيتمسّى كده ضد البند والبند ما قالش فترة فمفيش فترة
-بتتخترع.
-المصدر: World Bank SPD Small Works Appendix B(i)(ii)
+<h1>Toolbox talks and training</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports include training: the number and dates of
+toolbox talks, and the number of workers who received
+occupational health and safety, environmental and social
+training (Appendix B(i)(ii)). Each record is one reporting
+period: the reference and reporting period are written exactly
+as they are, and the numbers of talks and workers are whole
+numbers exactly as written (zero is allowed, and negative and
+non-whole numbers are refused by name). The talks state is
+explicit with no default: held, with at least one and its
+dates exactly as written and every date valid; or not yet
+held, with zero and no dates, and named as such against the
+clause, and the clause stated no period so no period is
+invented.
+Source: World Bank SPD Small Works Appendix B(i)(ii)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Training: number and dates of toolbox talks, number of
 workers receiving Occupational Health and Safety (OHS),
 environmental and social training, Appendix B(i)(ii).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اجتماعات Toolbox talks</th>
-<th>عمال اتدربوا Workers trained</th><th>اتعملت Held</th>
-<th>لسه Not yet</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Toolbox talks</th>
+<th>Workers trained</th><th>Held</th>
+<th>Not yet</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["talks"]}</td>
 <td class='num'>{totals["workers_trained"]}</td>
 <td class='num'>{totals["held"]}</td>
 <td class='num'>{totals["not_yet"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات اجتماعات تول بوكس — no toolbox talks records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no toolbox talks records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/toolbox-talks'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_count_inputs()}
 {_state_inputs()}
 </div>
-<button>سجل — Record toolbox talks</button></form></div>"""
-        return page("اجتماعات التول بوكس", body)
+<button>Record toolbox talks</button></form></div>"""
+        return page("Toolbox talks", body)
 
     def _toolbox_talk_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>فترة التقرير Reporting period: {esc(row["reporting_period"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(toolbox_talk_standing(row))}</strong></p>
+<p>Reporting period: {esc(row["reporting_period"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(toolbox_talk_standing(row))}</strong></p>
 <form method='post' action='/toolbox-talks/{row["id"]}/correct'>
 <div class='grid'>
 {_count_inputs()}
 {_state_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الأعداد والحالة — Correct counts and state</button></form>
+<button class='secondary'>Correct counts and state</button></form>
 <form method='post' action='/toolbox-talks/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

@@ -26,32 +26,32 @@ def _options(choices: dict[str, str]) -> str:
 
 def _mutable_inputs() -> str:
     return f"""
-<div><label>الأثر Effect *</label>
+<div><label>Effect *</label>
 <select name='effect' required>
-<option value=''>اختر — choose</option>{_options(EFFECTS)}</select></div>
-<div><label>الإنذار المبكر Early warning *</label>
+<option value=''>choose</option>{_options(EFFECTS)}</select></div>
+<div><label>Early warning *</label>
 <select name='early_warning' required>
-<option value=''>اختر — choose</option>{_options(EARLY_WARNING)}</select></div>
-<div><label>مرجع الإنذار Warning reference</label>
+<option value=''>choose</option>{_options(EARLY_WARNING)}</select></div>
+<div><label>Warning reference</label>
 <input name='warning_reference'></div>
-<div><label>تاريخ الإنذار Warning date</label>
+<div><label>Warning date</label>
 <input name='warning_date' type='date'></div>
-<div><label>أساس التوقع Forecast basis *</label>
+<div><label>Forecast basis *</label>
 <select name='forecast_basis' required>
-<option value=''>اختر — choose</option>{_options(FORECAST_BASES)}</select></div>
-<div><label>مرجع التوقع Forecast reference</label>
+<option value=''>choose</option>{_options(FORECAST_BASES)}</select></div>
+<div><label>Forecast reference</label>
 <input name='forecast_reference'></div>
-<div><label>قرار مدير المشروع PM decision *</label>
+<div><label>PM decision *</label>
 <select name='decision' required>
-<option value=''>اختر — choose</option>{_options(DECISIONS)}</select></div>
-<div><label>مرجع القرار Decision reference</label>
+<option value=''>choose</option>{_options(DECISIONS)}</select></div>
+<div><label>Decision reference</label>
 <input name='decision_reference'></div>
-<div><label>تاريخ القرار Decision date</label>
+<div><label>Decision date</label>
 <input name='decision_date' type='date'></div>
-<div><label>زيادة السعر Price increase</label>
+<div><label>Price increase</label>
 <input name='price_increase'></div>
-<div><label>العملة Currency</label><input name='currency'></div>
-<div><label>أيام التمديد Extension days</label>
+<div><label>Currency</label><input name='currency'></div>
+<div><label>Extension days</label>
 <input name='extension_days'></div>"""
 
 
@@ -71,38 +71,39 @@ class CompensationEventsMixin(PageHost):
             or "—"
         )
         body = f"""
-<h1>أحداث التعويض — Compensation events</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>أحداث التعويض مذكورة في GCC 46.1 (أ)–(ك): مفيش دخول للموقع
-في ميعاده، تعديل جدول المقاولين الآخرين، تأخير بأمر مدير
-المشروع أو رسومات ومواصفات وتعليمات متأخرة، كشف واختبارات من
-غير عيوب، عدم اعتماد مقاول باطن من غير سبب معقول، ظروف أرض
-أصعب بكتير، تعليمات لحالة غير متوقعة من صاحب العمل أو شغل
-إضافي للسلامة، غيرنا بره مواعيد وقيود العقد، تأخير الدفعة
-المقدمة، آثار مخاطر صاحب العمل، وتأخير شهادة الإتمام. لو
-الحدث هيعمل تكلفة إضافية أو هيمنع الإتمام في التاريخ المقصود،
-سعر العقد يزيد و/أو التاريخ يمتد، ومدير المشروع يقرر هل
-وبقد إيه (GCC 46.2). التقييم بعد ما المقاول يقدم معلومات أثر
-الحدث على التكلفة المتوقعة، ولو توقعه غير معقول توقع مدير
-المشروع هو الأساس (GCC 46.3). ومفيش تعويض على قد ما مصالح
-صاحب العمل اتضررت من عدم الإنذار المبكر أو عدم التعاون
-(GCC 46.4).
-المصدر: World Bank SPD Small Works GCC 46.1-46.4
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Compensation Events are listed in GCC 46.1(a)-(k). If one would
-cause additional cost or prevent completion before the Intended
-Completion Date, the Contract Price is increased and/or the date
-extended, as the Project Manager decides. Assessment follows the
-Contractor's forecast-cost information; no compensation to the
-extent the Employer's interests are adversely affected by no early
-warning or no cooperation.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتقررت Decided</th>
-<th>لسه Pending</th><th>من غير إنذار No warning</th>
-<th>تكلفة ووقت Cost+time</th><th>تكلفة Cost</th>
-<th>وقت Time</th><th>لا ده ولا ده Neither</th>
-<th>زيادة السعر Price increase</th>
-<th>أيام التمديد Extension days</th></tr>
+<h1>Compensation events</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Compensation Events are listed in GCC 46.1(a)-(k): no
+timely access to the Site, modification of other contractors'
+schedules, delay ordered by the Project Manager or late
+drawings, specifications and instructions, uncovering and
+tests with no defects, non-approval of a subcontractor
+without reasonable cause, ground conditions much more
+difficult, instructions for an unforeseen condition caused
+by the Employer or additional work for safety, others outside
+the contract dates and restrictions, delay in the advance
+payment, effects of the Employer's risks, and delay of the
+Completion Certificate. If an event would cause additional
+cost or prevent completion by the Intended Completion Date,
+the Contract Price is increased and/or the date is extended,
+and the Project Manager decides whether and by how much
+(GCC 46.2). Assessment follows the Contractor providing
+information on the effect of the event on forecast cost, and
+if the Contractor's forecast is unreasonable the Project
+Manager's forecast is the basis (GCC 46.3). There is no
+compensation to the extent the Employer's interests are
+adversely affected by lack of early warning or lack of
+cooperation (GCC 46.4; Compensation Events are listed in
+GCC 46.1(a)-(k)).
+Source: World Bank SPD Small Works GCC 46.1-46.4
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Decided</th>
+<th>Pending</th><th>No warning</th>
+<th>Cost+time</th><th>Cost</th>
+<th>Time</th><th>Neither</th>
+<th>Price increase</th>
+<th>Extension days</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["decided"]}</td>
 <td class='num'>{totals["pending"]}</td>
@@ -113,42 +114,40 @@ warning or no cooperation.)</p>
 <td class='num'>{totals["neither"]}</td>
 <td class='num'>{increases}</td>
 <td class='num'>{totals["extension_days"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش أحداث — no compensation events yet.</p>"}
-<div class='card'><h2>حدث جديد — New compensation event</h2>
+{"".join(blocks) or "<p>no compensation events yet.</p>"}
+<div class='card'><h2>New compensation event</h2>
 <form method='post' action='/contracts/{contract_id}/compensation-events'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
 <select name='kind' required>
-<option value=''>اختر — choose</option>{_options(EVENT_KINDS)}
+<option value=''>choose</option>{_options(EVENT_KINDS)}
 </select></div>
-<div><label>تاريخ الحدث Event date *</label>
+<div><label>Event date *</label>
 <input name='event_date' type='date' required></div>
-<div><label>الوصف Description *</label>
+<div><label>Description *</label>
 <input name='description' required></div>
 {_mutable_inputs()}
 </div>
-<button>سجل الحدث — Record compensation event</button></form></div>"""
-        return page("أحداث التعويض", body)
+<button>Record compensation event</button></form></div>"""
+        return page("Compensation events", body)
 
     def _compensation_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
-<div class='card'><h2>حدث Event {esc(row["reference"])} — {esc(row["description"])}</h2>
+<div class='card'><h2>Event {esc(row["reference"])} — {esc(row["description"])}</h2>
 <p>{esc(row["event_date"])} | {esc(EVENT_KINDS[row["kind"]])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(compensation_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(compensation_standing(row))}</strong></p>
 <form method='post' action='/compensation-events/{row["id"]}/correct'>
 <div class='grid'>
 {_mutable_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Correction reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الحدث — Correct event</button></form>
+<button class='secondary'>Correct event</button></form>
 <form method='post' action='/compensation-events/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

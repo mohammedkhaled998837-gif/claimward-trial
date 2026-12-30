@@ -26,14 +26,14 @@ _CORRECT_FIELDS = _FIELDS[1:]
 
 def _inputs() -> str:
     return """
-<div><label>المعدة Plant *</label><input name='plant_name' required></div>
-<div><label>المؤجّر Hirer *</label><input name='hirer' required></div>
-<div><label>دخول الإيجار On hire (YYYY-MM-DD) *</label><input name='on_hire' required></div>
-<div><label>خروج الإيجار Off hire (فارغ = لسه في الإيجار)</label><input name='off_hire'></div>
-<div><label>تاريخ الكشف Statement date as of *</label><input name='as_of' required></div>
-<div><label>أيام خاملة Idle days *</label><input name='idle_days' required></div>
-<div><label>سعر اليوم Daily rate *</label><input name='daily_rate' required></div>
-<div><label>سعر اليوم الخامل Idle daily rate *</label><input name='idle_daily_rate' required></div>"""
+<div><label>Plant *</label><input name='plant_name' required></div>
+<div><label>Hirer *</label><input name='hirer' required></div>
+<div><label>On hire (YYYY-MM-DD) *</label><input name='on_hire' required></div>
+<div><label>Off hire (blank = still on hire)</label><input name='off_hire'></div>
+<div><label>Statement date as of *</label><input name='as_of' required></div>
+<div><label>Idle days *</label><input name='idle_days' required></div>
+<div><label>Daily rate *</label><input name='daily_rate' required></div>
+<div><label>Idle daily rate *</label><input name='idle_daily_rate' required></div>"""
 
 
 class PlantHireMixin(PageHost):
@@ -45,64 +45,60 @@ class PlantHireMixin(PageHost):
         totals = self.store.plant_hire_totals(contract_id)
         blocks = [self._plant_hire_block(row) for row in rows]
         body = f"""
-<h1>تأجير المعدات — Plant hire</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/plant-hire.csv'>كشف التكلفة CSV — Cost statement</a></p>
-<p>كل معدة مستأجرة بسجل: دخول وخروج الإيجار والأيام
-الخاملة، والأسعار من اتفاق الإيجار وانت تكتبها في كل
-سجل — مفيش سعر افتراضي. أيام الإيجار تشمل يوم الدخول
-ويوم الخروج؛ واللي لسه في الإيجار يتحسب لحد تاريخ
-الكشف اللي تكتبه. التكلفة = أيام شغل × سعر اليوم +
-أيام خاملة × سعر اليوم الخامل. (Each hired machine:
-on/off hire and idle days, rates written by you from the
-hire agreement — no default. Hire days include both end
-dates; a machine still on hire is costed to the statement
-date you write. Cost = working days x daily rate + idle
-days x idle daily rate.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>سجلات Records</th><th>في الإيجار الآن On hire now</th>
-<th>أيام إيجار Hire days</th><th>أيام شغل Working</th>
-<th>أيام خاملة Idle</th><th>التكلفة Cost</th></tr>
+<h1>Plant hire</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/plant-hire.csv'>Cost statement CSV</a></p>
+<p>Each hired machine has a record: on/off hire and idle
+days, with rates written by you on each record from the
+hire agreement — there is no default rate. Hire days
+include both the on-hire and off-hire dates; a machine
+still on hire is costed to the statement date you write.
+Cost = working days x daily rate + idle days x idle
+daily rate.</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Records</th><th>On hire now</th>
+<th>Hire days</th><th>Working</th>
+<th>Idle</th><th>Cost</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["on_hire_now"]}</td>
 <td class='num'>{totals["hire_days"]}</td>
 <td class='num'>{fmt_plain(totals["working_days"])}</td>
 <td class='num'>{fmt_plain(totals["idle_days"])}</td>
 <td class='num'>{fmt(totals["cost"])}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش معدات مستأجرة — no plant hire recorded yet.</p>"}
-<div class='card'><h2>معدة جديدة — New hire</h2>
+{"".join(blocks) or "<p>No plant hire recorded yet.</p>"}
+<div class='card'><h2>New hire</h2>
 <form method='post' action='/contracts/{contract_id}/plant-hire'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
+<div><label>Reference *</label><input name='reference' required></div>
 {_inputs()}
 </div>
-<button>سجل — Record hire</button></form></div>"""
-        return page("تأجير المعدات", body)
+<button>Record hire</button></form></div>"""
+        return page("Plant hire", body)
 
     def _plant_hire_block(self, row: dict[str, Any]) -> str:
         pos = plant_hire_position(row)
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "الغِ بسبب — Cancel" if action_name == "cancel" else "استرجع بسبب — Restore"
-        off = esc(row["off_hire"]) if row["off_hire"] else "لسه في الإيجار — still on hire"
+        action_label = "Cancel with reason" if action_name == "cancel" else "Restore with reason"
+        off = esc(row["off_hire"]) if row["off_hire"] else "still on hire"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["plant_name"])}</h2>
-<p>المؤجّر Hirer: {esc(row["hirer"])} |
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-دخول On hire: {esc(row["on_hire"])} | خروج Off hire: {off} |
-كشف As of: {esc(row["as_of"])}<br>
-أيام إيجار Hire days: {pos["hire_days"]} |
-شغل Working: {fmt_plain(pos["working_days"])} |
-خامل Idle: {fmt_plain(pos["idle_days"])} |
-سعر اليوم Rate: {fmt(row["daily_rate"])} |
-سعر الخامل Idle rate: {fmt(row["idle_daily_rate"])} |
-التكلفة Cost: <strong>{fmt(pos["cost"])}</strong></p>
+<p>Hirer: {esc(row["hirer"])} |
+Status: <strong>{esc(row["status"])}</strong><br>
+On hire: {esc(row["on_hire"])} | Off hire: {off} |
+As of: {esc(row["as_of"])}<br>
+Hire days: {pos["hire_days"]} |
+Working: {fmt_plain(pos["working_days"])} |
+Idle: {fmt_plain(pos["idle_days"])} |
+Rate: {fmt(row["daily_rate"])} |
+Idle rate: {fmt(row["idle_daily_rate"])} |
+Cost: <strong>{fmt(pos["cost"])}</strong></p>
 <form method='post' action='/plant-hire/{row["id"]}/correct'>
 <div class='grid'>{_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح — Correct hire</button></form>
+<button class='secondary'>Correct hire</button></form>
 <form method='post' action='/plant-hire/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

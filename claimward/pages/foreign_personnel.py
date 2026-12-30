@@ -36,31 +36,31 @@ def _options(choices: dict[str, str]) -> str:
     return "".join(f"<option value='{esc(key)}'>{esc(label)}</option>" for key, label in choices.items())
 
 
-def _document_inputs(prefix: str, arabic: str, english: str) -> str:
+def _document_inputs(prefix: str, english: str) -> str:
     return f"""
-<div><label>حالة {arabic} {english} state *</label>
+<div><label>{english} state *</label>
 <select name='{prefix}_state' required>
-<option value=''>اختر — choose</option>{_options(DOCUMENT_STATES)}
+<option value=''>choose</option>{_options(DOCUMENT_STATES)}
 </select></div>
-<div><label>رقم {arabic} {english} number</label>
+<div><label>{english} number</label>
 <input name='{prefix}_number'></div>
-<div><label>تاريخ إصدار {arabic} {english} issued</label>
+<div><label>{english} issued</label>
 <input name='{prefix}_issued' type='date'></div>
-<div><label>تاريخ انتهاء {arabic} {english} expiry</label>
+<div><label>{english} expiry</label>
 <input name='{prefix}_expiry' type='date'></div>
-<div><label>تاريخ التقديم على {arabic} {english} applied</label>
+<div><label>{english} applied</label>
 <input name='{prefix}_applied' type='date'></div>"""
 
 
 def _assistance_inputs() -> str:
     return f"""
-<div><label>مساعدة صاحب العمل Employer assistance *</label>
+<div><label>Employer assistance *</label>
 <select name='assistance_state' required>
-<option value=''>اختر — choose</option>{_options(ASSISTANCE_STATES)}
+<option value=''>choose</option>{_options(ASSISTANCE_STATES)}
 </select></div>
-<div><label>تاريخ طلب المساعدة Assistance requested</label>
+<div><label>Assistance requested</label>
 <input name='assistance_requested' type='date'></div>
-<div><label>تاريخ تقديم المساعدة Assistance given</label>
+<div><label>Assistance given</label>
 <input name='assistance_given' type='date'></div>"""
 
 
@@ -74,33 +74,32 @@ class ForeignPersonnelMixin(PageHost):
         totals = self.store.foreign_personnel_totals(contract_id)
         blocks = [self._foreign_block(row, as_of) for row in rows]
         body = f"""
-<h1>العمالة الأجنبية — Foreign personnel</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول يقدر يجيب للبلد أفراد أجانب لازمين لتنفيذ الأعمال
-بالقدر اللي القوانين المعمول بها تسمح به، ويضمن إنهم معاهم
-تأشيرات الإقامة وتصاريح العمل المطلوبة. وصاحب العمل، لو المقاول
-طلب، يبذل أقصى جهده في الوقت المناسب وبسرعة للمساعدة في الحصول
-على أي إذن مطلوب لجلب أفراد المقاول. ليه الشخص لازم ومرجع
-القانون بيتكتبوا زي ما هم ومفيش قانون بيتخترع، وحالة التأشيرة
-والتصريح بتتختار صراحة من غير افتراضي، وانتهاء أي مستند
-بيتحكم عليه بس بتاريخ as-of مختار.
-المصدر: World Bank SPD Small Works GCC 9.4.3
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The Contractor may bring into the Country foreign personnel who
+<h1>Foreign personnel</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor may bring into the Country foreign personnel who
 are necessary for the execution of the Works to the extent allowed
-by the applicable Laws, and shall ensure residence visas and work
-permits are provided, GCC 9.4.3.)</p>
+by the applicable Laws, and shall ensure that they have the required
+residence visas and work permits. The Employer shall, if the
+Contractor requests, use its best endeavours in a timely and
+expeditious manner to assist in obtaining any permission required
+for bringing in the Contractor's personnel. Why the person is
+necessary and the law reference are written as they are and no law
+is invented, the visa and permit states are chosen explicitly with
+no default, and expiry of any document is judged only at a chosen
+as-of date.
+Source: World Bank SPD Small Works GCC 9.4.3
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
 <form method='get' action='/contracts/{contract_id}/foreign-personnel'>
-<label>احكم على الانتهاء بتاريخ As-of date</label>
+<label>As-of date</label>
 <input name='as_of' type='date' value='{esc(as_of)}'>
-<button class='secondary'>اعرض — Show</button></form>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>تأشيرة صدرت Visa issued</th>
-<th>تأشيرة لسه Visa not yet</th><th>تصريح صدر Permit issued</th>
-<th>تصريح اتقدم عليه Permit applied</th>
-<th>تصريح لسه Permit not yet</th>
-<th>الاتنين موجودين Both in place</th>
-<th>مساعدة اتطلبت Assistance requested</th></tr>
+<button class='secondary'>Show</button></form>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Visa issued</th>
+<th>Visa not yet</th><th>Permit issued</th>
+<th>Permit applied</th>
+<th>Permit not yet</th>
+<th>Both in place</th>
+<th>Assistance requested</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["visa_issued"]}</td>
 <td class='num'>{totals["visa_not_yet"]}</td>
@@ -109,53 +108,51 @@ permits are provided, GCC 9.4.3.)</p>
 <td class='num'>{totals["permit_not_yet"]}</td>
 <td class='num'>{totals["both_in_place"]}</td>
 <td class='num'>{totals["assistance_requested"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش عمالة أجنبية — no foreign personnel yet.</p>"}
-<div class='card'><h2>شخص جديد — New foreign person</h2>
+{"".join(blocks) or "<p>no foreign personnel yet.</p>"}
+<div class='card'><h2>New foreign person</h2>
 <form method='post' action='/contracts/{contract_id}/foreign-personnel'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>اسم الشخص Person name *</label><input name='person_name' required></div>
-<div><label>بلد الأصل Home country *</label><input name='home_country' required></div>
-<div><label>الدور Role *</label><input name='role' required></div>
-<div><label>ليه لازم لتنفيذ الأعمال Why necessary *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Person name *</label><input name='person_name' required></div>
+<div><label>Home country *</label><input name='home_country' required></div>
+<div><label>Role *</label><input name='role' required></div>
+<div><label>Why necessary *</label>
 <input name='necessity' required></div>
-<div><label>مرجع القانون المعمول به Applicable-law reference *</label>
+<div><label>Applicable-law reference *</label>
 <input name='law_reference' required></div>
-<div><label>تاريخ البدء Start date *</label>
+<div><label>Start date *</label>
 <input name='start_date' type='date' required></div>
-<div><label>تاريخ الانتهاء End date</label>
+<div><label>End date</label>
 <input name='end_date' type='date'></div>
-{_document_inputs("visa", "تأشيرة الإقامة", "Residence visa")}
-{_document_inputs("permit", "تصريح العمل", "Work permit")}
+{_document_inputs("visa", "Residence visa")}
+{_document_inputs("permit", "Work permit")}
 {_assistance_inputs()}
 </div>
-<button>سجل — Record person</button></form></div>"""
-        return page("العمالة الأجنبية", body)
+<button>Record person</button></form></div>"""
+        return page("Foreign personnel", body)
 
     def _foreign_block(self, row: dict[str, Any], as_of: str) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["person_name"])}</h2>
 <p>{esc(row["home_country"])} | {esc(row["role"])}<br>
-لازم عشان Necessary: {esc(row["necessity"])}<br>
-القانون Law: {esc(row["law_reference"])}<br>
-من From: {esc(row["start_date"])} | إلى To:
+Necessary: {esc(row["necessity"])}<br>
+Law: {esc(row["law_reference"])}<br>
+From: {esc(row["start_date"])} | To:
 {esc(row["end_date"] or "-")}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(foreign_personnel_standing(row, as_of))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(foreign_personnel_standing(row, as_of))}</strong></p>
 <form method='post' action='/foreign-personnel/{row["id"]}/correct'>
 <div class='grid'>
-{_document_inputs("visa", "تأشيرة الإقامة", "Residence visa")}
-{_document_inputs("permit", "تصريح العمل", "Work permit")}
+{_document_inputs("visa", "Residence visa")}
+{_document_inputs("permit", "Work permit")}
 {_assistance_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح المستندات — Correct documents</button></form>
+<button class='secondary'>Correct documents</button></form>
 <form method='post' action='/foreign-personnel/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

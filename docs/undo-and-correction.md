@@ -21,3 +21,17 @@ resent after it already applied — materials, site diary, or purchase
 payment terms stating exactly what already stands — is refused by
 name as the same correction twice, so history never records a
 correction that changed nothing.
+In detail: reverse a BOQ import (before claims are built on it),
+correct measurement quantities and delete a measurement sheet,
+amend a variation order and withdraw it reversing its effect,
+delete and correct a consultant deduction before certification,
+cancel a withholding before its claim is certified and cancel its
+release before the releasing claim is certified, cancel a draft,
+cancel a return recorded by mistake (before a reworked version is
+created) and cancel the reworked draft, issue a **corrected
+version** of a certified claim keeping the original marked as
+superseded and recalculating the next claim's starting point from
+the corrected certified figure, and correct contract settings with
+their effect on drafts shown — submitted and certified figures are
+frozen and do not change. Nothing is done by touching the database
+directly.

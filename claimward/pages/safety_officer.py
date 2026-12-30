@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..store_safety_officer import safety_officer_standing
-from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .common import Form, PageHost, Response, _first, _supervision_totals, error_page, esc, page, redirect
 
 _FIELDS = (
     "reference",
@@ -28,23 +28,23 @@ _CORRECT_FIELDS = (
 
 def _count_inputs() -> str:
     return """
-<div><label>أيام الشغل Days worked *</label>
+<div><label>Days worked *</label>
 <input name='days_worked' required></div>
-<div><label>تفتيشات كاملة Full inspections *</label>
+<div><label>Full inspections *</label>
 <input name='full_inspections' required></div>
-<div><label>تفتيشات جزئية Partial inspections *</label>
+<div><label>Partial inspections *</label>
 <input name='partial_inspections' required></div>"""
 
 
 def _state_inputs() -> str:
     return """
-<div><label>حالة التقارير Reports state *</label>
+<div><label>Reports state *</label>
 <select name='reports_state' required>
-<option value=''>اختر — choose</option>
-<option value='reported'>اتبلّغت التقارير لإدارة الإنشاء/المشروع — reports to construction/project management recorded</option>
-<option value='not_reported'>لسه ما اتسجلتش — not yet recorded</option>
+<option value=''>choose</option>
+<option value='reported'>reports to construction/project management recorded</option>
+<option value='not_reported'>not yet recorded</option>
 </select></div>
-<div><label>التقارير Reports to construction/project management</label>
+<div><label>Reports to construction/project management</label>
 <input name='reports'></div>"""
 
 
@@ -57,67 +57,56 @@ class SafetyOfficerMixin(PageHost):
         totals = self.store.safety_officer_totals(contract_id)
         blocks = [self._safety_officer_block(row) for row in rows]
         body = f"""
-<h1>إشراف مسؤول السلامة — Safety officer supervision</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتشمل الإشراف على الصحة والسلامة: مسؤول السلامة —
-عدد أيام الشغل، وعدد التفتيشات الكاملة والجزئية، والتقارير
-لإدارة الإنشاء/المشروع (Appendix B(e)(i)). كل سجل مسؤول سلامة
-واحد في فترة تقرير واحدة: المرجع ومسؤول السلامة وفترة التقرير
-بيتكتبوا زي ما هما، والأيام والتفتيشات أعداد كاملة زي ما اتكتبت
-(الصفر مسموح، والسالب وغير الكامل بيترفض بالاسم) ومفيش حاجة
-بتتخترع. حالة التقارير صريحة من غير افتراضي: اتبلّغت بالتقارير
-لإدارة الإنشاء/المشروع زي ما اتكتبت؛ أو لسه ما اتسجلتش من غير
-نص وبيتمسّى كده ضد البند والبند ما قالش فترة فمفيش فترة
-بتتخترع.
-المصدر: World Bank SPD Small Works Appendix B(e)(i)
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Health and safety supervision: safety officer — number days
-worked, number of full inspections &amp; partial inspections,
-reports to construction/project management, Appendix B(e)(i).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>أيام Days</th>
-<th>كاملة Full</th><th>جزئية Partial</th>
-<th>اتبلّغت Reported</th><th>لسه Not reported</th></tr>
-<tr><td class='num'>{totals["standing"]}</td>
-<td class='num'>{totals["days_worked"]}</td>
-<td class='num'>{totals["full_inspections"]}</td>
-<td class='num'>{totals["partial_inspections"]}</td>
-<td class='num'>{totals["reported"]}</td>
-<td class='num'>{totals["not_reported"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات إشراف مسؤول سلامة — no safety officer records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+<h1>Safety officer supervision</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports include health and safety supervision: safety
+officer — number days worked, number of full inspections &amp;
+partial inspections, reports to construction/project management
+(Appendix B(e)(i)). Each record is one safety officer in one
+reporting period: the reference, the safety officer and the
+reporting period are written as they are, and the days and
+inspections are whole numbers as written (zero is allowed, and
+negative and non-whole numbers are rejected by name) and nothing
+is invented. The reports state is explicit with no default:
+reports to construction/project management recorded as written;
+or not yet recorded, with no text, and named as such against the
+clause, and the clause stated no period, so no period is
+invented.
+Source: World Bank SPD Small Works Appendix B(e)(i)
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+{_supervision_totals(totals)}
+{"".join(blocks) or "<p>no safety officer records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/safety-officer'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>مسؤول السلامة Safety officer *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Safety officer *</label>
 <input name='safety_officer' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_count_inputs()}
 {_state_inputs()}
 </div>
-<button>سجل — Record safety officer supervision</button></form></div>"""
-        return page("إشراف مسؤول السلامة", body)
+<button>Record safety officer supervision</button></form></div>"""
+        return page("Safety officer supervision", body)
 
     def _safety_officer_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["safety_officer"])}</h2>
-<p>فترة التقرير Reporting period: {esc(row["reporting_period"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(safety_officer_standing(row))}</strong></p>
+<p>Reporting period: {esc(row["reporting_period"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(safety_officer_standing(row))}</strong></p>
 <form method='post' action='/safety-officer/{row["id"]}/correct'>
 <div class='grid'>
 {_count_inputs()}
 {_state_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الأعداد والحالة — Correct counts and state</button></form>
+<button class='secondary'>Correct counts and state</button></form>
 <form method='post' action='/safety-officer/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

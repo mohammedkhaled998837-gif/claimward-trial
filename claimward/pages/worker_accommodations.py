@@ -13,28 +13,28 @@ _CORRECT_FIELDS = ENTRY_FIELDS[3:]
 
 def _metric_inputs() -> str:
     return """
-<div><label>المغتربون المقيمون Expats housed *</label>
+<div><label>Expats housed *</label>
 <input name='expats_housed' required></div>
-<div><label>المحليون المقيمون Locals housed *</label>
+<div><label>Locals housed *</label>
 <input name='locals_housed' required></div>
-<div><label>حالة التفتيش Inspection state *</label>
+<div><label>Inspection state *</label>
 <select name='inspection_state' required>
-<option value=''>اختر — choose</option>
-<option value='inspected'>اتفتش — inspected</option>
-<option value='not_inspected'>لسه ما اتفتشش — not inspected yet</option>
+<option value=''>choose</option>
+<option value='inspected'>inspected</option>
+<option value='not_inspected'>not inspected yet</option>
 </select></div>
-<div><label>تاريخ آخر تفتيش Date of last inspection</label>
+<div><label>Date of last inspection</label>
 <input name='last_inspection_date' type='date'></div>
-<div><label>أبرز التفتيش وحالة الالتزام Inspection highlights and compliance status</label>
+<div><label>Inspection highlights and compliance status</label>
 <input name='inspection_highlights'></div>
-<div><label>حالة إجراءات التحسين Improvement actions state *</label>
+<div><label>Improvement actions state *</label>
 <select name='actions_state' required>
-<option value=''>اختر — choose</option>
-<option value='taken'>اتاخدت إجراءات — actions taken</option>
-<option value='not_yet'>لسه ما اتسجلتش — not yet recorded</option>
-<option value='none'>مفيش إجراءات — no improvement actions</option>
+<option value=''>choose</option>
+<option value='taken'>actions taken</option>
+<option value='not_yet'>not yet recorded</option>
+<option value='none'>no improvement actions</option>
 </select></div>
-<div><label>الإجراءات المتاخدة Actions taken</label>
+<div><label>Actions taken</label>
 <input name='actions_taken'></div>"""
 
 
@@ -47,24 +47,29 @@ class WorkerAccommodationsMixin(PageHost):
         totals = self.store.worker_accommodations_totals(contract_id)
         blocks = [self._worker_accommodations_block(row) for row in rows]
         body = f"""
-<h1>سكن العمال — Worker accommodations</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتشمل سكن العمال: عدد المغتربين المقيمين في
-السكن وعدد المحليين، وتاريخ آخر تفتيش وأبرز التفتيش شاملة
-حالة التزام السكن بالقانون الوطني والمحلي والممارسة الجيدة
-شاملة الصرف الصحي والمساحة، والإجراءات المتاخدة للتوصية
-بظروف أحسن أو اشتراطها أو لتحسين الظروف (Appendix B(f)).
-كل سجل سكن واحد في فترة تقرير واحدة: المرجع والسكن وفترة
-التقرير بيتكتبوا زي ما هما، والمغتربون والمحليون المقيمون
-أعداد صحيحة زي ما اتكتبت (الصفر مسموح) والمجموع المقيم
-بيتحسب ومفيش حاجة بتتخترع. حالة التفتيش صريحة من غير
-افتراضي: اتفتش بتاريخ آخر تفتيش وأبرز التفتيش زي ما
-اتكتبوا؛ أو لسه ما اتفتشش من غير تاريخ أو أبرز وبيتمسّى
-آخر تفتيش لسه ما اتسجلش ضد البند والبند ما قالش فترة
-فمفيش فترة بتتخترع. حالة الإجراءات صريحة: اتاخدت بنصها،
-أو لسه ما اتسجلتش من غير نص، أو مفيش إجراءات تحسين من غير
-نص وبيتمسّى كده.
-المصدر: World Bank SPD Small Works Appendix B(f)
+<h1>Worker accommodations</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports include worker accommodations: the number
+of expats housed in the accommodation and the number of
+locals, and the date of last inspection and inspection
+highlights including the accommodation's compliance status
+with national and local law and good practice including
+sanitation and space, and the actions taken to recommend
+better conditions or require them or to improve conditions
+(Appendix B(f)). Each record is one accommodation in one
+reporting period: the reference, accommodation and reporting
+period are written as they are, and expats and locals housed
+are whole numbers as written (zero is allowed) and the total
+housed is calculated and nothing is invented. The inspection
+state is explicit with no default: inspected, with the date
+of last inspection and inspection highlights as written; or
+not inspected yet, with no date or highlights, and the last
+inspection is named not yet recorded against the clause and
+the clause did not state a period so no period is invented.
+The actions state is explicit: taken, with its text, or not
+yet recorded, with no text, or no improvement actions, with
+no text, and it is named as such.
+Source: World Bank SPD Small Works Appendix B(f)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Progress reports give worker accommodations: number of
 expats housed and number of locals, date of last inspection
@@ -73,12 +78,12 @@ law and good practice including sanitation and space, and
 actions taken to recommend or require improved conditions,
 or to improve conditions, Appendix B(f); states are
 explicit and no period is invented.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>مغتربون Expats housed</th>
-<th>محليون Locals housed</th><th>المقيمون Housed</th>
-<th>اتفتش Inspected</th><th>لسه Not inspected</th>
-<th>إجراءات Actions taken</th><th>لسه Not yet</th>
-<th>مفيش None</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Expats housed</th>
+<th>Locals housed</th><th>Housed</th>
+<th>Inspected</th><th>Not inspected</th>
+<th>Actions taken</th><th>Not yet</th>
+<th>None</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["expats_housed"]}</td>
 <td class='num'>{totals["locals_housed"]}</td>
@@ -88,37 +93,35 @@ explicit and no period is invented.)</p>
 <td class='num'>{totals["actions_taken"]}</td>
 <td class='num'>{totals["actions_not_yet"]}</td>
 <td class='num'>{totals["actions_none"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات سكن عمال — no worker accommodations records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no worker accommodations records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/worker-accommodations'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>السكن Accommodation *</label><input name='accommodation' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Accommodation *</label><input name='accommodation' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_metric_inputs()}
 </div>
-<button>سجل — Record worker accommodations</button></form></div>"""
-        return page("سكن العمال", body)
+<button>Record worker accommodations</button></form></div>"""
+        return page("Worker accommodations", body)
 
     def _worker_accommodations_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["accommodation"])}</h2>
-<p>فترة التقرير Reporting period: {esc(row["reporting_period"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(worker_accommodations_standing(row))}</strong></p>
+<p>Reporting period: {esc(row["reporting_period"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(worker_accommodations_standing(row))}</strong></p>
 <form method='post' action='/worker-accommodations/{row["id"]}/correct'>
 <div class='grid'>
 {_metric_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الأعداد والحالات — Correct counts and states</button></form>
+<button class='secondary'>Correct counts and states</button></form>
 <form method='post' action='/worker-accommodations/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

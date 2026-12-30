@@ -128,7 +128,7 @@ def error_text_of(payload):
     # crawler reads the error message only and takes its fields
     # from the original page, never from the send-again form.
     body = payload.decode("utf-8", "replace")
-    body = re.sub(r"<h2>اللي كتبته لسه هنا.*?</form>", " ", body, flags=re.S)
+    body = re.sub(r"<h2>Your entry is kept.*?</form>", " ", body, flags=re.S)
     return text_of(body.encode("utf-8"))
 
 

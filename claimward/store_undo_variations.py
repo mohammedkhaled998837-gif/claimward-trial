@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from .money import ZERO
 from .store_contracts import variation_line_value
-from .store_identity import name_too_long, reason_too_long
+from .store_identity import name_too_long, present, reason_too_long
 
 if TYPE_CHECKING:
     from .store import Store
@@ -77,7 +77,7 @@ def _withdraw_variation(self: Store, vo_id: int, reason: str = "") -> bool:
     if not vo or vo.get("withdrawn"):
         return False
     if not str(reason or "").strip():
-        raise ValueError("withdrawing a variation order needs a written reason — سبب السحب مطلوب")
+        raise ValueError("withdrawing a variation order needs a written reason")
     too_long = reason_too_long("variation order withdrawal reason", str(reason).strip())
     if too_long:
         raise ValueError(too_long)
@@ -252,7 +252,7 @@ def _amend_variation(
     total_value = ZERO
     for line in lines:
         if line["id"] not in line_edits:
-            errors.append(f"line {line['code']}: quantity is missing — الكمية مطلوبة لكل سطر")
+            errors.append(f"line {line['code']}: quantity is missing")
             continue
         new_delta, new_rate = line_edits[line["id"]]
         if new_rate is not None and new_rate < 0:
@@ -317,7 +317,7 @@ def _amend_variation(
         # value: same 10x sanity confirm as recording/approving
         # same confirm.
         contract = self.get_contract(vo["contract_id"])
-        assert contract is not None
+        contract = present(contract, "contract")
         revised_after = self.revised_contract_value(contract) - Decimal(vo["value"]) + total_value
         sanity = self.vo_sanity_error(contract, total_value, revised_after)
         if sanity:

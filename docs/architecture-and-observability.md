@@ -6,10 +6,10 @@ modules receive and dispatch requests, the `claimward/pages/`
 modules render screens and forms, the `claimward/store*.py`
 modules read and write the SQLite database (one file, schema
 upgraded in numbered steps on open), and `claimward/domain.py`
-computes the claim. Every screen is one Arabic right-to-left
-document (`lang='ar' dir='rtl'`), and figures inside it are
+computes the claim. Every screen is one English left-to-right
+document (`lang='en' dir='ltr'`), and figures inside it are
 left-to-right isolated (`direction:ltr` with
-`unicode-bidi:isolate`) so the surrounding Arabic cannot reorder
+`unicode-bidi:isolate`) so surrounding text cannot reorder
 a number, a negative one above all. Money is `Decimal` end to end and stored as
 TEXT, so no float ever touches an amount. There is no external
 server or cloud account: the data stays on the machine, and the
@@ -36,3 +36,7 @@ The operator gets three signals, all from the same process:
   survives if it is kept. An unexpected error answers a named
   500 instead of dropping the connection, and the operator sees
   it in the counter and the log.
+Program text, including every refusal, is in English. Arabic entered
+as data — names, descriptions, and other record text — still works
+and is shown as entered, and figures stay left-to-right isolated so
+surrounding text cannot reorder a number, a negative one above all.

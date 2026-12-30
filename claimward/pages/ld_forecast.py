@@ -13,7 +13,7 @@ _FIELDS = ENTRY_FIELDS
 
 
 def _money_text(value: Any) -> str:
-    return "not recorded — مش مسجل" if value is None else str(value)
+    return "not recorded" if value is None else str(value)
 
 
 class LdForecastMixin(PageHost):
@@ -28,35 +28,33 @@ class LdForecastMixin(PageHost):
             if r["status"] == "standing":
                 forms = f"""
 <form method='post' action='/ld-forecast/{r["id"]}/correct'>
-<input name='forecast_date' placeholder='تاريخ إتمام متوقع مصحح YYYY-MM-DD' required>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+<input name='forecast_date' placeholder='Corrected forecast completion date YYYY-MM-DD' required>
+<input name='reason' placeholder='Correction reason' required>
+<button class='secondary'>Correct with a reason</button></form>
 <form method='post' action='/ld-forecast/{r["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='Cancellation reason' required>
+<button class='secondary'>Cancel with a reason</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/ld-forecast/{r["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
+<input name='reason' placeholder='Restore reason' required>
+<button class='secondary'>Restore with a reason</button></form>"""
             if r["delay_days"] is None:
-                standing = (
-                    "التعرّض مش مسجل — مفيش تاريخ إتمام تعاقدي مسجل Exposure not recorded: no completion date recorded"
-                )
+                standing = "Exposure not recorded: no contractual completion date recorded"
             elif r["early_days"]:
-                standing = f"بدري {r['early_days']} يوم — Early by {r['early_days']} days, no delay damages"
+                standing = f"Early by {r['early_days']} days, no delay damages"
             else:
                 standing = (
-                    f"تأخير {r['delay_days']} يوم × {r['rate_per_day']} = {r['raw_exposure']}، "
-                    f"التعرّض Exposure: <strong>{r['exposure']}</strong>"
-                    + (" (وصل السقف — cap reached)" if r["cap_reached"] else "")
-                    + f"، باقي من السقف Cap headroom: {_money_text(r['cap_headroom'])}"
+                    f"Delay {r['delay_days']} days × {r['rate_per_day']} = {r['raw_exposure']}, "
+                    f"Exposure: <strong>{r['exposure']}</strong>"
+                    + (" (cap reached)" if r["cap_reached"] else "")
+                    + f", Cap headroom: {_money_text(r['cap_headroom'])}"
                 )
             blocks.append(f"""
 <div class='card'><h2>{esc(r["reference"])}</h2>
-<p>{f"(ملغي — {esc(r['status'])})<br>" if r["status"] != "standing" else ""}
-الإتمام المتوقع Forecast completion: {esc(r["forecast_date"])} |
-أساس التوقع Basis: {esc(r["basis"] or "مش مسجل — not recorded")}<br>
+<p>{f"(cancelled — {esc(r['status'])})<br>" if r["status"] != "standing" else ""}
+Forecast completion: {esc(r["forecast_date"])} |
+Basis: {esc(r["basis"] or "not recorded")}<br>
 {standing}</p>
 {forms}
 <p><small>{esc(r["history"])}</small></p></div>""")
@@ -64,38 +62,43 @@ class LdForecastMixin(PageHost):
         if totals["worst_exposure"] is not None:
             worst = f"{esc(totals['worst_reference'])}: {totals['worst_exposure']}"
         body = f"""
-<h1>تعرّض غرامات التأخير المتوقع — Delay damages exposure forecast</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/ld-forecast.csv'>تصدير CSV — Export</a></p>
-<p>المهندس بيسجل سيناريوهات إتمام متوقع — مرجع وتاريخ إتمام متوقع
-بيكتبه بنفسه وأساس التوقع — والبرنامج بيحسب التعرّض لغرامات
-التأخير قبل ما تتخصم: أيام التأخير بعد تاريخ الإتمام المعدّل
-(من سجل المدّ، وإلا تاريخ الإتمام التعاقدي) في معدل الغرامة
-اليومي المسجل في إعدادات العقد، وبحد أقصى سقف الغرامة المسجل
-فيها (GCC 51 زي ما العقد بيقول). البرنامج ما بيخترعش توقع ولا
-معدل ولا سقف، والخانة الفاضية بتترفض باسمها، والتوقع البدري
-بيتمسّى بدري وتعرّضه صفر، ولو مفيش تاريخ إتمام مسجل التعرّض
-بيتمسّى مش مسجل ومش بيتحسب صفر. تصحيح وإلغاء واسترجاع بسبب
-والتاريخ محفوظ.
+<h1>Delay damages exposure forecast</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/ld-forecast.csv'>Export CSV</a></p>
+<p>The engineer records forecast completion scenarios — a
+reference, a forecast completion date he writes himself, and
+the basis of the forecast — and the program calculates the
+exposure to delay damages before they are deducted: delay
+days past the revised completion date (from the extension
+register, otherwise the contractual completion date) at the
+daily damages rate recorded in the contract settings, up to
+the maximum damages cap recorded there (GCC 51 as the
+contract says). The program does not invent a forecast, a
+rate, or a cap, an empty field is refused by name, an early
+forecast is named early and its exposure is zero, and if no
+completion date is recorded the exposure is named not
+recorded and is not counted as zero. Correction,
+cancellation, and restoration are with a reason, and the
+history is preserved.
 (The engineer records forecast completion scenarios; exposure is
 delay days past the revised completion date at the contract's
 recorded delay-damages rate, capped at the recorded cap.)</p>
-<p>الإتمام المعدّل Revised completion: {esc(totals["revised_completion_date"] or "مش مسجل — not recorded")} |
-المعدل اليومي Rate per day: {totals["rate_per_day"]} |
-السقف Cap: {_money_text(totals["cap"])}<br>
-سيناريوهات واقفة Standing: {totals["standing"]} |
-ملغية Cancelled: {totals["cancelled"]} |
-أسوأ تعرّض Worst exposure: {worst}</p>
-{"".join(blocks) or "<p>لسه مفيش سيناريوهات إتمام متوقع مسجلة.</p>"}
-<div class='card'><h2>سيناريو جديد — New scenario</h2>
+<p>Revised completion: {esc(totals["revised_completion_date"] or "not recorded")} |
+Rate per day: {totals["rate_per_day"]} |
+Cap: {_money_text(totals["cap"])}<br>
+Standing scenarios: {totals["standing"]} |
+Cancelled: {totals["cancelled"]} |
+Worst exposure: {worst}</p>
+{"".join(blocks) or "<p>No forecast completion scenarios recorded yet.</p>"}
+<div class='card'><h2>New scenario</h2>
 <form method='post' action='/contracts/{contract_id}/ld-forecast'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>الإتمام المتوقع Forecast completion *</label>
-<input name='forecast_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>أساس التوقع Basis</label><input name='basis'></div>
-</div><button>سجل السيناريو — Record</button></form></div>"""
-        return page("تعرّض غرامات التأخير", body)
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Forecast completion *</label>
+<input name='forecast_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Basis</label><input name='basis'></div>
+</div><button>Record scenario</button></form></div>"""
+        return page("Delay damages exposure", body)
 
     def create_ld_forecast(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

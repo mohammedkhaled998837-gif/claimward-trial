@@ -42,16 +42,14 @@ if TYPE_CHECKING:
     from .store import Store
 
 RAISED_BY = {
-    "contractor_personnel": "Contractor's Personnel — عمال المقاول",
-    "workers_organization": "workers' organization (GCC 9.4.17) — منظمة عمال",
+    "contractor_personnel": "Contractor's Personnel",
+    "workers_organization": "workers' organization (GCC 9.4.17)",
 }
 
 MECHANISM_BASES = {
-    "contract_specific": "Contract-specific mechanism — آلية خاصة بالعقد",
-    "existing": "existing grievance mechanism utilized — آلية موجودة مستخدمة",
-    "existing_supplemented": (
-        "existing mechanism supplemented with Contract-specific arrangements — آلية موجودة مكمّلة بترتيبات العقد"
-    ),
+    "contract_specific": "Contract-specific mechanism",
+    "existing": "existing grievance mechanism utilized",
+    "existing_supplemented": ("existing mechanism supplemented with Contract-specific arrangements"),
 }
 
 

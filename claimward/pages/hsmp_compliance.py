@@ -19,17 +19,17 @@ _FIELDS = ("reference", "reporting_period", *_METRIC_FIELDS)
 
 def _metric_inputs() -> str:
     return """
-<div><label>متطلب الخطة Plan requirement *</label>
+<div><label>Plan requirement *</label>
 <input name='requirement' required></div>
-<div><label>حالة الالتزام Compliance status *</label>
+<div><label>Compliance status *</label>
 <select name='compliance_state' required>
-<option value=''>اختر — choose</option>
-<option value='compliant'>ملتزم — compliant</option>
-<option value='issues'>مشاكل — issues</option>
+<option value=''>choose</option>
+<option value='compliant'>compliant</option>
+<option value='issues'>issues</option>
 </select></div>
-<div><label>بيان الالتزام Statement of compliance</label>
+<div><label>Statement of compliance</label>
 <input name='statement'></div>
-<div><label>المشاكل والإجراءات Issues and actions taken/to be taken</label>
+<div><label>Issues and actions taken/to be taken</label>
 <input name='issues_actions'></div>"""
 
 
@@ -42,61 +42,57 @@ class HsmpComplianceMixin(PageHost):
         totals = self.store.hsmp_compliance_totals(contract_id)
         blocks = [self._hsmp_compliance_block(row) for row in rows]
         body = f"""
-<h1>التزام خطة إدارة الصحة والسلامة — HSMP compliance</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>الالتزام في تقارير التقدم: حالة الالتزام بخطة إدارة
-الصحة والسلامة: بيان التزام أو قائمة بالمشاكل والإجراءات
-المتاخدة (أو اللي هتتاخد) للوصول للالتزام
-(Appendix B(n)(iv)). كل سجل متطلب واحد من الخطة في فترة
-تقرير: المرجع وفترة التقرير والمتطلب بيتكتبوا زي ما هما.
-حالة الالتزام صريحة من غير افتراضي: ملتزم ببيان الالتزام
-زي ما اتكتب ومن غير نص مشاكل، أو مشاكل بقائمة المشاكل
-والإجراءات زي ما اتكتبت ومن غير بيان وبيتمسّى مشاكل ضد
-البند.
-المصدر: World Bank SPD Small Works Appendix B(n)(iv)
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Compliance status of Health and Safety Management Plan:
-statement of compliance or listing of issues and actions
-taken (or to be taken) to reach compliance,
-Appendix B(n)(iv).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th>
-<th>ملتزم Compliant</th>
-<th>مشاكل Issues</th></tr>
+<h1>HSMP compliance</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Compliance in progress reports: the compliance status
+of the Health and Safety Management Plan: a statement of
+compliance or a list of issues and the actions taken (or to
+be taken) to reach compliance (Appendix B(n)(iv)). Each
+record is one plan requirement in a reporting period: the
+reference, the reporting period, and the requirement are
+written as they are. The compliance status is explicit
+with no default: compliant, with the statement of
+compliance as typed and no issues text, or issues, with
+the list of issues and actions as typed and no statement,
+and it is named issues against the clause.
+Source: World Bank SPD Small Works Appendix B(n)(iv)
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th>
+<th>Compliant</th>
+<th>Issues</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["compliant"]}</td>
 <td class='num'>{totals["issues"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات التزام خطة صحة وسلامة — no HSMP compliance records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no HSMP compliance records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/hsmp-compliance'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_metric_inputs()}
 </div>
-<button>سجل — Record HSMP compliance</button></form></div>"""
-        return page("التزام خطة إدارة الصحة والسلامة", body)
+<button>Record HSMP compliance</button></form></div>"""
+        return page("HSMP compliance", body)
 
     def _hsmp_compliance_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
-<p>المتطلب Requirement: {esc(row["requirement"])}، الالتزام
+<p>Requirement: {esc(row["requirement"])},
 Compliance: {esc(row["compliance_state"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(hsmp_compliance_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(hsmp_compliance_standing(row))}</strong></p>
 <form method='post' action='/hsmp-compliance/{row["id"]}/correct'>
 <div class='grid'>
 {_metric_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح السجل — Correct record</button></form>
+<button class='secondary'>Correct record</button></form>
 <form method='post' action='/hsmp-compliance/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

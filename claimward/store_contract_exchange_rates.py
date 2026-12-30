@@ -35,8 +35,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 RATE_BASES = {
-    "to_per_from": ("to-currency units per 1 from-currency unit — وحدات عملة الوصول لكل وحدة من عملة البداية"),
-    "from_per_to": ("from-currency units per 1 to-currency unit — وحدات عملة البداية لكل وحدة من عملة الوصول"),
+    "to_per_from": ("to-currency units per 1 from-currency unit"),
+    "from_per_to": ("from-currency units per 1 to-currency unit"),
 }
 
 

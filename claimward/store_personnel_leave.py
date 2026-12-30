@@ -36,15 +36,15 @@ if TYPE_CHECKING:
     from .store import Store
 
 LEAVE_TYPES = {
-    "annual": "Annual holiday — إجازة سنوية",
-    "sick": "Sick leave — إجازة مرضية",
-    "maternity": "Maternity leave — إجازة وضع",
-    "family": "Family leave — إجازة عائلية",
+    "annual": "Annual holiday",
+    "sick": "Sick leave",
+    "maternity": "Maternity leave",
+    "family": "Family leave",
 }
 
 LEAVE_BASES = {
-    "applicable_law": "Required by applicable law — مطلوبة بالقانون المعمول به",
-    "specification": "Stated in the Specification — منصوص عليها في المواصفات",
+    "applicable_law": "Required by applicable law",
+    "specification": "Stated in the Specification",
 }
 
 
@@ -98,7 +98,7 @@ def personnel_leave_standing(row: dict[str, Any]) -> str:
     entitlement = Decimal(row["entitlement_days"])
     taken = Decimal(row["taken_days"])
     remaining = entitlement - taken
-    state = "exhausted — خلصت" if remaining == 0 else f"remaining {_fmt(remaining)} days"
+    state = "exhausted" if remaining == 0 else f"remaining {_fmt(remaining)} days"
     return (
         f"{row['reference']} {row['person_name']}: {row['leave_type']} leave "
         f"({row['basis']}, {row['basis_reference']}), entitlement "

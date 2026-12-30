@@ -65,24 +65,28 @@ class WeekNavTest(unittest.TestCase):
         self.ok(f"/contracts/{cid}/import-boq/confirm", {"preview_id": [preview_id]})
 
         five = [
-            (f"/contracts/{cid}/materials", "المواد في الموقع", "Materials on site"),
-            (f"/contracts/{cid}/site-diary", "يومية الموقع", "Site diary"),
-            (f"/contracts/{cid}/temporary-works", "RFI", "drawing revisions"),
-            (f"/contracts/{cid}/cash-flow-forecasts", "تكلفة الإتمام", "Cost to complete"),
-            (f"/contracts/{cid}/purchase-orders", "أوامر الشراء", "purchase orders"),
+            (f"/contracts/{cid}/materials", "Materials on site", "Materials on site"),
+            (f"/contracts/{cid}/site-diary", "Site diary", "Site diary"),
+            (
+                f"/contracts/{cid}/temporary-works",
+                "RFI, submittals, drawing revisions &amp; temporary works",
+                "drawing revisions",
+            ),
+            (f"/contracts/{cid}/cash-flow-forecasts", "Cost to complete &amp; cash flow forecasts", "Cost to complete"),
+            (f"/contracts/{cid}/purchase-orders", "Purchases (purchase orders)", "purchase orders"),
         ]
         links = ordered_links(self.get(f"/contracts/{cid}"))
         hrefs = [href for href, _ in links]
         # Contract page order: position first, then the ten monthly
         # links (materials, purchase orders, site diary among them),
         # the rest in closed named groups.  All five stay findable
-        # and named in both languages.
+        # and named exactly.
         positions = [hrefs.index(href) for href, _, _ in five]
         monthly = [positions[0], positions[1], positions[4]]
         self.assertLess(max(monthly), 15, "monthly five buried past the monthly links")
-        for (href, arabic, english), pos in zip(five, positions):
+        for (href, exact_label, english), pos in zip(five, positions):
             label = links[pos][1]
-            self.assertIn(arabic, label, f"{href} label does not name {arabic}")
+            self.assertEqual(label, exact_label, f"{href} label is not {exact_label}")
             self.assertIn(english, label, f"{href} label does not name {english}")
             heading = re.search(r"<h1>(.*?)</h1>", self.get(href), re.S)
             self.assertIsNotNone(heading, href)

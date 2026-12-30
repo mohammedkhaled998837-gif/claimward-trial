@@ -7,3 +7,11 @@ party and compliance state chosen explicitly, complied with
 checked date and evidence, non-compliance with date found and
 details named against the clause, or not yet checked carrying
 neither; no check period is invented.)
+
+From the contract page: **Insurance conditions compliance**. The
+policy and the condition are written exactly as they stand, and
+neither the party nor the compliance state has a default. A
+not-yet-checked record is named as awaiting a compliance check
+against the clause. Correction, cancellation and restore require
+a written reason, and the history is preserved.
+Source: SPD Small Works, September 2025, GCC 13.4.

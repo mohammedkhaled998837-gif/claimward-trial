@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import csv_directive_offset, csv_text_and_delimiter, header_width, parse_date, value_beyond_header
 from .store_fields import date_field, reason_text, required_field
-from .store_identity import identity_key, name_too_long
+from .store_identity import identity_key, name_too_long, present
 from .store_register import insert_entry, update_entry
 
 if TYPE_CHECKING:
@@ -411,7 +411,7 @@ def _import_temporary_works_csv(self: Store, contract_id: int, text: str) -> int
         raise ValueError("; ".join(errors) + " — 0 imported, nothing stored")
     for row in rows:
         sub_id = _create_temporary_work(self, contract_id, {k: v for k, v in row.items() if k and k != "_line"})
-        assert sub_id is not None
+        sub_id = present(sub_id, "sub_id")
         decision = str(row.get("decision") or "").strip()
         if decision:
             _record_temporary_works_decision(

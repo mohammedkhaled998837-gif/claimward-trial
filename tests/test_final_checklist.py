@@ -53,10 +53,10 @@ class FinalChecklistTest(unittest.TestCase):
 
     def test_nothing_pre_ticked_and_closing_numbers_need_as_of(self):
         text = self.page()
-        self.assertIn("قائمة الحساب الختامي", text)
+        self.assertIn("Final account checklist", text)
         self.assertIn("0/13", text)
         assert_nothing_pre_ticked(self, text)
-        self.assertIn("اختار تاريخ العرض", text)
+        self.assertIn("Choose an as-of date", text)
         text = self.page("?as_of=2027-05-15")
         # contract 300,000, nothing certified/paid yet: identity shown
         self.assertIn("300,000.00", text)

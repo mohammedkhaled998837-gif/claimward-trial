@@ -25,27 +25,24 @@ class RetentionForecastMixin(PageHost):
         as_of = totals["as_of"]
         rows = self.store.list_retention_forecast(contract_id)
         held_note = (
-            "من آخر مستخلص معتمد — from the latest certified claim"
+            "from the latest certified claim"
             if totals["held_recorded"]
-            else "لسه مفيش مستخلص معتمد، فالمحتجز المسجل صفر — no certified claim yet, held recorded as zero"
+            else "no certified claim yet, held recorded as zero"
         )
         overdue_note = ""
         if as_of:
             overdue_note = (
-                f"متأخر عن {esc(as_of)} Overdue: {totals['overdue_count']} "
-                f"بمبلغ {totals['overdue_amount']}"
+                f"As of {esc(as_of)} Overdue: {totals['overdue_count']} "
+                f"amounting to {totals['overdue_amount']}"
                 + (f" ({esc(', '.join(totals['overdue_refs']))})" if totals["overdue_refs"] else "")
-                + f" | جاي Upcoming: {totals['upcoming_amount']}<br>"
+                + f" | Upcoming: {totals['upcoming_amount']}<br>"
             )
         else:
-            overdue_note = (
-                "اكتب تاريخ عرض عشان المتأخر يتحكم عليه — write an as-of date "
-                "to judge overdue; nothing is judged without it.<br>"
-            )
+            overdue_note = "Write an as-of date to judge overdue; nothing is judged without it.<br>"
         over_note = ""
         if totals["over_planned"]:
             over_note = (
-                "<p class='warn'>المخطط أكبر من المحتجز الحالي بزيادة "
+                "<p class='warn'>Planned exceeds held now by "
                 f"{totals['over_planned']} — planned above held now, named "
                 "over-planned (it may cover retention not yet withheld).</p>"
             )
@@ -61,68 +58,68 @@ class RetentionForecastMixin(PageHost):
 <form method='post' action='/retention-forecast/{r["id"]}/correct'>
 <input name='expected_date' value='{esc(r["expected_date"])}' required>
 <input name='amount' value='{esc(r["amount"])}' required>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+<input name='reason' placeholder='Reason for correction' required>
+<button class='secondary'>Correct with reason</button></form>
 <form method='post' action='/retention-forecast/{r["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='Reason for cancellation' required>
+<button class='secondary'>Cancel with reason</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/retention-forecast/{r["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
+<input name='reason' placeholder='Reason for restoration' required>
+<button class='secondary'>Restore with reason</button></form>"""
             blocks.append(f"""
 <div class='card'><h2>{esc(r["reference"])} — {esc(r["label"])}</h2>
-<p>المتوقع Expected: {esc(r["expected_date"])} |
-المبلغ Amount: {esc(r["amount"])} {esc(contract["currency"])}
-{"| <strong>متأخر — overdue</strong>" if overdue else ""}
-{f" (ملغي — {esc(r['status'])})" if r["status"] != "standing" else ""}</p>
+<p>Expected: {esc(r["expected_date"])} |
+Amount: {esc(r["amount"])} {esc(contract["currency"])}
+{"| <strong>overdue</strong>" if overdue else ""}
+{f" (cancelled — {esc(r['status'])})" if r["status"] != "standing" else ""}</p>
 {forms}
 <p><small>{esc(r["history"])}</small></p></div>""")
         csv_link = (
-            f"<a href='/contracts/{contract_id}/retention-forecast.csv?as_of={esc(as_of)}'>تصدير CSV — Export</a>"
+            f"<a href='/contracts/{contract_id}/retention-forecast.csv?as_of={esc(as_of)}'>Export CSV</a>"
             if as_of
-            else "تصدير CSV بعد كتابة تاريخ العرض — CSV export once an as-of date is written"
+            else "CSV export once an as-of date is written"
         )
         body = f"""
-<h1>توقع صرف المحتجز — Retention release forecast</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> | {csv_link}</p>
-<p>المحتجز بيتصرف على نصين في GCC 50: نص عند الإتمام ونص بعد فترة
-الضمان (GCC 50.2)، لكن تاريخ ومبلغ كل دفعة متوقعة المهندس بيكتبهم
-بنفسه من توقعه — البرنامج ما بيخترعش تاريخ ولا مبلغ، والخانة
-الفاضية بتترفض باسمها. المحتجز الحالي من آخر مستخلص معتمد،
-والمخطط مجموع الدفعات الواقفة، والباقي غير المخطط هو الفرق،
-والمخطط فوق المحتجز بيتمسّى بزيادته. المتأخر بيتحكم عليه بس
-بتاريخ عرض تكتبه. تصحيح التاريخ/المبلغ والإلغاء والاسترجاع بسبب
-والتاريخ محفوظ.
-(Held now from the latest certified claim; each expected release
-date and amount is written by the user; overdue is judged only
-against an as-of date the user writes.)</p>
+<h1>Retention release forecast</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> | {csv_link}</p>
+<p>Retention is released in two halves under GCC 50: one half at
+completion and one half after the defects liability period
+(GCC 50.2), but the engineer writes the date and amount of each
+expected release himself from his own forecast — the program
+invents no date or amount, and an empty field is refused by
+name. Held now comes from the latest certified claim, planned
+is the sum of the standing releases, the unplanned remainder is
+the difference, and planned above held is named with its excess.
+Overdue is judged only against an as-of date you write.
+Correcting the date/amount, cancelling and restoring require a
+reason, and history is preserved.</p>
 <form method='get' action='/contracts/{contract_id}/retention-forecast'>
-<label>تاريخ العرض — As of date</label>
+<label>As of date</label>
 <input name='as_of' value='{esc(as_of)}' placeholder='YYYY-MM-DD'>
-<button>عرض — Show</button></form>
-<p>المحتجز الحالي Held now: {totals["held"]} {esc(contract["currency"])}
+<button>Show</button></form>
+<p>Held now: {totals["held"]} {esc(contract["currency"])}
 ({held_note})<br>
-واقفة Standing: {totals["standing"]} |
-ملغية Cancelled: {totals["cancelled"]} |
-المخطط Planned: {totals["planned"]} |
-غير المخطط Unplanned: {totals["unplanned"]}<br>
+Standing: {totals["standing"]} |
+Cancelled: {totals["cancelled"]} |
+Planned: {totals["planned"]} |
+Unplanned: {totals["unplanned"]}<br>
 {overdue_note}</p>
 {over_note}
-{"<table><tr><th>شهر التوقع Expected month</th><th>المبلغ Amount</th></tr>" + months + "</table>" if months else ""}
-{"".join(blocks) or "<p>لسه مفيش دفعات متوقعة مسجلة.</p>"}
-<div class='card'><h2>دفعة متوقعة جديدة — New expected release</h2>
+{"<table><tr><th>Expected month</th><th>Amount</th></tr>" + months + "</table>" if months else ""}
+{"".join(blocks) or "<p>No expected releases recorded yet.</p>"}
+<div class='card'><h2>New expected release</h2>
 <form method='post' action='/contracts/{contract_id}/retention-forecast'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>الوصف Label *</label>
-<input name='label' placeholder='النص الأول عند الإتمام — first half at completion' required></div>
-<div><label>التاريخ المتوقع Expected date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Label *</label>
+<input name='label' placeholder='first half at completion' required></div>
+<div><label>Expected date *</label>
 <input name='expected_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>المبلغ Amount *</label><input name='amount' required></div>
-</div><button>سجل الدفعة — Record</button></form></div>"""
-        return page("توقع صرف المحتجز", body)
+<div><label>Amount *</label><input name='amount' required></div>
+</div><button>Record release</button></form></div>"""
+        return page("Retention release forecast", body)
 
     def create_retention_forecast(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

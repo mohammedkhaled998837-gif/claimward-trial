@@ -10,3 +10,13 @@ headcounts; the local share, meeting or below, and the
 shortfall amount are derived, cumulative totals are per
 currency, and an overlapping standing period in one currency
 is refused so labor cost is never counted twice.)
+
+From the contract page: **Local labor allocation**. The local
+personnel are to have suitable skills and experience. Each record
+is a period with a start and an end. A PCC percentage below 30 is
+refused, named against the clause; write 0 for a headcount that
+does not exist. The local share, whether it is met, and the
+shortfall amount are calculated, never typed. Correction,
+cancellation and restore require a written reason with the
+history preserved, and an archived contract refuses actions.
+Source: SPD Small Works, September 2025, GCC 9.4.1.

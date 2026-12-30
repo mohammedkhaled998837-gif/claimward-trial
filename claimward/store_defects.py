@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from .money import ZERO, parse_decimal
 from .store_identity import field_date as _defect_date
-from .store_identity import identity_key, reason_too_long
+from .store_identity import identity_key, present, reason_too_long
 from .store_register import insert_entry
 
 if TYPE_CHECKING:
@@ -65,7 +65,8 @@ def _create_defect_notice(self: Store, contract_id: int, fields: dict[str, Any])
         description = _required_text(fields, "description")
         notice_date = _defect_date(fields, "notice_date", required=True)
         deadline = _defect_date(fields, "repair_deadline", required=True)
-        assert notice_date is not None and deadline is not None
+        notice_date = present(notice_date, "notice_date")
+        deadline = present(deadline, "deadline")
         if deadline < notice_date:
             raise ValueError(
                 f"repair_deadline {deadline.isoformat()} is before "
@@ -147,7 +148,8 @@ def _certify_defect_corrected(self: Store, defect_id: int, fields: dict[str, Any
     repaired = _defect_date(fields, "repaired_date", required=True)
     certified = _defect_date(fields, "pm_certified_date", required=True)
     reference = _required_text(fields, "pm_certificate_reference")
-    assert repaired is not None and certified is not None
+    repaired = present(repaired, "repaired")
+    certified = present(certified, "certified")
     if repaired.isoformat() < defect["notice_date"]:
         raise ValueError(
             f"repaired_date {repaired.isoformat()} is before notice_date "
@@ -176,7 +178,7 @@ def _set_defect_notice_status(self: Store, defect_id: int, status: str, reason: 
     defect = _require_defect(self, defect_id)
     reason = (reason or "").strip()
     if not reason:
-        raise ValueError("reason is required — السبب مطلوب، nothing changed")
+        raise ValueError("Refused — reason is required, nothing changed")
     too_long = reason_too_long("reason", reason)
     if too_long:
         raise ValueError(too_long)
@@ -224,7 +226,7 @@ def _assess_defect_cost(self: Store, defect_id: int, fields: dict[str, Any]) -> 
         raise ValueError(f"assessed_cost {raw} is not above zero — refused, nothing changed")
     reason = _required_text(fields, "assessed_cost_reason")
     assessed_on = _defect_date(fields, "assessed_cost_date", required=True)
-    assert assessed_on is not None
+    assessed_on = present(assessed_on, "assessed_on")
     if assessed_on.isoformat() < defect["notice_date"]:
         raise ValueError(
             f"assessed_cost_date {assessed_on.isoformat()} is before notice_date "
@@ -243,7 +245,7 @@ def _clear_defect_cost(self: Store, defect_id: int, reason: str) -> None:
     defect = _require_defect(self, defect_id)
     reason = (reason or "").strip()
     if not reason:
-        raise ValueError("reason is required — السبب مطلوب، nothing changed")
+        raise ValueError("Refused — reason is required, nothing changed")
     if not defect["assessed_cost"]:
         raise ValueError(f"defect notice {defect['number']} has no assessed cost to clear — nothing changed")
     history = (defect["history"] + f"\nassessed cost cleared: {reason}").strip()
@@ -259,11 +261,18 @@ def defect_deduction_prefix(defect: dict[str, Any]) -> str:
     """Fixed head of a defect-cost deduction line, so a line left
     behind by an earlier assessment of the same notice is recognised
     as that notice's line even after the assessment changes."""
-    return (
-        f"تكلفة عيب غير مصلّح {defect['number']} — uncorrected defect "
-        f"{defect['number']} cost assessed by the Project Manager "
-        "(GCC 39.1): "
-    )
+    return f"uncorrected defect {defect['number']} cost assessed by the Project Manager (GCC 39.1): "
+
+
+def is_defect_deduction_line(reason: str, defect: dict[str, Any]) -> bool:
+    """True when a stored deduction reason is this notice's line.
+
+    Lines stored before the English-only round carry the same
+    English prefix after an Arabic head and an em dash; both forms
+    are recognised so an old line is replaced, never stacked.
+    """
+    prefix = defect_deduction_prefix(defect)
+    return reason.startswith(prefix) or f" — {prefix}" in reason
 
 
 def defect_cost_deduction_reason(defect: dict[str, Any]) -> str:
@@ -294,7 +303,8 @@ def _create_snag(self: Store, contract_id: int, fields: dict[str, Any]) -> int |
         party = _required_text(fields, "responsible_party")
         raised = _defect_date(fields, "raised_date", required=True)
         due = _defect_date(fields, "due_date", required=True)
-        assert raised is not None and due is not None
+        raised = present(raised, "raised")
+        due = present(due, "due")
         if due < raised:
             raise ValueError(
                 f"due_date {due.isoformat()} is before raised_date {raised.isoformat()} — refused, nothing stored"
@@ -365,7 +375,7 @@ def _mark_snag_ready(self: Store, snag_id: int, fields: dict[str, Any]) -> None:
             "is marked ready for reinspection — nothing changed"
         )
     ready = _defect_date(fields, "ready_date", required=True)
-    assert ready is not None
+    ready = present(ready, "ready")
     if ready.isoformat() < snag["notice_date"]:
         raise ValueError(
             f"ready_date {ready.isoformat()} is before raised_date "
@@ -391,7 +401,7 @@ def _reinspect_snag(self: Store, snag_id: int, fields: dict[str, Any]) -> None:
         raise ValueError(f"outcome {outcome!r} is not pass or fail — refused, nothing changed")
     when = _defect_date(fields, "reinspection_date", required=True)
     inspector = _required_text(fields, "reinspector")
-    assert when is not None
+    when = present(when, "when")
     if when.isoformat() < snag["ready_date"]:
         raise ValueError(
             f"reinspection_date {when.isoformat()} is before ready_date "
@@ -428,7 +438,7 @@ def _set_snag_status(self: Store, snag_id: int, status: str, reason: str) -> Non
     snag = _require_snag(self, snag_id)
     reason = (reason or "").strip()
     if not reason:
-        raise ValueError("reason is required — السبب مطلوب، nothing changed")
+        raise ValueError("Refused — reason is required, nothing changed")
     too_long = reason_too_long("reason", reason)
     if too_long:
         raise ValueError(too_long)
@@ -459,7 +469,7 @@ def _correct_snag(self: Store, snag_id: int, fields: dict[str, Any]) -> None:
     party = _required_text(fields, "responsible_party")
     due = _defect_date(fields, "due_date", required=True)
     reason = _required_text(fields, "reason")
-    assert due is not None
+    due = present(due, "due")
     if due.isoformat() < snag["notice_date"]:
         raise ValueError(
             f"due_date {due.isoformat()} is before raised_date "

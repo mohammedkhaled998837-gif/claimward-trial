@@ -36,14 +36,14 @@ if TYPE_CHECKING:
     from .store import Store
 
 DOCUMENT_STATES = {
-    "issued": "Issued — صدرت",
-    "applied": "Applied for — اتقدم عليها",
-    "not_yet": "Not yet — لسه",
+    "issued": "Issued",
+    "applied": "Applied for",
+    "not_yet": "Not yet",
 }
 
 ASSISTANCE_STATES = {
-    "not_requested": "Not requested — ما اتطلبتش",
-    "requested": "Requested from the Employer — اتطلبت من صاحب العمل",
+    "not_requested": "Not requested",
+    "requested": "Requested from the Employer",
 }
 
 _DOCUMENTS = (

@@ -20,21 +20,21 @@ _FIELDS = ("reference", "reporting_period", *_METRIC_FIELDS)
 
 def _metric_inputs() -> str:
     return """
-<div><label>المكان Location *</label>
+<div><label>Location *</label>
 <input name='location' required></div>
-<div><label>التفاصيل Details *</label>
+<div><label>Details *</label>
 <input name='details' required></div>
-<div><label>النوع Kind *</label>
+<div><label>Kind *</label>
 <select name='kind' required>
-<option value=''>اختر — choose</option>
-<option value='tree_planting'>زراعة أشجار — tree planting</option>
-<option value='other_mitigation'>تخفيف آخر مطلوب — other mitigation required</option>
+<option value=''>choose</option>
+<option value='tree_planting'>tree planting</option>
+<option value='other_mitigation'>other mitigation required</option>
 </select></div>
-<div><label>نوع الشجرة Species</label>
+<div><label>Species</label>
 <input name='species'></div>
-<div><label>عدد الأشجار المزروعة Trees planted</label>
+<div><label>Trees planted</label>
 <input name='trees_planted'></div>
-<div><label>التخفيف المطلوب Mitigation required</label>
+<div><label>Mitigation required</label>
 <input name='mitigation_required'></div>"""
 
 
@@ -47,60 +47,59 @@ class TreePlantingsMixin(PageHost):
         totals = self.store.tree_plantings_totals(contract_id)
         blocks = [self._tree_plantings_block(row) for row in rows]
         body = f"""
-<h1>زراعة الأشجار — Tree plantings</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>إجراءات تخفيف البيئة ومشاكلها في تقارير التقدم: تفاصيل
-زراعة الأشجار والتخفيفات الأخرى المطلوبة المنفذة في فترة
-التقرير (Appendix B(m)(vii)). كل سجل تخفيف واحد منفذ في
-فترة تقرير: المرجع وفترة التقرير والمكان والتفاصيل
-بيتكتبوا زي ما هما. النوع صريح من غير افتراضي: زراعة
-أشجار بنوع الشجرة وعدد الأشجار المزروعة عدد كامل والصفر
-بيترفض بالاسم، أو تخفيف آخر مطلوب بنصه زي ما اتكتب
-وبيتمسّى كده ضد البند.
-المصدر: World Bank SPD Small Works Appendix B(m)(vii)
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Details of tree plantings and other mitigations required
-undertaken in the reporting period, Appendix B(m)(vii).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th>
-<th>زراعة أشجار Tree planting</th>
-<th>تخفيف آخر Other mitigation</th>
-<th>أشجار مزروعة Trees planted</th></tr>
+<h1>Tree plantings</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Environmental mitigation measures and problems in
+progress reports: details of tree plantings and other
+mitigations required undertaken in the reporting period
+(Appendix B(m)(vii)). Each record is one mitigation
+undertaken in a reporting period: the reference,
+reporting period, location and details are written as
+they stand. The kind is explicit, with no default: tree
+planting, with the species and the number of trees
+planted as a whole number — zero is refused by name —
+or other mitigation required, with its text as written
+and named as such against the clause.
+Source: World Bank SPD Small Works Appendix B(m)(vii)
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th>
+<th>Tree planting</th>
+<th>Other mitigation</th>
+<th>Trees planted</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["tree_planting"]}</td>
 <td class='num'>{totals["other_mitigation"]}</td>
 <td class='num'>{totals["trees_planted"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات زراعة أشجار — no tree plantings records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>No tree plantings records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/tree-plantings'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_metric_inputs()}
 </div>
-<button>سجل — Record tree plantings</button></form></div>"""
-        return page("زراعة الأشجار", body)
+<button>Record tree plantings</button></form></div>"""
+        return page("Tree plantings", body)
 
     def _tree_plantings_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
-<p>المكان Location: {esc(row["location"])}، النوع
-Kind: {esc(row["kind"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(tree_plantings_standing(row))}</strong></p>
+<p>Location: {esc(row["location"])}, Kind:
+{esc(row["kind"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(tree_plantings_standing(row))}</strong></p>
 <form method='post' action='/tree-plantings/{row["id"]}/correct'>
 <div class='grid'>
 {_metric_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح السجل — Correct record</button></form>
+<button class='secondary'>Correct record</button></form>
 <form method='post' action='/tree-plantings/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

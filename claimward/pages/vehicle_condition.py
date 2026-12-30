@@ -13,17 +13,17 @@ _CORRECT_FIELDS = ENTRY_FIELDS[2:]
 
 def _condition_inputs() -> str:
     return """
-<div><label>البيئي Environmentalist *</label>
+<div><label>Environmentalist *</label>
 <input name='environmentalist' required></div>
-<div><label>الحالة العامة للمركبات والمعدات Overall condition of vehicles/equipment *</label>
+<div><label>Overall condition of vehicles/equipment *</label>
 <input name='overall_condition' required></div>
-<div><label>حالة الإصلاحات Repairs state *</label>
+<div><label>Repairs state *</label>
 <select name='repairs_state' required>
-<option value=''>اختر — choose</option>
-<option value='needed'>محتاجة إصلاحات — repairs needed</option>
-<option value='none_needed'>مش محتاجة — none needed</option>
+<option value=''>choose</option>
+<option value='needed'>repairs needed</option>
+<option value='none_needed'>none needed</option>
 </select></div>
-<div><label>الإصلاحات والصيانة غير الروتينية المحتاجة Non-routine repairs and maintenance needed</label>
+<div><label>Non-routine repairs and maintenance needed</label>
 <input name='repairs_needed'></div>"""
 
 
@@ -36,20 +36,21 @@ class VehicleConditionMixin(PageHost):
         totals = self.store.vehicle_condition_totals(contract_id)
         blocks = [self._vehicle_condition_block(row) for row in rows]
         body = f"""
-<h1>حالة المركبات والمعدات — Vehicle/equipment condition</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتشمل، تحت المرور وسلامة الطرق
-والمركبات والمعدات: الحالة العامة للمركبات والمعدات
-(حكم شخصي من البيئي)، والإصلاحات والصيانة غير الروتينية
-المحتاجة لتحسين السلامة أو الأداء البيئي (للتحكم في
-الدخان وغيره) (Appendix B(l)(iii)). كل سجل فترة تقرير
-واحدة: المرجع وفترة التقرير والبيئي والحالة العامة
-بيتكتبوا زي ما هما ومفيش حاجة بتتخترع. حالة الإصلاحات
-صريحة من غير افتراضي: محتاجة بالإصلاحات والصيانة غير
-الروتينية زي ما اتكتبت؛ أو مش محتاجة من غير نص
-وبيتمسّى مفيش إصلاحات أو صيانة غير روتينية محتاجة ضد
-البند.
-المصدر: World Bank SPD Small Works Appendix B(l)(iii)
+<h1>Vehicle/equipment condition</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports include, under traffic, road safety and
+vehicles/equipment: the overall condition of vehicles/equipment
+(subjective judgment by the environmentalist), and the
+non-routine repairs and maintenance needed to improve safety
+or environmental performance (to control smoke and the like)
+(Appendix B(l)(iii)). Each record is one reporting period: the
+reference, reporting period, environmentalist and overall
+condition are written as they are and nothing is invented. The
+repairs state is explicit with no default: needed, with the
+non-routine repairs and maintenance as written; or none needed,
+with no text, and it is named that no non-routine repairs or
+maintenance are needed against the clause.
+Source: World Bank SPD Small Works Appendix B(l)(iii)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Progress reports give, under traffic, road safety and
 vehicles/equipment, the overall condition of
@@ -57,42 +58,40 @@ vehicles/equipment (subjective judgment by
 environmentalist) and non-routine repairs and maintenance
 needed to improve safety and/or environmental performance
 (to control smoke, etc.), Appendix B(l)(iii).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>محتاجة إصلاحات Repairs needed</th>
-<th>مش محتاجة None needed</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Repairs needed</th>
+<th>None needed</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["needed"]}</td>
 <td class='num'>{totals["none_needed"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات حالة مركبات ومعدات — no vehicle/equipment condition records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no vehicle/equipment condition records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/vehicle-condition'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_condition_inputs()}
 </div>
-<button>سجل — Record vehicle/equipment condition</button></form></div>"""
-        return page("حالة المركبات والمعدات", body)
+<button>Record vehicle/equipment condition</button></form></div>"""
+        return page("Vehicle/equipment condition", body)
 
     def _vehicle_condition_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>فترة التقرير Reporting period: {esc(row["reporting_period"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(vehicle_condition_standing(row))}</strong></p>
+<p>Reporting period: {esc(row["reporting_period"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(vehicle_condition_standing(row))}</strong></p>
 <form method='post' action='/vehicle-condition/{row["id"]}/correct'>
 <div class='grid'>
 {_condition_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الحالة — Correct condition</button></form>
+<button class='secondary'>Correct condition</button></form>
 <form method='post' action='/vehicle-condition/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

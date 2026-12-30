@@ -18,3 +18,28 @@ with 0 imported), and the cost-position export carries the
 commitments split — subcontract, purchase, other — beside
 its total, so the position can be re-entered from the export
 alone.)
+
+## Record rules
+
+From the contract page: **Purchase orders, deliveries and invoices**.
+Each purchase order has a reference, supplier, date and payment terms in
+days that the user writes from their agreement with the supplier — the
+program invents no terms and does not choose them in advance, and an
+order with no written terms is refused by name. Lines are added from the
+screen or imported as CSV (`description,unit,qty_ordered,unit_price`) in
+an encoding the user chooses and a `,` or `;` separator that is named;
+any wrong line is named by its number and the whole file is 0 imported.
+Delivery notes carry partial quantities for each line, and supplier
+invoices a quantity and price for each line; the same order,
+delivery-note or invoice reference twice is refused with its reference
+and no calculation is doubled. The three-way match is on the screen and
+in the CSV statement. A difference between the invoice price and the
+order price, and quantity invoiced in excess of what was ordered or
+received, are shown as not payable with the figure and are not paid
+silently; over-delivery beyond what was ordered, what was received and
+not yet invoiced, and what is still to be delivered are shown for each
+line. Cancelling a delivery note, invoice or order and restoring it, and
+correcting the terms, are all from the screen with a written reason and
+the history kept, and the match is recalculated at the payable step, so
+cancelling a delivery note lowers the payable at once. Money and
+quantities are Decimal from start to finish.

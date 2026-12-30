@@ -12,6 +12,7 @@ import io
 from typing import TYPE_CHECKING, Any
 
 from .importing_table import csv_directive_offset, csv_text_and_delimiter, header_width, value_beyond_header
+from .store_identity import present
 from .store_site_diary import (
     _date,
     _hours,
@@ -103,7 +104,7 @@ def _import_site_diary(self: Store, contract_id: int, text: str) -> tuple[int, l
         stray = value_beyond_header(raw, width)
         if stray is not None:
             errors.append(
-                f"رفض — يومية الموقع: سطر {index}: القيمة {stray!r} في عمود من غير عنوان (خانات أكتر من {width} عمود عنوان). line {index}: value {stray!r} sits in a column with no header "
+                f"line {index}: value {stray!r} sits in a column with no header "
                 f"(more fields than the {width} header columns)"
             )
             continue
@@ -118,9 +119,7 @@ def _import_site_diary(self: Store, contract_id: int, text: str) -> tuple[int, l
             )
             status = row.get("status", "") or "standing"
             if status not in ("standing", "cancelled"):
-                raise ValueError(
-                    f"رفض — يومية الموقع: status {status!r} لازم تكون standing أو cancelled زي ما اتصدّرت. status {status!r} must be standing or cancelled as exported"
-                )
+                raise ValueError(f"status {status!r} must be standing or cancelled as exported")
             resource = _resource(
                 row.get("resource_kind", ""),
                 row.get("resource_name", ""),
@@ -129,12 +128,10 @@ def _import_site_diary(self: Store, contract_id: int, text: str) -> tuple[int, l
                 row.get("idle_hours", ""),
             )
         except ValueError as exc:
-            errors.append(f"رفض — يومية الموقع: سطر {index}: {exc}. line {index}: {exc}")
+            errors.append(f"line {index}: {exc}")
             continue
         if diary_date in existing:
-            errors.append(
-                f"رفض — يومية الموقع: سطر {index}: يومية {diary_date} مسجلة قبل كده — نفس التاريخ مرتين مرفوض. line {index}: diary {diary_date} is already recorded — same date twice refused"
-            )
+            errors.append(f"line {index}: diary {diary_date} is already recorded — same date twice refused")
             continue
         day = days.get(diary_date)
         if day is None:
@@ -152,9 +149,7 @@ def _import_site_diary(self: Store, contract_id: int, text: str) -> tuple[int, l
                 work_done,
                 status,
             ):
-                errors.append(
-                    f"رفض — يومية الموقع: سطر {index}: خانات اليوم لـ{diary_date} مختلفة عن السطور اللي قبلها لنفس التاريخ. line {index}: day fields for {diary_date} disagree with the earlier rows for that date"
-                )
+                errors.append(f"line {index}: day fields for {diary_date} disagree with the earlier rows for that date")
                 continue
             day["resources"].append(resource)
     if errors:
@@ -178,7 +173,7 @@ def _import_site_diary(self: Store, contract_id: int, text: str) -> tuple[int, l
                 ),
             )
             entry_id = cur.lastrowid
-            assert entry_id is not None
+            entry_id = present(entry_id, "entry_id")
             _insert_resources(self, entry_id, day["resources"])
         self.conn.commit()
     return len(days), [], delimiter

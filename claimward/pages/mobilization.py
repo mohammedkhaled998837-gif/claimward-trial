@@ -10,9 +10,9 @@ from .register import open_register_page
 
 _FIELDS = ("reference", "kind", "submitted_date", "description")
 _KIND_LABELS = {
-    "mobilization": "تعبئة للموقع — mobilization measures",
-    "additional_msip": "خطة MSIP إضافية — additional MSIP",
-    "cesmp_update": "تحديث C-ESMP بعد مراجعة — C-ESMP review update",
+    "mobilization": "mobilization measures",
+    "additional_msip": "additional MSIP",
+    "cesmp_update": "C-ESMP review update",
 }
 
 
@@ -40,87 +40,90 @@ class MobilizationMixin(PageHost):
             f"<option value='{value}'>{esc(label)}</option>" for value, label in _KIND_LABELS.items()
         )
         body = f"""
-<h1>اعتماد التعبئة ومراجعة C-ESMP — Mobilization approval &amp; C-ESMP review</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول ما يعبّيش للموقع إلا باعتماد مدير المشروع للتدابير
-المقترحة لمعالجة المخاطر البيئية والاجتماعية، بتطبيق خطط MSIP
-ومدونة السلوك من العرض على الأقل. أي MSIP إضافية لازمة للشغل
-الجارى بتتقدم لاعتماد مدير المشروع، وكلها مع بعض بتكوّن خطة
-C-ESMP اللي المقاول يراجعها دوريًا بما لا يقل عن كل ست شهور
-ويحدّثها ويقدم المحدّثة لاعتماد مدير المشروع (GCC 16.2).
-المصدر: SPD Small Works Sep 2025 GCC 16.2
+<h1>Mobilization approval &amp; C-ESMP review</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor shall not mobilize to the Site except with
+the Project Manager's approval of the proposed measures to
+address environmental and social risks, applying at least the
+MSIPs and the Code of Conduct from the bid. Any additional
+MSIP needed for the ongoing work is submitted for the Project
+Manager's approval, and all of them together form the C-ESMP,
+which the Contractor reviews periodically, at least every six
+months, updates, and submits in its updated form for the
+Project Manager's approval (GCC 16.2).
+Source: SPD Small Works Sep 2025 GCC 16.2
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-النوع وقرار مدير المشروع اختيار صريح — مفيش اختيار متعلّم من
-الأول — وتاريخ التعبئة ما يتسجلش إلا على تقديم تعبئة معتمد
-ومش قبل تاريخ الاعتماد، وميعاد المراجعة الجاية ست شهور
-تقويمية من آخر اعتماد تحديث C-ESMP واقف.</p>
-<p>التقديمات Submissions: standing {counts["standing"]} |
+Kind and the Project Manager's decision are explicit choices
+— no choice is marked in advance — and a mobilization date
+is recorded only on an approved mobilization submission and
+not before the approval date; the next review is due six
+calendar months from the last standing approval of a C-ESMP
+update.</p>
+<p>Submissions: standing {counts["standing"]} |
 awaiting PM approval {counts["awaiting_approval"]} |
 approved {counts["approved"]} | rejected {counts["rejected"]} |
 mobilized {counts["mobilized"]} | {review}</p>
 <form method='get' action='/contracts/{contract_id}/mobilization'>
-<label>الحالة بتاريخ As of</label>
+<label>As of</label>
 <input name='as_of' value='{esc(as_of_raw)}' placeholder='YYYY-MM-DD'>
-<button class='secondary'>اعرض — Show</button></form>
-{"".join(blocks) or "<p>لسه مفيش تقديمات مسجلة — no submissions recorded yet.</p>"}
-<div class='card'><h2>تقديم جديد — New submission</h2>
+<button class='secondary'>Show</button></form>
+{"".join(blocks) or "<p>no submissions recorded yet.</p>"}
+<div class='card'><h2>New submission</h2>
 <form method='post' action='/contracts/{contract_id}/mobilization'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
-<select name='kind' required><option value=''>— اختر Choose —</option>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
+<select name='kind' required><option value=''>— Choose —</option>
 {kind_options}</select></div>
-<div><label>تاريخ التقديم Submitted *</label>
+<div><label>Submitted *</label>
 <input name='submitted_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>الوصف Description *</label><input name='description' required></div>
-</div><button>سجل التقديم — Record submission</button></form></div>"""
-        return page("اعتماد التعبئة ومراجعة C-ESMP", body)
+<div><label>Description *</label><input name='description' required></div>
+</div><button>Record submission</button></form></div>"""
+        return page("Mobilization approval & C-ESMP review", body)
 
     def _submission_block(self, r: dict[str, Any], as_of: date | None) -> str:
         standing = r["status"] == "standing"
         if r["mobilized_date"]:
-            state = f"اتعبّى mobilized {esc(r['mobilized_date'])} after PM approval {esc(r['decision_date'])}"
+            state = f"mobilized {esc(r['mobilized_date'])} after PM approval {esc(r['decision_date'])}"
         elif r["decision"] == "approved":
-            state = f"معتمد approved by the PM {esc(r['decision_date'])}"
+            state = f"approved by the PM {esc(r['decision_date'])}"
         elif r["decision"] == "rejected":
-            state = f"مرفوض rejected by the PM {esc(r['decision_date'])} — shall not mobilize on it"
+            state = f"rejected by the PM {esc(r['decision_date'])} — shall not mobilize on it"
         elif as_of is not None:
             waiting = (as_of - date.fromisoformat(r["submitted_date"])).days
-            state = (
-                f"مستني اعتماد مدير المشروع awaiting PM approval — {waiting} day(s) waiting as of {as_of.isoformat()}"
-            )
+            state = f"awaiting PM approval — {waiting} day(s) waiting as of {as_of.isoformat()}"
         else:
-            state = "مستني اعتماد مدير المشروع awaiting PM approval (choose an as-of date to count the wait)"
+            state = "awaiting PM approval (choose an as-of date to count the wait)"
         action = "cancel" if standing else "restore"
-        label = "الغِ التقديم بسبب — Cancel submission" if standing else "استرجع التقديم بسبب — Restore submission"
+        label = "Cancel submission" if standing else "Restore submission"
         return f"""
 <div class='card'><h2>{esc(r["reference"])}</h2>
-<p>الحالة Status: <strong>{"واقف — standing" if standing else "ملغي بسبب — cancelled"}</strong><br>
-النوع Kind: {esc(_KIND_LABELS.get(r["kind"], r["kind"]))}
-| اتقدم Submitted: {esc(r["submitted_date"])}<br>
-الوصف Description: {esc(r["description"])}<br>
+<p>Status: <strong>{"standing" if standing else "cancelled"}</strong><br>
+Kind: {esc(_KIND_LABELS.get(r["kind"], r["kind"]))}
+| Submitted: {esc(r["submitted_date"])}<br>
+Description: {esc(r["description"])}<br>
 {state}</p>
 <form method='post' action='/mobilization/{r["id"]}/decision'>
-<select name='decision' required><option value=''>— اختر Choose —</option>
-<option value='approved'>اعتماد — approved</option>
-<option value='rejected'>رفض — rejected</option></select>
-<input name='decision_date' placeholder='تاريخ القرار Decision YYYY-MM-DD' required>
-<button class='secondary'>سجل قرار مدير المشروع — Record PM decision</button></form>
+<select name='decision' required><option value=''>— Choose —</option>
+<option value='approved'>approved</option>
+<option value='rejected'>rejected</option></select>
+<input name='decision_date' placeholder='Decision YYYY-MM-DD' required>
+<button class='secondary'>Record PM decision</button></form>
 <form method='post' action='/mobilization/{r["id"]}/withdraw-decision'>
-<input name='reason' placeholder='سبب سحب القرار — withdrawal reason' required>
-<button class='secondary'>اسحب القرار — Withdraw decision</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw decision</button></form>
 <form method='post' action='/mobilization/{r["id"]}/mobilized'>
-<input name='mobilized_date' placeholder='تاريخ التعبئة Mobilized YYYY-MM-DD' required>
-<button class='secondary'>سجل التعبئة — Record mobilization</button></form>
+<input name='mobilized_date' placeholder='Mobilized YYYY-MM-DD' required>
+<button class='secondary'>Record mobilization</button></form>
 <form method='post' action='/mobilization/{r["id"]}/withdraw-mobilized'>
-<input name='reason' placeholder='سبب سحب التعبئة — withdrawal reason' required>
-<button class='secondary'>اسحب التعبئة — Withdraw mobilization</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw mobilization</button></form>
 <form method='post' action='/mobilization/{r["id"]}/correct'>
 <input name='description' value='{esc(r["description"])}' required>
-<input name='reason' placeholder='سبب التصحيح — correction reason' required>
-<button class='secondary'>صحّح الوصف — Correct description</button></form>
+<input name='reason' placeholder='correction reason' required>
+<button class='secondary'>Correct description</button></form>
 <form method='post' action='/mobilization/{r["id"]}/{action}'>
-<input name='reason' placeholder='سبب مكتوب — written reason' required>
+<input name='reason' placeholder='written reason' required>
 <button class='secondary'>{label}</button></form>
 <p><small>{esc(r["history"])}</small></p></div>"""
 

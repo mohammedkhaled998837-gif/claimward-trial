@@ -13,26 +13,26 @@ _CORRECT_FIELDS = ENTRY_FIELDS[2:]
 
 def _area_inputs() -> str:
     return """
-<div><label>نوع المنطقة Area type *</label>
+<div><label>Area type *</label>
 <select name='area_type' required>
-<option value=''>اختر — choose</option>
-<option value='quarry'>محجر — quarry</option>
-<option value='borrow_area'>منطقة استعارة — borrow area</option>
-<option value='spoil_area'>منطقة مخلفات — spoil area</option>
-<option value='asphalt_plant'>مصنع أسفلت — asphalt plant</option>
-<option value='batch_plant'>محطة خلط — batch plant</option>
+<option value=''>choose</option>
+<option value='quarry'>quarry</option>
+<option value='borrow_area'>borrow area</option>
+<option value='spoil_area'>spoil area</option>
+<option value='asphalt_plant'>asphalt plant</option>
+<option value='batch_plant'>batch plant</option>
 </select></div>
-<div><label>اسم المنطقة Area name *</label>
+<div><label>Area name *</label>
 <input name='area_name' required></div>
-<div><label>الأنشطة الرئيسية في الفترة Major activities in the period *</label>
+<div><label>Major activities in the period *</label>
 <input name='major_activities' required></div>
-<div><label>حالة الحماية Protection state *</label>
+<div><label>Protection state *</label>
 <select name='protection_state' required>
-<option value=''>اختر — choose</option>
-<option value='highlights'>فيه أبرز حماية — highlights</option>
-<option value='none_reported'>مش متبلغة — none reported</option>
+<option value=''>choose</option>
+<option value='highlights'>highlights</option>
+<option value='none_reported'>none reported</option>
 </select></div>
-<div><label>أبرز الحماية البيئية والاجتماعية Environmental/social protection highlights</label>
+<div><label>Environmental/social protection highlights</label>
 <input name='protection_highlights'></div>"""
 
 
@@ -45,21 +45,22 @@ class ExtractionAreasMixin(PageHost):
         totals = self.store.extraction_areas_totals(contract_id)
         blocks = [self._extraction_area_block(row) for row in rows]
         body = f"""
-<h1>المحاجر ومناطق الاستعارة والمخلفات والمصانع — Quarries, borrow/spoil areas, plants</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتشمل، تحت التخفيفات البيئية، للمحاجر
-ومناطق الاستعارة ومناطق المخلفات ومصانع الأسفلت ومحطات
-الخلط: الأنشطة الرئيسية اللي اتعملت في فترة التقرير في
-كل واحدة، وأبرز الحماية البيئية والاجتماعية: إزالة
-الغطاء، تعليم الحدود، إنقاذ التربة السطحية، إدارة
-المرور، تخطيط الإغلاق، تنفيذ الإغلاق
-(Appendix B(m)(iii)). كل سجل منطقة واحدة في فترة تقرير
-واحدة: المرجع وفترة التقرير واسم المنطقة والأنشطة
-الرئيسية بيتكتبوا زي ما هما ومفيش حاجة بتتخترع. نوع
-المنطقة صريح من غير افتراضي. حالة الحماية صريحة من غير
-افتراضي: أبرز حماية زي ما اتكتبت؛ أو مش متبلغة من غير
-نص وبيتمسّى مفيش أبرز حماية متبلغة ضد البند.
-المصدر: World Bank SPD Small Works Appendix B(m)(iii)
+<h1>Quarries, borrow/spoil areas, plants</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports include, under environmental mitigations,
+for quarries, borrow areas, spoil areas, asphalt plants and
+batch plants: the major activities undertaken in the reporting
+period at each, and highlights of environmental and social
+protection: land clearing, boundary marking, topsoil salvage,
+traffic management, decommissioning planning, decommissioning
+implementation (Appendix B(m)(iii)). Each record is one area in
+one reporting period: the reference, reporting period, area name
+and major activities are written as they are and nothing is
+invented. The area type is explicit with no default. The
+protection state is explicit with no default: protection
+highlights as written; or none reported, with no text, named no
+protection highlights reported against the clause.
+Source: World Bank SPD Small Works Appendix B(m)(iii)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Progress reports give, under environmental mitigations,
 for quarries, borrow areas, spoil areas, asphalt plants
@@ -69,42 +70,40 @@ and social protection: land clearing, boundary marking,
 topsoil salvage, traffic management, decommissioning
 planning, decommissioning implementation,
 Appendix B(m)(iii).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>أبرز حماية Highlights</th>
-<th>مش متبلغة None reported</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Highlights</th>
+<th>None reported</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["highlights"]}</td>
 <td class='num'>{totals["none_reported"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات مناطق — no extraction area records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no extraction area records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/extraction-areas'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_area_inputs()}
 </div>
-<button>سجل — Record extraction area</button></form></div>"""
-        return page("المحاجر والمناطق والمصانع", body)
+<button>Record extraction area</button></form></div>"""
+        return page("Quarries, borrow/spoil areas, plants", body)
 
     def _extraction_area_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>فترة التقرير Reporting period: {esc(row["reporting_period"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(extraction_area_standing(row))}</strong></p>
+<p>Reporting period: {esc(row["reporting_period"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(extraction_area_standing(row))}</strong></p>
 <form method='post' action='/extraction-areas/{row["id"]}/correct'>
 <div class='grid'>
 {_area_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح المنطقة — Correct area</button></form>
+<button class='secondary'>Correct area</button></form>
 <form method='post' action='/extraction-areas/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

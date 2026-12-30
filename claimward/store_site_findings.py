@@ -29,10 +29,10 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "fossil": "fossil — حفرية",
-    "coin_or_antiquity": "coin / article of value or antiquity — عملة أو أثر",
-    "structure": "structure or group of structures — منشأ أو مجموعة منشآت",
-    "other_interest": "other remains/item of interest — بقايا أو عنصر آخر ذو أهمية",
+    "fossil": "fossil",
+    "coin_or_antiquity": "coin / article of value or antiquity",
+    "structure": "structure or group of structures",
+    "other_interest": "other remains/item of interest",
 }
 
 # fact -> (date column, reference column or None, label)

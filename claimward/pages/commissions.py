@@ -23,112 +23,116 @@ class CommissionsMixin(PageHost):
         )
         blocks = [self._commission_block(row) for row in rows]
         body = f"""
-<h1>إفصاح العمولات — Commission disclosure</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>صاحب العمل بيطلب من المقاول يفصح عن أي عمولات أو أتعاب
-اتدفعت أو لسه هتتدفع لوكلاء أو أي طرف تاني بخصوص عملية
-العطاء أو تنفيذ العقد، والإفصاح لازم يشمل على الأقل اسم
-وعنوان الوكيل أو الطرف التاني، والمبلغ والعملة، وغرض
-العمولة أو الإكرامية أو الأتعاب (GCC 25.2؛ و25.1 الالتزام
-بإرشادات البنك لمكافحة الفساد وإطار العقوبات). سجّل كل
-إفصاح هنا بنوعه ومرحلته وحالة دفعه مختارين صراحة من غير
-افتراضي، واسم الوكيل وعنوانه والمبلغ بعملته المسماة والغرض
-وتاريخ الإفصاح؛ اللي اتدفع بتاريخ دفعه، واللي لسه هيتدفع
-سجّل دفعه لما يحصل. المجاميع بالعملة وحالة الدفع لوحدها،
-والعملات مش بتتخلط ولا بتتحول.
-المصدر: World Bank SPD Small Works GCC 25.1–25.2
+<h1>Commission disclosure</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Employer requires the Contractor to disclose any
+commissions or fees paid or to be paid to agents or any other
+party in connection with the bidding process or execution of
+the Contract, and the disclosure must include at least the
+name and address of the agent or other party, the amount and
+currency, and the purpose of the commission, gratuity or fee
+(GCC 25.2; and 25.1, compliance with the Bank's anti-corruption
+guidelines and sanctions framework). Record each disclosure
+here with its kind, stage and payment state chosen explicitly
+with no default, the agent's name and address, the amount in
+its named currency, the purpose and the disclosed date; a
+paid one with its paid date, and one still to be paid has its
+payment recorded when it happens. Totals are by currency and
+payment state alone, and currencies are never mixed or
+converted.
+Source: World Bank SPD Small Works GCC 25.1–25.2
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Disclose commissions or fees paid or to be paid to agents
 or any other party re the bidding process or execution,
 with name, address, amount, currency and purpose.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>عطاء Bidding</th>
-<th>تنفيذ Execution</th><th>اتدفعت Paid</th>
-<th>لسه هتتدفع To be paid</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Bidding</th>
+<th>Execution</th><th>Paid</th>
+<th>To be paid</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["bidding"]}</td>
 <td class='num'>{totals["execution"]}</td>
 <td class='num'>{totals["paid"]}</td>
 <td class='num'>{totals["to_be_paid"]}</td></tr></table>
-<table><tr><th>العملة Currency</th><th>حالة الدفع Payment state</th>
-<th>المبلغ Amount</th></tr>{money_rows}</table></div>
-{"".join(blocks) or "<p>لسه مفيش إفصاحات — no disclosures yet.</p>"}
-<div class='card'><h2>إفصاح جديد — New disclosure</h2>
+<table><tr><th>Currency</th><th>Payment state</th>
+<th>Amount</th></tr>{money_rows}</table></div>
+{"".join(blocks) or "<p>no disclosures yet.</p>"}
+<div class='card'><h2>New disclosure</h2>
 <form method='post' action='/contracts/{contract_id}/commissions'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
 <select name='kind' required>
-<option value=''>اختر — choose</option>
-<option value='commission'>عمولة — commission</option>
-<option value='gratuity'>إكرامية — gratuity</option>
-<option value='fee'>أتعاب — fee</option>
+<option value=''>choose</option>
+<option value='commission'>commission</option>
+<option value='gratuity'>gratuity</option>
+<option value='fee'>fee</option>
 </select></div>
-<div><label>المرحلة Stage *</label>
+<div><label>Stage *</label>
 <select name='stage' required>
-<option value=''>اختر — choose</option>
-<option value='bidding'>عملية العطاء — bidding process</option>
-<option value='execution'>تنفيذ العقد — execution</option>
+<option value=''>choose</option>
+<option value='bidding'>bidding process</option>
+<option value='execution'>execution</option>
 </select></div>
-<div><label>اسم الوكيل/الطرف Agent name *</label><input name='agent_name' required></div>
-<div><label>عنوان الوكيل/الطرف Agent address *</label><input name='agent_address' required></div>
-<div><label>المبلغ Amount *</label><input name='amount' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
-<div><label>حالة الدفع Payment state *</label>
+<div><label>Agent name *</label><input name='agent_name' required></div>
+<div><label>Agent address *</label><input name='agent_address' required></div>
+<div><label>Amount *</label><input name='amount' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
+<div><label>Payment state *</label>
 <select name='payment_state' required>
-<option value=''>اختر — choose</option>
-<option value='paid'>اتدفعت — paid</option>
-<option value='to_be_paid'>لسه هتتدفع — to be paid</option>
+<option value=''>choose</option>
+<option value='paid'>paid</option>
+<option value='to_be_paid'>to be paid</option>
 </select></div>
-<div><label>تاريخ الدفع Paid date (لو اتدفعت)</label>
-<input name='paid_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY'></div>
-<div><label>تاريخ الإفصاح Disclosed *</label>
-<input name='disclosed_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
+<div><label>Paid date (if paid)</label>
+<input name='paid_date' placeholder='YYYY-MM-DD or DD/MM/YYYY'></div>
+<div><label>Disclosed *</label>
+<input name='disclosed_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
 </div>
-<label>الغرض Purpose *</label>
+<label>Purpose *</label>
 <textarea name='purpose' rows='3' required></textarea>
-<button>سجل الإفصاح — Record disclosure</button></form></div>"""
-        return page("إفصاح العمولات", body)
+<button>Record disclosure</button></form></div>"""
+        return page("Commission disclosure", body)
 
     def _commission_block(self, row: dict[str, Any]) -> str:
         forms = []
         if row["payment_state"] == "paid":
             forms.append(f"""
 <form method='post' action='/commissions/{row["id"]}/withdraw-paid'>
-<input name='reason' placeholder='سبب سحب الدفع Reason' required>
-<button class='secondary'>اسحب الدفع بسبب — Withdraw payment</button></form>""")
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw payment</button></form>""")
         else:
             forms.append(f"""
 <form method='post' action='/commissions/{row["id"]}/record-paid'>
-<label>تاريخ الدفع Paid date *</label>
-<input name='paid_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required>
-<button class='secondary'>سجل الدفع — Record payment</button></form>""")
+<label>Paid date *</label>
+<input name='paid_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required>
+<button class='secondary'>Record payment</button></form>""")
         forms.append(f"""
 <form method='post' action='/commissions/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>اسم الوكيل Agent name *</label>
+<div><label>Agent name *</label>
 <input name='agent_name' value='{esc(row["agent_name"])}' required></div>
-<div><label>العنوان Address *</label>
+<div><label>Address *</label>
 <input name='agent_address' value='{esc(row["agent_address"])}' required></div>
-<div><label>الغرض Purpose *</label>
+<div><label>Purpose *</label>
 <input name='purpose' value='{esc(row["purpose"])}' required></div>
-<div><label>المبلغ Amount *</label>
+<div><label>Amount *</label>
 <input name='amount' value='{esc(row["amount"])}' required></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الإفصاح — Correct disclosure</button></form>""")
+<button class='secondary'>Correct disclosure</button></form>""")
         return f"""
-<div class='card'><h2>إفصاح Disclosure {esc(row["reference"])}</h2>
+<div class='card'><h2>Disclosure {esc(row["reference"])}</h2>
 <p>{esc(KINDS[row["kind"]])} | {esc(STAGES[row["stage"]])} |
 {esc(row["agent_name"])}, {esc(row["agent_address"])}<br>
-المبلغ Amount: <strong>{esc(row["amount"])} {esc(row["currency"])}</strong> |
+Amount: <strong>{esc(row["amount"])} {esc(row["currency"])}</strong> |
 {esc(PAYMENT_STATES[row["payment_state"]])}
 {f" {esc(row['paid_date'])}" if row["paid_date"] else ""}<br>
-الغرض Purpose: {esc(row["purpose"])}<br>
-اتُفصح Disclosed: {esc(row["disclosed_date"])} |
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(commission_standing(row))}</strong></p>
-{entry_card_tail("commissions", row, forms, "الغِ الإفصاح بسبب — Cancel entry", "استرجع الإفصاح بسبب — Restore entry")}"""
+Purpose: {esc(row["purpose"])}<br>
+Disclosed: {esc(row["disclosed_date"])} |
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(commission_standing(row))}</strong></p>
+{entry_card_tail("commissions", row, forms, "Cancel entry", "Restore entry")}"""
 
     def create_commission(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

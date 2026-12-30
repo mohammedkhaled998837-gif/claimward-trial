@@ -15,6 +15,7 @@ from tests.test_web_day import CONTRACT_FORM
 
 D = Decimal
 
+# Arabic plant names below are user-entered data, kept as written.
 EX = {
     "reference": ["EX-1"],
     "plant_name": ["حفار Excavator"],

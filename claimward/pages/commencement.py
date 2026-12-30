@@ -30,19 +30,19 @@ def _options(choices: dict[str, str]) -> str:
 
 def _state_inputs() -> str:
     return f"""
-<div><label>حالة البرنامج Program state *</label>
+<div><label>Program state *</label>
 <select name='program_state' required>
-<option value=''>اختر — choose</option>{_options(PROGRAM_STATES)}
+<option value=''>choose</option>{_options(PROGRAM_STATES)}
 </select></div>
-<div><label>مرجع الاعتماد Approval reference</label>
+<div><label>Approval reference</label>
 <input name='approval_reference'></div>
-<div><label>تاريخ الاعتماد Approval date</label>
+<div><label>Approval date</label>
 <input name='approval_date' placeholder='YYYY-MM-DD'></div>
-<div><label>بدء التنفيذ Commencement *</label>
+<div><label>Commencement *</label>
 <select name='commencement' required>
-<option value=''>اختر — choose</option>{_options(COMMENCEMENTS)}
+<option value=''>choose</option>{_options(COMMENCEMENTS)}
 </select></div>
-<div><label>تاريخ البدء الفعلي Commenced date</label>
+<div><label>Commenced date</label>
 <input name='commenced_date' placeholder='YYYY-MM-DD'></div>"""
 
 
@@ -55,26 +55,30 @@ class CommencementMixin(PageHost):
         totals = self.store.commencement_totals(contract_id)
         blocks = [self._commencement_block(row) for row in rows]
         body = f"""
-<h1>بدء التنفيذ والبرنامج المعتمد — Commencement &amp; Program</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول يقدر يبدأ تنفيذ الأعمال في تاريخ البدء، وينفذها حسب
-البرنامج اللي قدمه، محدّثًا باعتماد مدير المشروع، ويكملها في
-تاريخ الإتمام المقصود (GCC 16.1). حالة البرنامج وبدء التنفيذ
-بيتختاروا صراحة، والبدء بعد تاريخ البدء بيتمسّى بعدد الأيام
-من غير ما يخترع إخلال، لأن البند ما حطش آخر يوم للبدء.
-المصدر: World Bank SPD Small Works GCC 16.1
+<h1>Commencement &amp; Program</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor may commence execution of the Works on the
+Start Date and shall carry them out in accordance with the
+Program submitted by the Contractor, as updated with the
+approval of the Project Manager, and complete them by the
+Intended Completion Date (GCC 16.1). Program state and
+commencement are chosen explicitly, and commencement after
+the Start Date is named with the number of days without
+inventing a breach, because the clause sets no last day for
+commencing.
+Source: World Bank SPD Small Works GCC 16.1
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Contractor may commence execution of the Works on the
 Start Date and shall carry out the Works in accordance with
 the Program submitted by the Contractor, as updated with the
 approval of the Project Manager, and complete them by the
 Intended Completion Date.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>بدأت Commenced</th>
-<th>لسه Not commenced</th><th>برنامج معتمد Program approved</th>
-<th>مستنية اعتماد Awaiting approval</th>
-<th>بدأت في تاريخ البدء On Start Date</th>
-<th>بدأت بعده After Start Date</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Commenced</th>
+<th>Not commenced</th><th>Program approved</th>
+<th>Awaiting approval</th>
+<th>On Start Date</th>
+<th>After Start Date</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["commenced"]}</td>
 <td class='num'>{totals["not_commenced"]}</td>
@@ -82,50 +86,48 @@ Intended Completion Date.)</p>
 <td class='num'>{totals["awaiting_approval"]}</td>
 <td class='num'>{totals["on_start_date"]}</td>
 <td class='num'>{totals["after_start_date"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات — no commencement entries yet.</p>"}
-<div class='card'><h2>سجل جديد — New commencement entry</h2>
+{"".join(blocks) or "<p>no commencement entries yet.</p>"}
+<div class='card'><h2>New commencement entry</h2>
 <form method='post' action='/contracts/{contract_id}/commencement'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>القطاع Section *</label><input name='section' required></div>
-<div><label>تاريخ البدء Start Date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Section *</label><input name='section' required></div>
+<div><label>Start Date *</label>
 <input name='start_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>تاريخ الإتمام المقصود Intended Completion Date *</label>
+<div><label>Intended Completion Date *</label>
 <input name='intended_completion_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>مرجع البرنامج Program reference *</label>
+<div><label>Program reference *</label>
 <input name='program_reference' required></div>
-<div><label>تاريخ تقديم البرنامج Program submitted date *</label>
+<div><label>Program submitted date *</label>
 <input name='program_submitted_date' placeholder='YYYY-MM-DD' required></div>
 {_state_inputs()}
 </div>
-<button>سجل — Record commencement</button></form></div>"""
-        return page("بدء التنفيذ والبرنامج المعتمد", body)
+<button>Record commencement</button></form></div>"""
+        return page("Commencement and approved Program", body)
 
     def _commencement_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["section"])}</h2>
-<p>تاريخ البدء Start Date: {esc(row["start_date"])} |
-الإتمام المقصود Intended Completion: {esc(row["intended_completion_date"])}<br>
-البرنامج Program: {esc(row["program_reference"])}
-اتقدم submitted {esc(row["program_submitted_date"])} —
+<p>Start Date: {esc(row["start_date"])} |
+Intended Completion: {esc(row["intended_completion_date"])}<br>
+Program: {esc(row["program_reference"])}
+submitted {esc(row["program_submitted_date"])} —
 {esc(PROGRAM_STATES[row["program_state"]])}
 {esc(row["approval_reference"])} {esc(row["approval_date"])}<br>
-البدء Commencement: {esc(COMMENCEMENTS[row["commencement"]])}
+Commencement: {esc(COMMENCEMENTS[row["commencement"]])}
 {esc(row["commenced_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(commencement_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(commencement_standing(row))}</strong></p>
 <form method='post' action='/commencement/{row["id"]}/correct'>
 <div class='grid'>
 {_state_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الحالة — Correct state</button></form>
+<button class='secondary'>Correct state</button></form>
 <form method='post' action='/commencement/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

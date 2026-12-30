@@ -43,18 +43,18 @@ if TYPE_CHECKING:
     from .store import Store
 
 EMPLOYERS = {
-    "contractor": "contractor — المقاول",
-    "subcontractor": "subcontractor — مقاول من الباطن",
+    "contractor": "contractor",
+    "subcontractor": "subcontractor",
 }
 
 HAZARDOUS_CATEGORIES = {
-    "none": "not hazardous work — شغل مش خطر",
-    "a": "(a) exposure to physical, psychological or sexual abuse — تعرض لإساءة",
-    "b": "(b) underground, underwater, heights or confined spaces — تحت الأرض/المية أو ارتفاعات أو أماكن محصورة",
-    "c": "(c) dangerous machinery, equipment or tools — ماكينات أو معدات أو أدوات خطرة",
-    "d": "(d) handling or transport of heavy loads — مناولة أو نقل أحمال تقيلة",
-    "e": "(e) unhealthy environments, hazardous substances or damaging temperatures/noise/vibration — بيئة غير صحية",
-    "f": "(f) long hours, night work or confinement on employer premises — ساعات طويلة أو شغل ليل أو حجز",
+    "none": "not hazardous work",
+    "a": "(a) exposure to physical, psychological or sexual abuse",
+    "b": "(b) underground, underwater, heights or confined spaces",
+    "c": "(c) dangerous machinery, equipment or tools",
+    "d": "(d) handling or transport of heavy loads",
+    "e": "(e) unhealthy environments, hazardous substances or damaging temperatures/noise/vibration",
+    "f": "(f) long hours, night work or confinement on employer premises",
 }
 
 

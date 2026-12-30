@@ -38,12 +38,12 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "tax": "tax — ضريبة",
-    "duty": "duty — رسوم جمركية",
-    "other_levy": "other levy — جباية أخرى",
+    "tax": "tax",
+    "duty": "duty",
+    "other_levy": "other levy",
 }
 
-YES_NO = {"yes": "yes — أيوه", "no": "no — لأ"}
+YES_NO = {"yes": "yes", "no": "no"}
 
 
 _required = required_field

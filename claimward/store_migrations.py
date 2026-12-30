@@ -13,6 +13,7 @@ import json
 import sqlite3
 from decimal import Decimal
 
+from .store_identity import present
 from .store_migrations_001_045 import MIGRATIONS_001_045
 from .store_migrations_046_090 import MIGRATIONS_046_090
 from .store_migrations_091_135 import MIGRATIONS_091_135
@@ -37,7 +38,7 @@ def apply_migrations(conn: sqlite3.Connection) -> int:
     at the last completed step.
     """
     row = conn.execute("PRAGMA user_version").fetchone()
-    assert row is not None
+    row = present(row, "migration row")
     current: int = row[0]
     if current > SCHEMA_VERSION:
         raise ValueError(

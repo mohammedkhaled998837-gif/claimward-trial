@@ -21,3 +21,12 @@ Correction, withdrawal, cancel and
 restore keep history with a written reason. Source: SPD Small Works
 Sep 2025 GCC 34.1–34.2
 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
+
+From the contract page, "Management meetings": each meeting
+carries its reference. Correcting the business, withdrawing the
+record-copy delivery or the completion, and cancelling and
+restoring the meeting and the action require a written reason with
+the history preserved, and an archived contract refuses all of
+these actions by name. A duplicate reference, even differing only
+in letter case, spaces or invisible characters, is refused by
+name with nothing recorded.

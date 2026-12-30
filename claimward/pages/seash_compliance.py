@@ -23,59 +23,59 @@ class SeashComplianceMixin(PageHost):
         totals = self.store.seash_compliance_totals(contract_id)
         blocks = [self._seash_compliance_block(row) for row in rows]
         body = f"""
-<h1>التزام SEA/SH action plan — SEA/SH action plan compliance</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتشمل، تحت الالتزام: حالة الالتزام
-بخطة منع واستجابة SEA/SH: بيان التزام أو قائمة بالمشاكل
-والإجراءات المتاخدة (أو اللي هتتاخد) للوصول للالتزام
-(Appendix B(n)(iii)). كل سجل متطلب واحد في فترة تقرير:
-المرجع وفترة التقرير والمتطلب بيتكتبوا زي ما هما.
-الحالة صريحة من غير افتراضي: ملتزم ببيان الالتزام زي
-ما اتكتب، أو مشاكل بقائمة المشاكل والإجراءات زي ما
-اتكتبت وبيتمسّى كده ضد البند، وخانات الحالة التانية
-بتترفض.
-المصدر: World Bank SPD Small Works Appendix B(n)(iii)
+<h1>SEA/SH action plan compliance</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports include, under compliance, the compliance
+status of the SEA/SH prevention and response action plan:
+a statement of compliance or a listing of the issues and
+the actions taken (or to be taken) to reach compliance
+(Appendix B(n)(iii)). Each record is one requirement in a
+reporting period: the reference, reporting period and
+requirement are recorded as typed. The status is explicit,
+with no default: compliant, with the statement of compliance
+as typed, or issues, with the listing of issues and actions
+as typed and named as such against the clause, and fields
+belonging to the other status are refused.
+Source: World Bank SPD Small Works Appendix B(n)(iii)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Progress reports give, under compliance, the compliance
 status of SEA and SH prevention and response action plan requirements: statement of
 compliance or listing of issues and actions taken (or to
 be taken) to reach compliance, Appendix B(n)(iii).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>ملتزم Compliant</th>
-<th>مشاكل Issues</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Compliant</th>
+<th>Issues</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["compliant"]}</td>
 <td class='num'>{totals["issues"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات التزام خطة SEA/SH — no SEA/SH action plan compliance records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no SEA/SH action plan compliance records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/seash-compliance'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_entry_inputs()}
 </div>
-<button>سجل — Record compliance status</button></form></div>"""
-        return page("التزام SEA/SH action plan", body)
+<button>Record compliance status</button></form></div>"""
+        return page("SEA/SH action plan compliance", body)
 
     def _seash_compliance_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>فترة التقرير Reporting period: {esc(row["reporting_period"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(seash_compliance_standing(row))}</strong></p>
+<p>Reporting period: {esc(row["reporting_period"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(seash_compliance_standing(row))}</strong></p>
 <form method='post' action='/seash-compliance/{row["id"]}/correct'>
 <div class='grid'>
 {_entry_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الالتزام — Correct compliance status</button></form>
+<button class='secondary'>Correct compliance status</button></form>
 <form method='post' action='/seash-compliance/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

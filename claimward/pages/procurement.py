@@ -17,15 +17,15 @@ def _float_text(row: dict[str, Any]) -> str:
     if row["delivered_on"]:
         late = row["delivered_late_days"]
         if late > 0:
-            return f"اتسلّم متأخر {late} يوم — delivered {late} days late"
+            return f"delivered {late} days late"
         if late < 0:
-            return f"اتسلّم بدري {-late} يوم — delivered {-late} days early"
-        return "اتسلّم في ميعاده — delivered on time"
+            return f"delivered {-late} days early"
+        return "delivered on time"
     if row["float_days"] is None:
-        return "لسه ما اتطلبش — not ordered yet"
+        return "not ordered yet"
     if row["float_days"] < 0:
-        return f"وصول متأخر {-row['float_days']} يوم — late arrival, float {row['float_days']} days"
-    return f"هامش {row['float_days']} يوم — float {row['float_days']} days"
+        return f"late arrival, float {row['float_days']} days"
+    return f"float {row['float_days']} days"
 
 
 class ProcurementMixin(PageHost):
@@ -45,93 +45,97 @@ class ProcurementMixin(PageHost):
 <input name='required_on_site' value='{esc(r["required_on_site"])}' required>
 <input name='lead_weeks' value='{r["lead_weeks"]}' required>
 <input name='order_date' value='{esc(r["order_date"] or "")}'
- placeholder='تاريخ الطلب YYYY-MM-DD'>
+ placeholder='Order date YYYY-MM-DD'>
 <input name='delivered_on' value='{esc(r["delivered_on"] or "")}'
- placeholder='تاريخ التسليم YYYY-MM-DD'>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+ placeholder='Delivered YYYY-MM-DD'>
+<input name='reason' placeholder='correction reason' required>
+<button class='secondary'>Correct</button></form>
 <form method='post' action='/procurement/{r["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='cancellation reason' required>
+<button class='secondary'>Cancel</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/procurement/{r["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
+<input name='reason' placeholder='restoration reason' required>
+<button class='secondary'>Restore</button></form>"""
             blocks.append(f"""
 <div class='card'><h2>{esc(r["reference"])} — {esc(r["item"])}</h2>
-<p>{f"(ملغي — {esc(r['status'])})<br>" if r["status"] != "standing" else ""}
-المورد Supplier: {esc(r["supplier"])} |
-مطلوب في الموقع Required on site: {esc(r["required_on_site"])} |
-مدة التوريد Lead: {r["lead_weeks"]} أسبوع weeks<br>
-آخر ميعاد للطلب Latest order: {esc(r["latest_order_date"])} |
-تاريخ الطلب Ordered: {esc(r["order_date"] or "—")} |
-الوصول المتوقع Expected arrival: {esc(r["expected_arrival"] or "—")} |
-التسليم Delivered: {esc(r["delivered_on"] or "—")}<br>
+<p>{f"({esc(r['status'])})<br>" if r["status"] != "standing" else ""}
+Supplier: {esc(r["supplier"])} |
+Required on site: {esc(r["required_on_site"])} |
+Lead: {r["lead_weeks"]} weeks<br>
+Latest order: {esc(r["latest_order_date"])} |
+Ordered: {esc(r["order_date"] or "—")} |
+Expected arrival: {esc(r["expected_arrival"] or "—")} |
+Delivered: {esc(r["delivered_on"] or "—")}<br>
 {_float_text(r)}</p>
 {forms}
 <p><small>{esc(r["history"])}</small></p></div>""")
         if as_of:
             overdue = (
-                "، ".join(f"{esc(ref)} متأخر طلبها {d} يوم" for ref, d in totals["overdue_to_order"])
-                or "مفيش بند متأخر طلبه — none overdue to order"
+                ", ".join(f"{esc(ref)} overdue to order by {d} days" for ref, d in totals["overdue_to_order"])
+                or "none overdue to order"
             )
-            overdue_line = f"المتأخر طلبه حتى {esc(as_of)} Overdue to order: {overdue}"
+            overdue_line = f"Overdue to order as of {esc(as_of)}: {overdue}"
         else:
-            overdue_line = "اكتب تاريخ as-of عشان تأخير الطلب يتحكم — enter an as-of date to judge overdue orders"
-        late = "، ".join(esc(ref) for ref in totals["late_arrival"]) or "—"
+            overdue_line = "enter an as-of date to judge overdue orders"
+        late = ", ".join(esc(ref) for ref in totals["late_arrival"]) or "—"
         next_latest = totals["next_latest_order"]
-        next_line = f"{esc(next_latest[0])} آخر طلب {esc(next_latest[1])}" if next_latest else "—"
+        next_line = f"{esc(next_latest[0])} latest order {esc(next_latest[1])}" if next_latest else "—"
         body = f"""
-<h1>المشتريات طويلة الأجل — Long-lead procurement</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/procurement.csv'>تصدير CSV — Export</a></p>
-<p>المعدات والمواد اللي تصنيعها أو شحنها بياخد أسابيع لازم تتطلب
-قبل ما تتحتاج في الموقع بمدة التوريد. لكل بند المهندس بيكتب تاريخ
-احتياجه في الموقع ومدة التوريد بالأسابيع من عرض المورد بنفسه:
-البرنامج ما بيخترعش مدة والخانة الفاضية بتترفض باسمها. آخر ميعاد
-للطلب هو تاريخ الاحتياج ناقص مدة التوريد، وبعد تسجيل تاريخ الطلب
-الوصول المتوقع هو تاريخ الطلب زائد مدة التوريد، والهامش هو تاريخ
-الاحتياج ناقص الوصول المتوقع فالهامش السالب وصول متأخر مسمّى.
-البند اللي لسه ما اتطلبش بيتحكم على تأخير طلبه بس عند تاريخ
-as-of يكتبه المستخدم، والتسليم الفاضي معناه لسه ما اتسلّمش.
-تصحيح وإلغاء واسترجاع بسبب والتاريخ محفوظ.
-(The engineer writes the required-on-site date and the lead time in
-weeks from the supplier's quotation for every item; latest order is
-required minus lead, expected arrival is order plus lead, float is
+<h1>Long-lead procurement</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/procurement.csv'>CSV — Export</a></p>
+<p>Equipment and materials whose manufacture or shipping takes
+weeks must be ordered a lead time before they are needed on
+site. For every item the engineer writes its required-on-site
+date and the lead time in weeks from the supplier's quotation
+himself: the program invents no lead time and a blank field is
+rejected by name. The latest order date is the required date
+minus the lead time, and after the order date is recorded the
+expected arrival is the order date plus the lead time, and the
+float is the required date minus the expected arrival, so a
+negative float is a named late arrival. An item not yet ordered
+is judged for overdue ordering only at an as-of date written by
+the user, and a blank delivery means it has not yet been
+delivered. Correcting, cancelling and restoring are done with a
+reason, and the history is kept. (The engineer writes the
+required-on-site date and the lead time in weeks from the
+supplier's quotation for every item; latest order is required
+minus lead, expected arrival is order plus lead, float is
 required minus arrival, and overdue-to-order is judged only at a
 user-entered as-of date.)</p>
 <form method='get' action='/contracts/{contract_id}/procurement'>
-<label>حتى تاريخ As of <input name='as_of' placeholder='YYYY-MM-DD'
+<label>As of <input name='as_of' placeholder='YYYY-MM-DD'
 value='{esc(as_of)}' required></label>
-<button class='secondary'>احكم على تأخير الطلب — Judge overdue orders</button></form>
-<p>بنود واقفة Standing items: {totals["standing"]} |
-اتطلبت Ordered: {totals["ordered"]} |
-لسه ما اتطلبتش Not ordered: {totals["not_ordered"]} |
-اتسلّمت Delivered: {totals["delivered"]} |
-ملغية Cancelled: {totals["cancelled"]}<br>
-وصول متأخر Late arrival: {late} |
-أقرب آخر ميعاد طلب Next latest order: {next_line}<br>{overdue_line}</p>
-{"".join(blocks) or "<p>لسه مفيش بنود مشتريات طويلة الأجل مسجلة.</p>"}
-<div class='card'><h2>بند جديد — New item</h2>
+<button class='secondary'>Judge overdue orders</button></form>
+<p>Standing items: {totals["standing"]} |
+Ordered: {totals["ordered"]} |
+Not ordered: {totals["not_ordered"]} |
+Delivered: {totals["delivered"]} |
+Cancelled: {totals["cancelled"]}<br>
+Late arrival: {late} |
+Next latest order: {next_line}<br>{overdue_line}</p>
+{"".join(blocks) or "<p>No long-lead procurement items recorded yet.</p>"}
+<div class='card'><h2>New item</h2>
 <form method='post' action='/contracts/{contract_id}/procurement'>
 <div class='grid'>
-<div><label>المرجع Reference *</label>
+<div><label>Reference *</label>
 <input name='reference' required></div>
-<div><label>البند Item *</label>
+<div><label>Item *</label>
 <input name='item' required></div>
-<div><label>المورد Supplier *</label>
+<div><label>Supplier *</label>
 <input name='supplier' required></div>
-<div><label>مطلوب في الموقع Required on site *</label>
+<div><label>Required on site *</label>
 <input name='required_on_site' placeholder='YYYY-MM-DD' required></div>
-<div><label>مدة التوريد بالأسابيع Lead weeks *</label>
+<div><label>Lead weeks *</label>
 <input name='lead_weeks' required></div>
-<div><label>تاريخ الطلب Order date</label>
+<div><label>Order date</label>
 <input name='order_date' placeholder='YYYY-MM-DD'></div>
-<div><label>تاريخ التسليم Delivered on</label>
+<div><label>Delivered on</label>
 <input name='delivered_on' placeholder='YYYY-MM-DD'></div>
-</div><button>سجل البند — Record</button></form></div>"""
-        return page("المشتريات طويلة الأجل", body)
+</div><button>Record</button></form></div>"""
+        return page("Long-lead procurement", body)
 
     def create_procurement(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

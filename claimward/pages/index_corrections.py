@@ -34,91 +34,92 @@ class IndexCorrectionsMixin(PageHost):
             for currency, sums in sorted(totals["by_currency"].items())
         )
         body = f"""
-<h1>تصحيح مؤشرات الأسعار — Price-index corrections</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>لو قيمة مؤشر اتغيرت بعد ما اتستخدمت في حساب، الحساب بيتصحح
-والتسوية بتتعمل في شهادة الدفع الجاية (GCC 49.2). التصحيح =
-المبلغ × Bc × (المصحح − الأصلي) ÷ Io بمعامل GCC 49.1، وكل
-مدخل بيتكتب صراحة من العقد وPCC ومفيش قيمة افتراضية. المؤشر
-المصحح اللي يساوي الأصلي بيترفض: مفيش تغيير فمفيش تصحيح.
-المصدر: World Bank SPD Small Works GCC 49.2
+<h1>Price-index corrections</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>If an index value changed after it was used in a
+calculation, the calculation is corrected and the adjustment
+is made in the next payment certificate (GCC 49.2). The
+correction = amount × Bc × (corrected − original) ÷ Io with
+the GCC 49.1 coefficient, and every input is written
+explicitly from the contract and PCC and there is no default
+value. A corrected index equal to the original is refused:
+no change, so no correction.
+Source: World Bank SPD Small Works GCC 49.2
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (If the value of the index is changed after it has been used in a
 calculation, the calculation shall be corrected and an adjustment
 made in the next payment certificate.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>مستنية Pending</th>
-<th>دخلت Included</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Pending</th>
+<th>Included</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["pending"]}</td>
 <td class='num'>{totals["included"]}</td></tr></table>
-<table><tr><th>العملة Currency</th><th>مستنية Pending</th>
-<th>دخلت Included</th></tr>{currency_rows}</table>
-<p>العملات مابتتخلطش — currencies are never mixed.</p></div>
-{"".join(blocks) or "<p>لسه مفيش تصحيحات — no index corrections yet.</p>"}
-<div class='card'><h2>تصحيح جديد — New index correction</h2>
+<table><tr><th>Currency</th><th>Pending</th>
+<th>Included</th></tr>{currency_rows}</table>
+<p>currencies are never mixed.</p></div>
+{"".join(blocks) or "<p>no index corrections yet.</p>"}
+<div class='card'><h2>New index correction</h2>
 <form method='post' action='/contracts/{contract_id}/index-corrections'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
-<div><label>المؤشر Index name *</label><input name='index_name' required></div>
-<div><label>شهر الفاتورة Invoiced month YYYY-MM *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
+<div><label>Index name *</label><input name='index_name' required></div>
+<div><label>Invoiced month YYYY-MM *</label>
 <input name='invoiced_month' required></div>
-<div><label>المبلغ الأساسي Base amount *</label>
+<div><label>Base amount *</label>
 <input name='base_amount' required></div>
-<div><label>المعامل Bc من PCC Coefficient Bc *</label>
+<div><label>Coefficient Bc *</label>
 <input name='coefficient_b' required></div>
-<div><label>المؤشر الأساسي Io Base index *</label>
+<div><label>Io Base index *</label>
 <input name='base_index' required></div>
-<div><label>المؤشر المستخدم Original index *</label>
+<div><label>Original index *</label>
 <input name='original_index' required></div>
-<div><label>المؤشر المصحح Corrected index *</label>
+<div><label>Corrected index *</label>
 <input name='corrected_index' required></div>
-<div><label>التسوية Settlement *</label>
+<div><label>Settlement *</label>
 <select name='settlement' required>
-<option value=''>اختر — choose</option>{_options(SETTLEMENTS)}
+<option value=''>choose</option>{_options(SETTLEMENTS)}
 </select></div>
-<div><label>مرجع الشهادة Certificate reference (included only)</label>
+<div><label>Certificate reference (included only)</label>
 <input name='certificate_reference'></div>
-<div><label>تاريخ الشهادة Certificate date (included only)</label>
+<div><label>Certificate date (included only)</label>
 <input name='certificate_date'></div>
 </div>
-<button>سجل التصحيح — Record correction</button></form></div>"""
-        return page("تصحيح مؤشرات الأسعار", body)
+<button>Record correction</button></form></div>"""
+        return page("Price-index corrections", body)
 
     def _correction_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["currency"])}
 {esc(_fmt(correction_amount(row)))}</h2>
-<p>المؤشر Index: {esc(row["index_name"])} {esc(row["invoiced_month"])}<br>
-المبلغ الأساسي Base amount: {esc(row["base_amount"])} × Bc
+<p>Index: {esc(row["index_name"])} {esc(row["invoiced_month"])}<br>
+Base amount: {esc(row["base_amount"])} × Bc
 {esc(row["coefficient_b"])} × ({esc(row["corrected_index"])} −
 {esc(row["original_index"])}) ÷ {esc(row["base_index"])}<br>
-التسوية Settlement: {esc(SETTLEMENTS[row["settlement"]])}
+Settlement: {esc(SETTLEMENTS[row["settlement"]])}
 {esc(row["certificate_reference"])} {esc(row["certificate_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(correction_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(correction_standing(row))}</strong></p>
 <form method='post' action='/index-corrections/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>المؤشر المصحح Corrected index *</label>
+<div><label>Corrected index *</label>
 <input name='corrected_index' required></div>
-<div><label>التسوية Settlement *</label>
+<div><label>Settlement *</label>
 <select name='settlement' required>
-<option value=''>اختر — choose</option>{_options(SETTLEMENTS)}
+<option value=''>choose</option>{_options(SETTLEMENTS)}
 </select></div>
-<div><label>مرجع الشهادة Certificate reference</label>
+<div><label>Certificate reference</label>
 <input name='certificate_reference'></div>
-<div><label>تاريخ الشهادة Certificate date</label>
+<div><label>Certificate date</label>
 <input name='certificate_date'></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح السجل — Correct entry</button></form>
+<button class='secondary'>Correct entry</button></form>
 <form method='post' action='/index-corrections/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

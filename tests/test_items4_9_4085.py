@@ -3,7 +3,7 @@ measurement file accepts the Arabic item-code header, the measure
 book number sits beside the claim quantity without filling it, the
 GET search form carries the CSRF token, refusals in materials /
 measure book / diary / measurement file / subcontractor read in
-Arabic too (and the subcontractor retry form keeps its field labels
+English (and the subcontractor retry form keeps its field labels
 and lists), and quantities print in one shape (5,085.000 / 60.000 /
 0.000, never 60.0 beside them).
 
@@ -23,8 +23,6 @@ from claimward.money import fmt_qty
 from claimward.store import Store
 from claimward.web import App
 from tests.test_web_day import BOQ_CSV, CONTRACT_FORM
-
-ARABIC = re.compile(r"[؀-ۿ]")
 
 
 class Items49Test(unittest.TestCase):
@@ -58,7 +56,7 @@ class Items49Test(unittest.TestCase):
     # 4 -----------------------------------------------------------------
     def test_vo_rate_change_full_qty_asks_before_after(self):
         status, _, payload, _ = self.get(f"/contracts/{self.cid}")
-        self.assertIn("0 = تغيير فئة بس", payload.decode())
+        self.assertIn("0 = rate change only", payload.decode())
         form = {
             "number": ["VO-9"],
             "title": ["rate"],
@@ -73,7 +71,7 @@ class Items49Test(unittest.TestCase):
         self.assertEqual(status, 400, text)
         self.assertIn("100.000", text)  # before
         self.assertIn("200.000", text)  # after, if it really is an increase
-        self.assertIn("0 = تغيير فئة بس", text)
+        self.assertIn("Write 0 for a rate change only", text)
         self.assertEqual(self.store.list_variations(self.cid), [])
         item = {i["code"]: i for i in self.store.list_items(self.cid)}["A"]
         self.assertEqual(Decimal(item["boq_qty"]), Decimal("100"))
@@ -128,7 +126,7 @@ class Items49Test(unittest.TestCase):
         text = payload.decode()
         self.assertEqual(status, 200, text)
         self.assertIn("71.136", text)
-        self.assertIn("دفتر الحصر", text)
+        self.assertIn("Measurement book", text)
         item_id = {i["code"]: i["id"] for i in self.store.list_items(self.cid)}["A"]
         self.assertIn(f"name='current_{item_id}'", text)
         self.assertNotIn("value='71.136'", text)
@@ -150,7 +148,7 @@ class Items49Test(unittest.TestCase):
                 self.assertNotIn("name='csrf_token'", form_html, path)
 
     # 8 -----------------------------------------------------------------
-    def test_refusals_read_in_arabic_too(self):
+    def test_refusals_read_in_english(self):
         # materials: installed more than delivered
         status, _, payload, _ = self.post(
             f"/contracts/{self.cid}/materials",
@@ -167,8 +165,12 @@ class Items49Test(unittest.TestCase):
             },
         )
         self.assertEqual(status, 400, payload.decode())
-        self.assertRegex(payload.decode(), ARABIC)
-        self.assertIn("installed_qty", payload.decode())
+        self.assertIn(
+            "installed_qty 9 is more than delivered_qty 5 — "
+            "material cannot be installed before it is delivered; "
+            "refused, nothing stored",
+            payload.decode(),
+        )
         # measure book: unknown item
         status, _, payload, _ = self.post(
             f"/contracts/{self.cid}/measure-book",
@@ -187,21 +189,27 @@ class Items49Test(unittest.TestCase):
             },
         )
         self.assertEqual(status, 400, payload.decode())
-        self.assertIn("مش بند", payload.decode())
-        # measurement file: unknown code, Arabic beside English
+        self.assertIn(
+            "Refused — measurement book: item_code ZZ is not a BOQ item on this contract — nothing stored",
+            payload.decode(),
+        )
+        # measurement file: unknown code refused by name in English
         _rows, errors, _info = importing.parse_measurements("m.csv", b"item_code,quantity_current\nZZ,1\n", ["A"])
         self.assertTrue(errors)
-        self.assertRegex(errors[0]["message"], ARABIC)
-        # subcontractor: unchosen rules named in Arabic
+        self.assertIn(
+            "unknown item_code 'ZZ' (not in the BOQ or any approved variation order)",
+            errors[0]["message"],
+        )
+        # subcontractor: unchosen rules named in English
         status, _, payload, _ = self.post(
             f"/contracts/{self.cid}/subcontractors",
             {"code": ["S1"], "due_rule": [""], "rounding_rule": [""], "negative_net_rule": [""]},
         )
         text = payload.decode()
         self.assertEqual(status, 400, text)
-        self.assertIn("قاعدة الاستحقاق", text)
+        self.assertIn("Due rule", text)
         # retry form keeps field labels and the lists, not raw names
-        self.assertIn("كود مقاول الباطن", text)
+        self.assertIn("Subcontract code", text)
         self.assertRegex(text, r"<select name='due_rule'")
         self.assertIn("after_certification", text)
         self.assertRegex(text, r"<select name='negative_net_rule'")

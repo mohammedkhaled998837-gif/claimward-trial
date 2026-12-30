@@ -24,8 +24,6 @@ def _measured_date_error(claim: Row, measured_on: str) -> str | None:
     if claim["period_from"] <= measured_on <= claim["period_to"]:
         return None
     return (
-        f"تاريخ الحصر {measured_on} برّه فترة المستخلص "
-        f"{claim['period_from']} إلى {claim['period_to']} — "
         f"measurement date {measured_on} is outside the claim "
         f"period {claim['period_from']} to {claim['period_to']}; "
         "correct the measurement date or the claim period, "
@@ -37,9 +35,7 @@ class ClaimMeasurementsMixin(PageHost):
     def update_quantities(self, claim_id: int, form: Form) -> Response:
         claim = self.store.get_claim(claim_id)
         if not claim or claim["status"] != "draft":
-            return error_page(
-                ["الكميات تتعدل في المسودة بس — only a draft claim's quantities can change"], f"/claims/{claim_id}"
-            )
+            return error_page(["only a draft claim's quantities can change"], f"/claims/{claim_id}")
         contract = self.store.get_contract(claim["contract_id"])
         quantities, errors = self._parse_quantities(contract, form, before_number=claim["number"])
         scalars, scalar_errors = self._parse_claim_scalars(
@@ -100,23 +96,24 @@ class ClaimMeasurementsMixin(PageHost):
     def import_measurements(self, claim_id: int, files: Files, form: Form | None = None) -> Response:
         claim = self.store.get_claim(claim_id)
         if not claim or claim["status"] != "draft":
-            return error_page(["الحصر يُستورد لمسودة بس", "0 imported"], f"/claims/{claim_id}")
+            return error_page(["measurements can only be imported into a draft", "0 imported"], f"/claims/{claim_id}")
         filename, data = files.get("measurements_file", ("", b""))
         if not filename:
-            return error_page(["اختار ملف الحصر", "0 imported"], f"/claims/{claim_id}")
+            return error_page(["choose the measurement file", "0 imported"], f"/claims/{claim_id}")
         encoding = _first(form or {}, "encoding")
         if not filename.lower().endswith(".xlsx") and encoding not in importing.ENCODINGS:
             return error_page(
-                ["اختر ترميز الملف صراحة: UTF-8 أو Windows-1256", "0 imported — ما دخلش حاجة"], f"/claims/{claim_id}"
+                ["choose the file encoding explicitly: UTF-8 or Windows-1256", "0 imported — nothing was imported"],
+                f"/claims/{claim_id}",
             )
         sha256 = importing.file_hash(data)
         if self.store.file_already_imported(claim["contract_id"], "measurements", sha256):
             return error_page(
                 [
-                    "الملف ده اتستورد قبل كده — this exact file was already "
+                    "this exact file was already "
                     "imported; applying it again would double-count the "
                     "measurements, so it is rejected and totals do not change",
-                    "0 imported — ما دخلش حاجة جديدة",
+                    "0 imported — nothing new was imported",
                 ],
                 f"/claims/{claim_id}",
             )
@@ -134,31 +131,31 @@ class ClaimMeasurementsMixin(PageHost):
         )
         if errors:
             return error_page(
-                [f"سطر {e['row']}: {e['message']}" for e in errors] + ["0 imported — ما اتغيّرتش أي كمية"],
+                [f"row {e['row']}: {e['message']}" for e in errors] + ["0 imported — no quantity changed"],
                 f"/claims/{claim_id}",
             )
         date_errors = [
-            f"سطر {r['row']}: {_measured_date_error(claim, r['measured_on'])}"
+            f"row {r['row']}: {_measured_date_error(claim, r['measured_on'])}"
             for r in rows
             if _measured_date_error(claim, r["measured_on"])
         ]
         if date_errors:
-            return error_page(date_errors + ["0 imported — ما اتغيّرتش أي كمية"], f"/claims/{claim_id}")
+            return error_page(date_errors + ["0 imported — no quantity changed"], f"/claims/{claim_id}")
         negative = [r for r in rows if r.get("needs_confirmation")]
         if negative and _first(form or {}, "confirm_negative") != "1":
             details = [
-                f"سطر {r['row']}: بند {r['code']} كمية حالية سالبة "
-                f"{r['current_qty']} — تصحيح عمل سبق اعتماده (GCC 44.6)؟ "
-                f"السبب المكتوب: {r['notes']}"
+                f"row {r['row']}: item {r['code']} has a negative current quantity "
+                f"{r['current_qty']} — a correction of previously certified work (GCC 44.6)? "
+                f"Written reason: {r['notes']}"
                 for r in negative
             ]
             return error_page(
                 details
                 + [
-                    "قرار مطلوب: علّم تأكيد الكمية السالبة في "
-                    "نموذج الاستيراد لو ده تصحيح مقصود، واتأكد إنه "
-                    "مش متسجل كمان كخصم استشاري فيتخصم مرتين",
-                    "0 imported — ما دخلش حاجة",
+                    "decision required: tick the negative-quantity confirmation in "
+                    "the import form if this is an intended correction, and make sure it "
+                    "is not also recorded as a consultant deduction so it is not deducted twice",
+                    "0 imported — nothing was imported",
                 ],
                 f"/claims/{claim_id}",
             )
@@ -209,14 +206,14 @@ class ClaimMeasurementsMixin(PageHost):
         """
         contract = self.store.get_contract(contract_id)
         if not contract:
-            return error_page(["العقد غير موجود"], status=404)
+            return error_page(["contract not found"], status=404)
         filename, data = files.get("measurements_file", ("", b""))
         if not filename:
-            return error_page(["اختار ملف الحصر", "0 imported"], f"/contracts/{contract_id}")
+            return error_page(["choose the measurement file", "0 imported"], f"/contracts/{contract_id}")
         encoding = _first(form or {}, "encoding")
         if not filename.lower().endswith(".xlsx") and encoding not in importing.ENCODINGS:
             return error_page(
-                ["اختر ترميز الملف صراحة: UTF-8 أو Windows-1256", "0 imported — ما دخلش حاجة"],
+                ["choose the file encoding explicitly: UTF-8 or Windows-1256", "0 imported — nothing was imported"],
                 f"/contracts/{contract_id}",
             )
         items = self.store.list_items(contract_id)
@@ -225,36 +222,34 @@ class ClaimMeasurementsMixin(PageHost):
         )
         delimiter_label = delimiter_text(filename, info)
         if errors:
-            items_html = "".join(f"<li>سطر {e['row']}: {esc(e['message'])}</li>" for e in errors)
+            items_html = "".join(f"<li>row {e['row']}: {esc(e['message'])}</li>" for e in errors)
             body = f"""
-<p><a href='/contracts/{contract_id}'>← العقد</a></p>
-<h1>فحص ملف الحصر — Measurement file check</h1>
-<div class='err'><strong>الملف فيه {len(errors)} غلطة — 0 imported،
-ما اتسجلتش أي كمية وما اتعملش مستخلص. {len(errors)} error(s);
-0 imported; no claim was created.</strong>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<h1>Measurement file check</h1>
+<div class='err'><strong>{len(errors)} error(s);
+0 imported; no quantity was recorded and no claim was created.</strong>
 <ul>{items_html}</ul>
-<p>صلّح الملف وافحصه تاني، وبعدين استورده جوه مسودة المستخلص.</p></div>
-<p>الملف: {esc(filename)} | الترميز encoding:
-{esc(encoding or "xlsx")} | الفاصل delimiter:
-<code>{esc(delimiter_label)}</code> | سطور سليمة: {len(rows)}</p>"""
-            return page("فحص ملف الحصر", body)
+<p>Fix the file and check it again, then import it into the draft claim.</p></div>
+<p>File: {esc(filename)} | encoding:
+{esc(encoding or "xlsx")} | delimiter:
+<code>{esc(delimiter_label)}</code> | valid rows: {len(rows)}</p>"""
+            return page("Measurement file check", body)
         body = f"""
-<p><a href='/contracts/{contract_id}'>← العقد</a></p>
-<h1>فحص ملف الحصر — Measurement file check</h1>
-<div class='ok'><strong>الملف سليم: {len(rows)} سطر حصر من غير غلطات —
-0 imported لحد دلوقتي، لأن الفحص ما بيسجّلش حاجة. The file is clean
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<h1>Measurement file check</h1>
+<div class='ok'><strong>The file is clean
 ({len(rows)} measurement rows); 0 imported so far because checking
 records nothing.</strong>
-<p>أنشئ مسودة المستخلص واستورد الملف جواها عشان الكميات تتسجل.</p></div>
-<p>الملف: {esc(filename)} | الترميز encoding:
-{esc(encoding or "xlsx")} | الفاصل delimiter:
+<p>Create the draft claim and import the file into it so the quantities are recorded.</p></div>
+<p>File: {esc(filename)} | encoding:
+{esc(encoding or "xlsx")} | delimiter:
 <code>{esc(delimiter_label)}</code></p>"""
-        return page("فحص ملف الحصر", body)
+        return page("Measurement file check", body)
 
     def add_measurement_sheet(self, claim_id: int, form: Form) -> Response:
         claim = self.store.get_claim(claim_id)
         if not claim or claim["status"] in ("certified", "superseded"):
-            return error_page(["المستخلص المعتمد مقفول"], f"/claims/{claim_id}")
+            return error_page(["the certified claim is locked"], f"/claims/{claim_id}")
         errors = []
         try:
             quantity: Decimal | None = parse_decimal(_first(form, "quantity"), "quantity")
@@ -263,7 +258,7 @@ records nothing.</strong>
             quantity = None
         if quantity is not None and quantity <= 0:
             errors.append(
-                f"كمية كشف الحصر {quantity} مش موجبة — measurement "
+                f"measurement "
                 f"sheet quantity {quantity} is not positive; a "
                 "negative correction of previously certified work "
                 "goes through the claim quantities with a written "
@@ -277,7 +272,7 @@ records nothing.</strong>
         errors.extend(importing.sheet_field_errors(location, dimensions, count, measured_by))
         if not location and not dimensions:
             errors.append(
-                "كشف الحصر من غير مكان ولا أبعاد مش دليل — a "
+                "a "
                 "measurement sheet with empty location and empty "
                 "dimensions records no evidence; write the location "
                 "or the dimensions that were measured, nothing was "
@@ -298,7 +293,7 @@ records nothing.</strong>
                     errors.append(date_error)
         if not (location or dimensions or count or measured_on or measured_by):
             errors.append(
-                "كشف الحصر من غير أي دليل — measurement sheet has "
+                "measurement sheet has "
                 "no evidence: write at least one of location, "
                 "dimensions, count, measured_on or measured_by; a "
                 "quantity alone is not a measurement sheet, "
@@ -306,14 +301,13 @@ records nothing.</strong>
             )
         item_id = _first(form, "item_id")
         if not item_id.isdigit():
-            errors.append("اختار البند — choose the item")
+            errors.append("choose the item")
         elif int(item_id) not in {i["id"] for i in self.store.list_items(claim["contract_id"])}:
-            errors.append("البند مش من بنود العقد ده — item does not belong to this contract")
+            errors.append("item does not belong to this contract")
         notes = _first(form, "notes").strip()
         if len(notes) > MAX_TITLE_CHARS:
             errors.append(
-                f"ملحوظات كشف الحصر {len(notes)} حرف، فوق حد "
-                f"{MAX_TITLE_CHARS} حرف — measurement sheet notes are "
+                f"measurement sheet notes are "
                 f"{len(notes)} characters, over the {MAX_TITLE_CHARS}-"
                 "character limit; shorten them, nothing was saved"
             )

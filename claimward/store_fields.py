@@ -46,11 +46,8 @@ def required_field(
     shown = label if (label_in_message and label is not None) else name
     if not value:
         if recorded:
-            raise ValueError(
-                f"رفض — {shown} مطلوب — اكتبه كما هو مسجل ومفيش حاجة اتحفظت. "
-                f"{shown} is required — write it as recorded; refused, nothing stored"
-            )
-        raise ValueError(f"رفض — {shown} مطلوب ومفيش حاجة اتحفظت. {shown} is required — refused, nothing stored")
+            raise ValueError(f"Refused — {shown} is required — write it as recorded; nothing stored")
+        raise ValueError(f"Refused — {shown} is required; nothing stored")
     if check_length:
         _check_length("name", label or name, value)
     return value
@@ -60,8 +57,7 @@ def reason_text(reason: Any, *, ascii_comma: bool = False) -> str:
     """A written reason, refused when blank."""
     text = str(reason or "").strip()
     if not text:
-        comma = "," if ascii_comma else "،"
-        raise ValueError(f"رفض — السبب مطلوب ومفيش حاجة اتغيرت — reason is required{comma} nothing changed")
+        raise ValueError("Refused — reason is required, nothing changed")
     _check_length("reason", "reason", text)
     return text
 
@@ -87,11 +83,9 @@ def text_field(
     value = _value(fields, name)
     if not value:
         if required and recorded:
-            raise ValueError(
-                f"{name}: الحقل مطلوب — اكتبه كما هو مسجل؛ مفيش حاجة اتحفظت — {name} is required — write it as recorded; refused, nothing stored"
-            )
+            raise ValueError(f"{name} is required — write it as recorded; refused, nothing stored")
         if required:
-            raise ValueError(f"{name}: الحقل مطلوب؛ مفيش حاجة اتحفظت — {name} is required — refused, nothing stored")
+            raise ValueError(f"{name} is required — refused, nothing stored")
         return value
     _check_length(length, name, value)
     return value
@@ -102,18 +96,12 @@ def whole_field(fields: dict[str, Any], name: str, *, style: str = "number") -> 
     value = _value(fields, name)
     if style == "count":
         if not value or not value.isdigit():
-            raise ValueError(
-                f"رفض — {name} {value!r} مش عدد صحيح ومفيش حاجة اتحفظت. "
-                f"{name} {value!r} is not a whole count — refused, nothing stored"
-            )
+            raise ValueError(f"Refused — {name} {value!r} is not a whole count; nothing stored")
         return int(value)
     if not value:
-        raise ValueError(f"{name}: الحقل مطلوب؛ مفيش حاجة اتحفظت — {name} is required — refused, nothing stored")
+        raise ValueError(f"{name} is required — refused, nothing stored")
     if not _WHOLE.match(value):
-        raise ValueError(
-            f"رفض — {name} {value!r} مش رقم صحيح ومفيش حاجة اتحفظت. "
-            f"{name} {value!r} is not a whole number — refused, nothing stored"
-        )
+        raise ValueError(f"Refused — {name} {value!r} is not a whole number; nothing stored")
     return int(value)
 
 
@@ -129,7 +117,7 @@ def iso_or_compact_date(raw: str) -> date:
         return date(int(text[0:4]), int(text[4:6]), int(text[6:8]))
     if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
         return date.fromisoformat(text)
-    raise ValueError(f"التاريخ {raw!r} مش تاريخ صالح بصيغة YYYY-MM-DD — {raw!r} is not a YYYY-MM-DD date")
+    raise ValueError(f"{raw!r} is not a YYYY-MM-DD date")
 
 
 def date_field(
@@ -148,20 +136,16 @@ def date_field(
         if not required:
             return ""
         if recorded:
-            raise ValueError(
-                f"{name}: التاريخ مطلوب — اكتبه كما هو مسجل؛ مفيش حاجة اتحفظت — {name} is required — write it as recorded; refused, nothing stored"
-            )
+            raise ValueError(f"{name} date is required — write it as recorded; refused, nothing stored")
         if changed:
-            raise ValueError(f"{name}: التاريخ مطلوب؛ مفيش حاجة اتغيرت — {name} is required — refused, nothing changed")
-        raise ValueError(f"{name}: التاريخ مطلوب؛ مفيش حاجة اتحفظت — {name} is required — refused, nothing stored")
+            raise ValueError(f"{name} date is required — refused, nothing changed")
+        raise ValueError(f"{name} date is required — refused, nothing stored")
     if parser == "parse":
         return parse_date(raw, name)
     try:
         date.fromisoformat(raw)
     except ValueError:
-        raise ValueError(
-            f"{name}: التاريخ {raw!r} مش تاريخ صالح بصيغة YYYY-MM-DD؛ مفيش حاجة اتحفظت — {name} {raw!r} is not a YYYY-MM-DD date — refused, nothing stored"
-        ) from None
+        raise ValueError(f"{name} {raw!r} is not a YYYY-MM-DD date — refused, nothing stored") from None
     return raw
 
 
@@ -170,16 +154,12 @@ def recorded_date_field(fields: dict[str, Any], name: str, *, required: bool) ->
     raw = _value(fields, name)
     if not raw:
         if required:
-            raise ValueError(
-                f"{name}: التاريخ مطلوب — اكتبه كما هو مسجل؛ مفيش حاجة اتحفظت — {name} is required — write it as recorded; refused, nothing stored"
-            )
+            raise ValueError(f"{name} is required — write it as recorded; refused, nothing stored")
         return None
     try:
         return date.fromisoformat(raw)
     except ValueError:
-        raise ValueError(
-            f"{name}: التاريخ {raw!r} لازم يكون تاريخًا صالحًا بصيغة YYYY-MM-DD؛ مفيش حاجة اتحفظت — {name} {raw!r} must be a date YYYY-MM-DD — refused, nothing stored"
-        ) from None
+        raise ValueError(f"{name} {raw!r} must be a date YYYY-MM-DD — refused, nothing stored") from None
 
 
 def optional_date_field(fields: dict[str, Any], name: str) -> str | None:
@@ -250,7 +230,7 @@ def money_field(fields: dict[str, Any], name: str, *, positive: str = "") -> Dec
     """A typed decimal amount; blank or non-finite refused by name."""
     value = _value(fields, name)
     if not value:
-        raise ValueError(f"{name}: الحقل مطلوب؛ مفيش حاجة اتحفظت — {name} is required — refused, nothing stored")
+        raise ValueError(f"{name} is required — refused, nothing stored")
     try:
         amount = Decimal(value)
     except InvalidOperation:

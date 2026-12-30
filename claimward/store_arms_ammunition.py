@@ -34,15 +34,15 @@ if TYPE_CHECKING:
     from .store import Store
 
 ITEM_KINDS = {
-    "arms": "arms — أسلحة",
-    "ammunition": "ammunition — ذخيرة",
+    "arms": "arms",
+    "ammunition": "ammunition",
 }
 
 ACTS = {
-    "give": "give to any person — إعطاء لأي شخص",
-    "barter": "barter — مقايضة",
-    "dispose": "otherwise dispose of — تصرف بأي صورة أخرى",
-    "allow_personnel": "allow Contractor's Personnel to do so — السماح لأفراد المقاول",
+    "give": "give to any person",
+    "barter": "barter",
+    "dispose": "otherwise dispose of",
+    "allow_personnel": "allow Contractor's Personnel to do so",
 }
 
 

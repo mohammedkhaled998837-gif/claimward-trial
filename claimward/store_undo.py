@@ -139,12 +139,8 @@ def _update_contract_settings(self: Store, contract_id: int, fields: dict[str, A
             if frozen or payments:
                 named = "; ".join(f"{key} {old} -> {new}" for key, old, new in changed)
                 raise ValueError(
-                    f"تغيير إعدادات العقد ({named}) بعد {frozen} "
-                    f"مستخلص مقدّم/معتمد و{payments} دفعة مسجلة "
-                    "هيعيد تسمية تاريخ مجمّد اتحسب بالإعدادات "
-                    "القديمة — changing contract settings "
-                    f"({named}) after {frozen} submitted/certified "
-                    f"claim(s) and {payments} recorded payment(s) "
+                    f"Refused — changing contract settings ({named}) after {frozen} "
+                    f"submitted/certified claim(s) and {payments} recorded payment(s) "
                     "would relabel frozen history computed from the "
                     "old settings (the certified figures themselves "
                     "stay frozen). If the contract settings "
@@ -174,10 +170,7 @@ def _update_contract_settings(self: Store, contract_id: int, fields: dict[str, A
             ).fetchone()["n"]
             if (frozen or payments) and not confirm_currency:
                 raise ValueError(
-                    f"تغيير العملة من {old} إلى {new} هيعيد تسمية "
-                    f"{frozen} مستخلص مقدّم/معتمد و{payments} دفعة "
-                    "مسجلة بأرقام مجمّدة — changing the currency "
-                    f"from {old} to {new} would relabel {frozen} "
+                    f"Refused — changing the currency from {old} to {new} would relabel {frozen} "
                     f"submitted/certified claim(s) and {payments} "
                     "recorded payment(s) whose figures are frozen in "
                     f"{old} (the certified CSV keeps {old}). If the "
@@ -244,7 +237,7 @@ def _count_audit(self: Store, contract_id: int) -> int:
 
 def _delete_contract(self: Store, contract_id: int) -> bool:
     if not self.get_contract(contract_id):
-        raise ValueError(f"العقد {contract_id} غير موجود — contract {contract_id} not found; nothing was deleted")
+        raise ValueError(f"Refused — contract {contract_id} not found; nothing was deleted")
     claims = self.conn.execute("SELECT COUNT(*) AS n FROM claims WHERE contract_id=?", (contract_id,)).fetchone()["n"]
     if claims:
         return False

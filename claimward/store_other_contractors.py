@@ -38,17 +38,17 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "other_contractor": "other contractor — مقاول آخر",
-    "public_authority": "public authority — جهة عامة",
-    "utility": "utility — مرفق",
-    "employer": "Employer — المالك",
-    "es_assessment": "environmental/social assessment — تقييم بيئي واجتماعي",
+    "other_contractor": "other contractor",
+    "public_authority": "public authority",
+    "utility": "utility",
+    "employer": "Employer",
+    "es_assessment": "environmental/social assessment",
 }
 
 SOURCES = {
-    "schedule": "Schedule of Other Contractors (PCC) — جدول المقاولين الآخرين",
-    "specification": "Specification — المواصفات",
-    "pm_instruction": "PM instruction — تعليمات مدير المشروع",
+    "schedule": "Schedule of Other Contractors (PCC)",
+    "specification": "Specification",
+    "pm_instruction": "PM instruction",
 }
 
 

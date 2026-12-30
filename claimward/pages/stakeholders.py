@@ -21,44 +21,42 @@ class StakeholdersMixin(PageHost):
         totals = self.store.stakeholder_totals(contract_id, as_of.isoformat() if as_of else None)
         if as_of is None:
             as_of_note = (
-                "<p>اختار تاريخ عرض as_of عشان اللي مستني ومتأخر يتحكم "
-                "عليه؛ من غيره مواعيد الطلب والاستحقاق بتظهر بس. "
-                "(Choose an as_of date to judge awaiting and overdue; "
+                "<p>Choose an as_of date to judge awaiting and overdue; "
                 "without one, requested and due dates are named with "
-                "no day-count judgement.)</p>"
+                "no day-count judgement.</p>"
             )
         else:
-            as_of_note = f"<p>الحكم عند {as_of.isoformat()} — judged at {as_of.isoformat()}.</p>"
+            as_of_note = f"<p>judged at {as_of.isoformat()}.</p>"
         blocks = [self._stakeholder_block(row, as_of) for row in rows]
         body = f"""
-<h1>مشاركة أصحاب المصلحة — Stakeholder engagement</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول بيقدم المعلومات المتعلقة بالعقد اللي المالك و/أو مدير
-المشروع يطلبوها بشكل معقول عشان يعملوا مشاركات مع أصحاب
-المصلحة، وهم الأفراد أو المجموعات المتأثرة أو المحتمل تتأثر
-بالعقد واللي ممكن يكون لهم مصلحة فيه؛ والمقاول يقدر كمان يشارك
-بنفسه مباشرة في المشاركات دي زي ما المالك و/أو مدير المشروع
-يطلبوا بشكل معقول (GCC 26.1). سجّل كل طلب هنا بنوعه ومين طلبه
-ومجموعة أصحاب المصلحة المختارين صراحة، وتاريخ الطلب وتاريخ
-الاستحقاق زي ما هم مكتوبين في الطلب — البرنامج مش بيخترع
-ميعاد — وبعدين الإتمام لما يحصل؛ الإتمام بعد الاستحقاق واقعة
-متسجلة بتتمسى بأيام تأخيرها ومش بتترفض.
-المصدر: World Bank SPD Small Works GCC 26.1
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Provide relevant contract-related information as the
-Employer and/or Project Manager may reasonably request to
-conduct stakeholder engagements, and participate directly
-as reasonably requested.)</p>
+<h1>Stakeholder engagement</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor provides the contract-related information
+that the Employer and/or the Project Manager may reasonably
+request in order to conduct engagements with stakeholders,
+who are the individuals or groups affected or likely to be
+affected by the Contract and who may have an interest in it;
+the Contractor may also participate directly in those
+engagements as the Employer and/or the Project Manager may
+reasonably request (GCC 26.1). Record each request here with
+its kind, who requested it and the explicitly chosen
+stakeholder group, and the requested date and the due date
+as they are written in the request — the program invents no
+date — and then the fulfilment when it happens; fulfilment
+after the due date is a recorded fact, named with its days
+late, and is not refused.
+Source: World Bank SPD Small Works GCC 26.1
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
 {as_of_note}
 <form method='get' action='/contracts/{contract_id}/stakeholders'>
-<label>تاريخ العرض As-of <input name='as_of' placeholder='YYYY-MM-DD'></label>
-<button class='secondary'>اعرض عند التاريخ — Show at date</button></form>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th>
-<th>طلبات معلومات Information requests</th>
-<th>مشاركات Participations</th><th>تمت Fulfilled</th>
-<th>تمت متأخرة Fulfilled late</th><th>مستنية Awaiting</th>
-<th>متأخرة Overdue</th></tr>
+<label>As-of <input name='as_of' placeholder='YYYY-MM-DD'></label>
+<button class='secondary'>Show at date</button></form>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th>
+<th>Information requests</th>
+<th>Participations</th><th>Fulfilled</th>
+<th>Fulfilled late</th><th>Awaiting</th>
+<th>Overdue</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["information_requests"]}</td>
 <td class='num'>{totals["participations"]}</td>
@@ -66,76 +64,76 @@ as reasonably requested.)</p>
 <td class='num'>{totals["fulfilled_late"]}</td>
 <td class='num'>{totals["awaiting"]}</td>
 <td class='num'>{totals["overdue"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش طلبات مشاركة — no stakeholder requests yet.</p>"}
-<div class='card'><h2>طلب مشاركة جديد — New stakeholder request</h2>
+{"".join(blocks) or "<p>no stakeholder requests yet.</p>"}
+<div class='card'><h2>New stakeholder request</h2>
 <form method='post' action='/contracts/{contract_id}/stakeholders'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
 <select name='kind' required>
-<option value=''>اختر — choose</option>
-<option value='information_request'>معلومات مطلوب تقديمها — information to provide</option>
-<option value='participation'>مشاركة مباشرة — direct participation</option>
+<option value=''>choose</option>
+<option value='information_request'>information to provide</option>
+<option value='participation'>direct participation</option>
 </select></div>
-<div><label>مين طلب Requested by *</label>
+<div><label>Requested by *</label>
 <select name='requester' required>
-<option value=''>اختر — choose</option>
-<option value='employer'>المالك — Employer</option>
-<option value='project_manager'>مدير المشروع — Project Manager</option>
+<option value=''>choose</option>
+<option value='employer'>Employer</option>
+<option value='project_manager'>Project Manager</option>
 </select></div>
-<div><label>أصحاب المصلحة Stakeholder *</label>
+<div><label>Stakeholder *</label>
 <select name='stakeholder' required>
-<option value=''>اختر — choose</option>
-<option value='affected'>متأثر أو محتمل يتأثر — affected or likely affected</option>
-<option value='interested'>ممكن يكون له مصلحة — may have an interest</option>
+<option value=''>choose</option>
+<option value='affected'>affected or likely affected</option>
+<option value='interested'>may have an interest</option>
 </select></div>
-<div><label>الطرف Party *</label><input name='party' required></div>
-<div><label>تاريخ الطلب Requested *</label>
-<input name='requested_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>تاريخ الاستحقاق Due *</label>
-<input name='due_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
+<div><label>Party *</label><input name='party' required></div>
+<div><label>Requested *</label>
+<input name='requested_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Due *</label>
+<input name='due_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
 </div>
-<label>الوصف Description *</label>
+<label>Description *</label>
 <textarea name='description' rows='3' required></textarea>
-<button>سجل الطلب — Record request</button></form></div>"""
-        return page("مشاركة أصحاب المصلحة", body)
+<button>Record request</button></form></div>"""
+        return page("Stakeholder engagement", body)
 
     def _stakeholder_block(self, row: dict[str, Any], as_of: date | None) -> str:
         standing = stakeholder_standing(row, as_of)
         forms = []
         if row["fulfilled_date"]:
-            fact = f"تمت Fulfilled: {esc(row['fulfilled_date'])}"
+            fact = f"Fulfilled: {esc(row['fulfilled_date'])}"
             forms.append(f"""
 <form method='post' action='/stakeholders/{row["id"]}/withdraw-fulfilment'>
-<input name='reason' placeholder='سبب السحب Reason' required>
-<button class='secondary'>اسحب الإتمام بسبب — Withdraw fulfilment</button></form>""")
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw fulfilment</button></form>""")
         else:
-            fact = "لسه ما تمتش — not fulfilled yet"
+            fact = "not fulfilled yet"
             forms.append(f"""
 <form method='post' action='/stakeholders/{row["id"]}/fulfil'>
-<label>تاريخ الإتمام Fulfilled *</label>
-<input name='fulfilled_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required>
-<button class='secondary'>سجل الإتمام — Record fulfilment</button></form>""")
+<label>Fulfilled *</label>
+<input name='fulfilled_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required>
+<button class='secondary'>Record fulfilment</button></form>""")
         forms.append(f"""
 <form method='post' action='/stakeholders/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>الطرف Party *</label><input name='party' value='{esc(row["party"])}' required></div>
-<div><label>الوصف Description *</label>
+<div><label>Party *</label><input name='party' value='{esc(row["party"])}' required></div>
+<div><label>Description *</label>
 <input name='description' value='{esc(row["description"])}' required></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الطرف والوصف — Correct party &amp; description</button></form>""")
+<button class='secondary'>Correct party &amp; description</button></form>""")
         return f"""
-<div class='card'><h2>طلب مشاركة Stakeholder request {esc(row["reference"])}</h2>
+<div class='card'><h2>Stakeholder request {esc(row["reference"])}</h2>
 <p>{esc(KINDS[row["kind"]])} | {esc(REQUESTERS[row["requester"]])} |
 {esc(STAKEHOLDERS[row["stakeholder"]])} | {esc(row["party"])}<br>
-اتطلب Requested: {esc(row["requested_date"])} |
-الاستحقاق Due: {esc(row["due_date"])} |
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوصف Description: {esc(row["description"])}<br>
+Requested: {esc(row["requested_date"])} |
+Due: {esc(row["due_date"])} |
+Status: <strong>{esc(row["status"])}</strong><br>
+Description: {esc(row["description"])}<br>
 {fact}<br>
-الوضع Standing: <strong>{esc(standing)}</strong></p>
-{entry_card_tail("stakeholders", row, forms, "الغِ الطلب بسبب — Cancel entry", "استرجع الطلب بسبب — Restore entry")}"""
+Standing: <strong>{esc(standing)}</strong></p>
+{entry_card_tail("stakeholders", row, forms, "Cancel entry", "Restore entry")}"""
 
     def create_stakeholder_request(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

@@ -116,8 +116,8 @@ class WebDayTest(unittest.TestCase):
         status, _, payload, _ = self.post("/contracts", form)
         self.assertEqual(status, 400)
         text = payload.decode("utf-8")
-        self.assertIn("العملة", text)
-        self.assertIn("قاعدة التقريب", text)
+        self.assertIn("currency is required", text)
+        self.assertIn("rounding_rule is required", text)
         self.assertEqual(self.store.list_contracts(), [])
 
     def test_dirty_boq_imports_nothing_and_lists_all_errors(self):
@@ -128,9 +128,9 @@ class WebDayTest(unittest.TestCase):
         )
         text = payload.decode("utf-8")
         self.assertIn("0 imported", text)
-        self.assertIn("سطر 3", text)
-        self.assertIn("سطر 4", text)
-        self.assertNotIn("تأكيد استيراد", text)
+        self.assertIn("Row 3", text)
+        self.assertIn("Row 4", text)
+        self.assertNotIn("Confirm import", text)
         self.assertEqual(self.store.list_items(contract_id), [])
 
     def test_full_day(self):
@@ -228,7 +228,7 @@ class WebDayTest(unittest.TestCase):
         )
         text = body_text(self.app.handle("GET", f"/claims/{claim3}"))
         # A cum 110 over BOQ 100 is flagged, not blocked.
-        self.assertIn("تجاوز المقايسة", text)
+        self.assertIn("Over BOQ by", text)
         # Gross cum: A110k + B100k + C100k + D30k = 340,000.
         self.assertIn("340,000.00", text)
         # Delay damages 5 × 1,000 appear in the summary.

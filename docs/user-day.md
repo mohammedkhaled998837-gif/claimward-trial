@@ -1,7 +1,7 @@
 # Claimward — the technical-office engineer's month, step by step
 
-The user is the contractor's technical-office engineer (مهندس المكتب الفني) who
-prepares the monthly payment claim (المستخلص الشهري) that the contractor submits
+The user is the contractor's technical-office engineer who
+prepares the monthly payment claim that the contractor submits
 to the owner. This document walks one full month — and the end of the project —
 in the order the engineer actually works. Every step names what goes in, what
 the program must show or compute, and what comes out. Rules that come from a
@@ -36,7 +36,7 @@ the signed contract says:
 **Input:** the signed contract itself (typed in; no file import assumed).
 **Output:** a named contract whose settings every later claim uses and prints.
 
-## Step 1 — Import the bill of quantities (المقايسة) from Excel
+## Step 1 — Import the bill of quantities from Excel
 
 The BOQ arrives as an Excel workbook (`.xlsx`) from the tender/contract
 documents, or the same table as CSV. Columns: item code, description
@@ -64,7 +64,7 @@ original contract price.
 
 ## Step 2 — Enter this month's measured quantities, item by item
 
-At month end the engineer walks the site measurements (الحصر) and enters,
+At month end the engineer walks the site measurements and enters,
 for each item, the quantity executed. Two entry styles must both work,
 because engineers use both: "quantity this month" and "cumulative quantity
 to date" — the program shows the other one immediately, plus the previous
@@ -77,7 +77,7 @@ to date" — the program shows the other one immediately, plus the previous
 - Quantities keep the decimals the measurement needs (tonnes of rebar to
   three decimals, for example); money rounding happens on amounts, by the
   contract's rounding rule, and the rule is printed on the claim.
-- Measurement sheets (كشوف الحصر) can be attached or entered per item:
+- Measurement sheets can be attached or entered per item:
   location/axis, dimensions, count, resulting quantity, date, who measured.
   Dates arrive in more than one format in real files (ISO `2027-01-31` and
   `31/01/2027` both appear); an unreadable date is an error with a row
@@ -88,7 +88,7 @@ and `measurements-final.csv` (the hand-computed project), plus
 `fixtures/measurements-dirty.csv` for import errors.
 **Output:** this month's quantities per item, ready to price.
 
-## Step 3 — Add approved variation orders (أوامر التغيير)
+## Step 3 — Add approved variation orders
 
 When the owner/consultant approves a variation order, the engineer records
 it before it is claimed: VO number, approval date and reference, the new
@@ -136,7 +136,7 @@ The engineer prints/exports the claim pack for the consultant:
   currency, and the rounding rule stated.
 - Item-by-item table: code, description, unit, rate, BOQ quantity, and
   previous/current/cumulative quantities and amounts.
-- Measurement sheets (كشوف الحصر) behind the quantities.
+- Measurement sheets behind the quantities.
 - Variation-order summary: approved VOs, their values, executed to date.
 - Retention, advance-recovery and delay-damages statements: withheld/
   recovered/deducted this month and cumulatively, balances remaining.
@@ -145,7 +145,7 @@ The pack must be reproducible later byte-for-byte in figures: reprinting
 claim 2 after claim 3 exists shows claim 2 as it was certified, not as
 today's data would recompute it.
 
-## Step 6 — Record the consultant's deduction (خصم الاستشاري)
+## Step 6 — Record the consultant's deduction
 
 The owner's consultant reviews and may certify less than claimed. The
 engineer records, against that claim:
@@ -173,7 +173,7 @@ program can answer, per item and in total: claimed to date, certified to
 date, deducted to date and why, retention held, advance still to recover,
 damages deducted, net paid to date.
 
-## Step 8 — Final claim (المستخلص الختامي)
+## Step 8 — Final claim
 
 At project end, after taking-over, the final claim:
 

@@ -211,7 +211,7 @@ class Withholding447Test(unittest.TestCase):
         self.assertEqual(self.summary_value(rows, "withholding_held_cum"), D("0"))
 
     def test_readme_cites_gcc_44_7_to_44_9(self):
-        with open("docs/README.ar.md", encoding="utf-8") as handle:
+        with open("docs/rules-and-their-sources.md", encoding="utf-8") as handle:
             readme = handle.read()
         for clause in ("44.7", "44.8", "44.9"):
             self.assertIn(clause, readme)

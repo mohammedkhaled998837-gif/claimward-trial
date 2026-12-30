@@ -24,77 +24,74 @@ class CostCodesMixin(PageHost):
             if r["status"] == "standing":
                 forms = f"""
 <form method='post' action='/cost-codes/{r["id"]}/correct'>
-<input name='budget' placeholder='ميزانية مصححة Budget' required>
-<input name='actual' placeholder='فعلي مصحح Actual' required>
-<input name='committed' placeholder='التزامات مفتوحة مصححة Committed' required>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+<input name='budget' placeholder='Corrected budget' required>
+<input name='actual' placeholder='Corrected actual' required>
+<input name='committed' placeholder='Corrected open committed' required>
+<input name='reason' placeholder='Correction reason' required>
+<button class='secondary'>Correct with reason</button></form>
 <form method='post' action='/cost-codes/{r["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='Cancellation reason' required>
+<button class='secondary'>Cancel with reason</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/cost-codes/{r["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
-            percent = (
-                "مش معرفة — undefined (budget 0)" if r["percent_of_budget"] is None else f"{r['percent_of_budget']}%"
-            )
+<input name='reason' placeholder='Restoration reason' required>
+<button class='secondary'>Restore with reason</button></form>"""
+            percent = "undefined (budget 0)" if r["percent_of_budget"] is None else f"{r['percent_of_budget']}%"
             standing = (
-                f"الميزانية Budget: {r['budget']} | الفعلي Actual: {r['actual']} | "
-                f"التزامات مفتوحة Open committed: {r['committed']}<br>"
-                f"المتوقع Forecast (actual + committed): <strong>{r['forecast']}</strong> | "
-                f"الفرق Variance (budget − forecast): {r['variance']} | "
-                f"من الميزانية Of budget: {percent}"
-                + ("<br><strong>فوق الميزانية — Over budget</strong>" if r["over_budget"] else "")
+                f"Budget: {r['budget']} | Actual: {r['actual']} | "
+                f"Open committed: {r['committed']}<br>"
+                f"Forecast (actual + committed): <strong>{r['forecast']}</strong> | "
+                f"Variance (budget − forecast): {r['variance']} | "
+                f"Of budget: {percent}" + ("<br><strong>Over budget</strong>" if r["over_budget"] else "")
             )
             blocks.append(f"""
 <div class='card'><h2>{esc(r["code"])} — {esc(r["description"])}</h2>
-<p>{f"(ملغي — {esc(r['status'])})<br>" if r["status"] != "standing" else ""}
+<p>{f"(cancelled — {esc(r['status'])})<br>" if r["status"] != "standing" else ""}
 {standing}</p>
 {forms}
 <p><small>{esc(r["history"])}</small></p></div>""")
         over = ", ".join(esc(c) for c in totals["over_budget_codes"]) or "—"
         body = f"""
-<h1>أكواد التكلفة — Cost codes: budget vs actual vs committed</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/cost-codes.csv'>تصدير CSV — Export</a></p>
-<p>المهندس بيسجل كل كود تكلفة من سجلات تكلفة المقاول: الكود
-ووصفه والميزانية والتكلفة الفعلية لحد دلوقتي والالتزامات
-المفتوحة (متعاقد عليها ولسه ما بقتش فعلية). التكلفة النهائية
-المتوقعة = الفعلي + الالتزامات المفتوحة، فالالتزام بيتحسب مرة
-واحدة: لما يبقى فعلي بيتنقل من الالتزامات للفعلي والمتوقع
-مابيتحركش. الفرق = الميزانية − المتوقع، والكود اللي متوقعه
-عدّى ميزانيته بيتمسّى فوق الميزانية. البرنامج ما بيخترعش
-ميزانية ولا فعلي ولا التزام: الخانة الفاضية بتترفض باسمها
-ومفيش حاجة بتتسجل، والصفر الصريح معناه مفيش. مفيش مصدر منشور
-لتقسيم أكواد تكلفة مقاول بعينه ولا مبالغها؛ دي من سجلات
-المقاول. تصحيح وإلغاء واسترجاع بسبب والتاريخ محفوظ، ونفس الكود
-مرتين واقف بيترفض.
-(The engineer records each cost code's budget, actual cost and open
-commitments from the contractor's cost records; forecast = actual +
-open committed, variance = budget − forecast, over-budget codes
-named; CSV export.)</p>
-<p>العملة Currency: {esc(contract.get("currency") or "مش مسجلة — not recorded")}<br>
-أكواد واقفة Standing: {totals["standing"]} |
-ملغية Cancelled: {totals["cancelled"]}<br>
-الميزانية Budget: {totals["budget"]} |
-الفعلي Actual: {totals["actual"]} |
-التزامات مفتوحة Committed: {totals["committed"]}<br>
-المتوقع Forecast: {totals["forecast"]} |
-الفرق Variance: {totals["variance"]} |
-فوق الميزانية Over budget: {over}</p>
-{"".join(blocks) or "<p>لسه مفيش أكواد تكلفة مسجلة.</p>"}
-<div class='card'><h2>كود جديد — New cost code</h2>
+<h1>Cost codes: budget vs actual vs committed</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/cost-codes.csv'>CSV Export</a></p>
+<p>The engineer records each cost code from the contractor's
+cost records: the code and its description, the budget, the
+actual cost so far, and the open commitments (contracted and
+not yet actual). Forecast final cost = actual + open
+commitments, so a commitment is counted once: when it becomes
+actual it moves from commitments to actual and the forecast
+does not move. Variance = budget − forecast, and a code whose
+forecast exceeds its budget is named over budget. The program
+invents no budget, actual or commitment: a blank field is
+refused by name and nothing is recorded, and an explicit zero
+means none. There is no published source for a particular
+contractor's cost-code breakdown or its amounts; these come
+from the contractor's records. Correction, cancellation and
+restoration are with a reason and the history is kept, and
+the same code twice standing is refused. CSV export is
+available.</p>
+<p>Currency: {esc(contract.get("currency") or "not recorded")}<br>
+Standing: {totals["standing"]} |
+Cancelled: {totals["cancelled"]}<br>
+Budget: {totals["budget"]} |
+Actual: {totals["actual"]} |
+Committed: {totals["committed"]}<br>
+Forecast: {totals["forecast"]} |
+Variance: {totals["variance"]} |
+Over budget: {over}</p>
+{"".join(blocks) or "<p>No cost codes recorded yet.</p>"}
+<div class='card'><h2>New cost code</h2>
 <form method='post' action='/contracts/{contract_id}/cost-codes'>
 <div class='grid'>
-<div><label>الكود Code *</label><input name='code' required></div>
-<div><label>الوصف Description *</label><input name='description' required></div>
-<div><label>الميزانية Budget *</label><input name='budget' required></div>
-<div><label>الفعلي Actual *</label><input name='actual' required></div>
-<div><label>التزامات مفتوحة Open committed *</label><input name='committed' required></div>
-</div><button>سجل الكود — Record</button></form></div>"""
-        return page("أكواد التكلفة", body)
+<div><label>Code *</label><input name='code' required></div>
+<div><label>Description *</label><input name='description' required></div>
+<div><label>Budget *</label><input name='budget' required></div>
+<div><label>Actual *</label><input name='actual' required></div>
+<div><label>Open committed *</label><input name='committed' required></div>
+</div><button>Record</button></form></div>"""
+        return page("Cost codes", body)
 
     def create_cost_code(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

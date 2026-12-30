@@ -5,7 +5,7 @@ services:
   claimward:
     build: .
     ports:
-      - "8762:8762"
+      - "127.0.0.1:8762:8762"
     environment:
       - CLAIMWARD_HOST=0.0.0.0
       - CLAIMWARD_PORT=8762

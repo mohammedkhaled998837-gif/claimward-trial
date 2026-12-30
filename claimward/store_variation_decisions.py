@@ -44,18 +44,18 @@ if TYPE_CHECKING:
     from .store import Store
 
 PATHS = {
-    "unreasonable_quotation": "Unreasonable quotation (GCC 42.3) — تسعيرة غير معقولة",
-    "urgent_no_quotation": "Urgent, no quotation (GCC 42.4) — مستعجل من غير تسعيرة",
+    "unreasonable_quotation": "Unreasonable quotation (GCC 42.3)",
+    "urgent_no_quotation": "Urgent, no quotation (GCC 42.4)",
 }
 
 ORDER_STATES = {
-    "ordered": "Ordered on the PM forecast — اتطلب بتوقّع مدير المشروع",
-    "not_ordered": "Not ordered — لسه ما اتطلبش",
+    "ordered": "Ordered on the PM forecast",
+    "not_ordered": "Not ordered",
 }
 
 COMPENSATION_STATES = {
-    "recorded": "Compensation Event recorded — حدث التعويض اتسجل",
-    "not_yet_recorded": "Compensation Event not yet recorded — لسه ما اتسجلش",
+    "recorded": "Compensation Event recorded",
+    "not_yet_recorded": "Compensation Event not yet recorded",
 }
 
 _UNREASONABLE_FIELDS = (

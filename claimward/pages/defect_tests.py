@@ -26,87 +26,85 @@ class DefectTestsMixin(PageHost):
             bearer, amount = defect_test_standing(test)
             if test["result"]:
                 result_text = (
-                    f"النتيجة Result: <strong>{esc(test['result'])}</strong> "
-                    f"{esc(test['result_date'])} | تكلفة الاختبار Test cost: "
+                    f"Result: <strong>{esc(test['result'])}</strong> "
+                    f"{esc(test['result_date'])} | Test cost: "
                     f"<span class='num'>{fmt(test['test_cost'])}</span> | "
-                    f"العينات Samples: <span class='num'>{fmt(test['samples_cost'])}</span> | "
-                    f"الإجمالي Total: <span class='num'>{fmt(amount)}</span> "
+                    f"Samples: <span class='num'>{fmt(test['samples_cost'])}</span> | "
+                    f"Total: <span class='num'>{fmt(amount)}</span> "
                     f"{esc(test['currency'])}"
                 )
                 result_form = f"""
 <form method='post' action='/defect-tests/{test["id"]}/withdraw-result'>
-<input name='reason' placeholder='سبب سحب النتيجة Reason' required>
-<button class='secondary'>اسحب النتيجة بسبب — Withdraw result</button></form>"""
+<input name='reason' placeholder='Withdrawal reason' required>
+<button class='secondary'>Withdraw result</button></form>"""
             else:
-                result_text = "لسه مفيش نتيجة — no result yet (pending)"
+                result_text = "No result yet (pending)"
                 result_form = f"""
 <form method='post' action='/defect-tests/{test["id"]}/result'>
 <div class='grid'>
-<div><label>النتيجة Result *</label>
+<div><label>Result *</label>
 <select name='result' required>
-<option value=''>اختر — choose</option>
-<option value='defect'>عيب موجود — defect found</option>
-<option value='no_defect'>مفيش عيب — no defect</option>
+<option value=''>Choose</option>
+<option value='defect'>Defect found</option>
+<option value='no_defect'>No defect</option>
 </select></div>
-<div><label>تاريخ النتيجة Result date *</label>
-<input name='result_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>تكلفة الاختبار Test cost *</label>
+<div><label>Result date *</label>
+<input name='result_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Test cost *</label>
 <input name='test_cost' required></div>
-<div><label>تكلفة العينات Samples cost * (اكتب 0 لو مفيش)</label>
+<div><label>Samples cost * (write 0 if none)</label>
 <input name='samples_cost' required></div>
 </div>
-<button class='secondary'>سجل النتيجة — Record result</button></form>"""
+<button class='secondary'>Record result</button></form>"""
             action_name = "cancel" if test["status"] == "standing" else "restore"
-            action_label = (
-                "الغِ الاختبار بسبب — Cancel test" if action_name == "cancel" else "استرجع الاختبار بسبب — Restore test"
-            )
+            action_label = "Cancel test" if action_name == "cancel" else "Restore test"
             blocks.append(f"""
-<div class='card'><h2>اختبار Test {esc(test["reference"])}</h2>
-<p>تاريخ تعليمات مدير المشروع Instruction date:
+<div class='card'><h2>Test {esc(test["reference"])}</h2>
+<p>Instruction date:
 {esc(test["instruction_date"])} |
-العملة Currency: {esc(test["currency"])} |
-الحالة Status: <strong>{esc(test["status"])}</strong><br>
+Currency: {esc(test["currency"])} |
+Status: <strong>{esc(test["status"])}</strong><br>
 {esc(test["work_description"])}<br>
 {result_text}<br>
-مين يتحمل Who bears: <strong>{esc(bearer)}</strong></p>
+Who bears: <strong>{esc(bearer)}</strong></p>
 {result_form}
 <form method='post' action='/defect-tests/{test["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(test["history"])}</small></p></div>""")
         body = f"""
-<h1>اختبارات كشف العيوب — Defect tests</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>لو مدير المشروع طلب اختبار مش منصوص عليه في المواصفات عشان
-يتأكد إن شغل فيه عيب، والاختبار بيّن إن فيه عيب، المقاول يدفع
-تكلفة الاختبار والعينات؛ ولو مفيش عيب، الاختبار يبقى حدث تعويض
-Compensation Event (GCC 37.1). سجّل كل تعليمات اختبار ونتيجتها
-وتكلفتها هنا؛ مين يتحمل بيتبع النتيجة المسجلة، والاختبار اللي
-لسه مالوش نتيجة بيظهر pending وتكلفته مش متوزعة. المصدر: World
-Bank SPD Small Works GCC 37.1
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Defect found: contractor pays test and samples; no defect: the
-test is a Compensation Event.)</p>
-<div class='card'><h2>الإجماليات — Totals by currency</h2>
-<table><tr><th>العملة Currency</th>
-<th>على المقاول Contractor-borne</th>
-<th>حدث تعويض Compensation Event</th>
-<th>لسه pending</th></tr>
-{totals_html or "<tr><td colspan='4'>لسه مفيش اختبارات — no tests yet.</td></tr>"}
+<h1>Defect tests</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>If the Project Manager instructs a test not specified in
+the Specifications to check whether work contains a defect,
+and the test shows a defect, the Contractor pays the cost of
+the test and the samples; if there is no defect, the test is
+a Compensation Event (GCC 37.1). Record each test
+instruction, its result and its cost here; who bears follows
+the recorded result, and a test with no result yet shows as
+pending with its cost unallocated.
+Source: World Bank SPD Small Works GCC 37.1
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals by currency</h2>
+<table><tr><th>Currency</th>
+<th>Contractor-borne</th>
+<th>Compensation Event</th>
+<th>Pending</th></tr>
+{totals_html or "<tr><td colspan='4'>No tests yet.</td></tr>"}
 </table></div>
-{"".join(blocks) or "<p>لسه مفيش تعليمات اختبار — no defect-test instructions yet.</p>"}
-<div class='card'><h2>تعليمات اختبار جديدة — New test instruction</h2>
+{"".join(blocks) or "<p>No defect-test instructions yet.</p>"}
+<div class='card'><h2>New test instruction</h2>
 <form method='post' action='/contracts/{contract_id}/defect-tests'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>تاريخ التعليمات Instruction date *</label>
-<input name='instruction_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Instruction date *</label>
+<input name='instruction_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
 </div>
-<label>الشغل المطلوب فحصه Work to check *</label>
+<label>Work to check *</label>
 <textarea name='work_description' rows='3' required></textarea>
-<button>سجل التعليمات — Record instruction</button></form></div>"""
-        return page("اختبارات كشف العيوب", body)
+<button>Record instruction</button></form></div>"""
+        return page("Defect tests", body)
 
     def create_defect_test(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

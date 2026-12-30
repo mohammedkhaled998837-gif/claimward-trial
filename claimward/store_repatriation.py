@@ -41,21 +41,19 @@ if TYPE_CHECKING:
     from .store import Store
 
 PROVIDERS = {
-    "contractor": "contractor at its own expense — المقاول على حسابه",
-    "employer_on_default": (
-        "employer on contractor default, cost recoverable — صاحب العمل عند تقصير المقاول، التكلفة قابلة للاسترداد"
-    ),
-    "not_yet": "not yet provided — لسه ما اتوفرتش",
+    "contractor": "contractor at its own expense",
+    "employer_on_default": "employer on contractor default, cost recoverable",
+    "not_yet": "not yet provided",
 }
 
 MAINTENANCE_STATES = {
-    "provided": "temporary maintenance provided — إقامة مؤقتة متوفرة",
-    "not_provided": "temporary maintenance not provided — إقامة مؤقتة مش متوفرة",
+    "provided": "temporary maintenance provided",
+    "not_provided": "temporary maintenance not provided",
 }
 
 DEPARTURE_STATES = {
-    "departed": "departed — سافر",
-    "awaiting": "awaiting departure — مستني السفر",
+    "departed": "departed",
+    "awaiting": "awaiting departure",
 }
 
 

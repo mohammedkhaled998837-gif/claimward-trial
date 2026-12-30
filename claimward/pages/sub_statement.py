@@ -37,8 +37,7 @@ class SubStatementMixin(PageHost):
         if claim["status"] != "certified":
             return error_page(
                 [
-                    f"رفض — كشف الدفع لمستخلص الباطن المعتمد بس؛ المستخلص ده حالته {claim['status']} "
-                    "ومفيش حاجة اتصدّرت. payment statement is for a "
+                    "Refused — payment statement is for a "
                     f"certified sub-claim; this one is {claim['status']}, nothing exported"
                 ],
                 f"/subclaims/{claim_id}",

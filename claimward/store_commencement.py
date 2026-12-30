@@ -34,14 +34,14 @@ if TYPE_CHECKING:
     from .store import Store
 
 PROGRAM_STATES = {
-    "submitted": "Program submitted, awaiting PM approval — البرنامج اتقدم ومستني اعتماد مدير المشروع",
-    "approved": "Program approved by the Project Manager — البرنامج معتمد من مدير المشروع",
-    "updated_approved": "Program updated with PM approval — البرنامج محدّث باعتماد مدير المشروع",
+    "submitted": "Program submitted, awaiting PM approval",
+    "approved": "Program approved by the Project Manager",
+    "updated_approved": "Program updated with PM approval",
 }
 
 COMMENCEMENTS = {
-    "not_commenced": "not commenced yet — لسه مابدأش التنفيذ",
-    "commenced": "commenced — بدأ التنفيذ",
+    "not_commenced": "not commenced yet",
+    "commenced": "commenced",
 }
 
 

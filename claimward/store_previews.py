@@ -47,15 +47,11 @@ class PreviewsMixin(StoreHost):
         with self.immediate():
             row = self.conn.execute("SELECT * FROM import_previews WHERE id=?", (preview_id,)).fetchone()
             if not row or row["contract_id"] != contract_id:
-                raise ValueError("معاينة الاستيراد غير موجودة — preview not found; 0 imported")
+                raise ValueError("preview not found; 0 imported")
             if row["consumed"]:
-                raise ValueError(
-                    "المعاينة دي اتأكدت قبل كده — this import was "
-                    "already applied; applying it again would double "
-                    "the BOQ; 0 imported — ما دخلش حاجة جديدة"
-                )
+                raise ValueError("this import was already applied; applying it again would double the BOQ; 0 imported")
             if row["sha256"] and self.file_already_imported(contract_id, "boq", row["sha256"]):
-                raise ValueError("الملف ده اتستورد قبل كده — already imported; 0 imported — ما دخلش حاجة جديدة")
+                raise ValueError("already imported; 0 imported")
             # Scope after money has moved enters only through an
             # approved variation order (GCC 42): a BOQ file adding
             # items once a claim stands submitted/certified would
@@ -72,8 +68,7 @@ class PreviewsMixin(StoreHost):
             if frozen:
                 named = ", ".join(f"claim {r['number']} ({r['status']})" for r in frozen)
                 raise ValueError(
-                    f"استيراد مقايسة بعد {named} — BOQ import refused: "
-                    f"{named} already stand(s) on this contract, so new "
+                    f"BOQ import refused: {named} already stand(s) on this contract, so new "
                     "items are new scope and enter the money only "
                     "through an approved variation order with its "
                     "number, approval date and reference; record a VO "
@@ -96,10 +91,10 @@ class PreviewsMixin(StoreHost):
                     clashes.append(f"{r['code']} (existing {existing.get(key, r['code'])})")
                 seen_keys.add(key)
             if clashes:
-                raise ValueError(f"بنود موجودة أصلًا: {', '.join(clashes)} — nothing imported; 0 imported")
+                raise ValueError(f"items already exist: {', '.join(clashes)} — nothing imported; 0 imported")
             cur = self.conn.execute("UPDATE import_previews SET consumed=1 WHERE id=? AND consumed=0", (preview_id,))
             if cur.rowcount != 1:
-                raise ValueError("المعاينة دي اتأكدت قبل كده — this import was already applied; 0 imported")
+                raise ValueError("this import was already applied; 0 imported")
             for r in rows:
                 self.conn.execute(
                     "INSERT INTO items (contract_id, code, description,"

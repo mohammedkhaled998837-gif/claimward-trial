@@ -63,7 +63,7 @@ class WeekFiveSearchClearTest(unittest.TestCase):
         return payload.decode("utf-8-sig")
 
     def clear_href(self, screen: str) -> str:
-        match = re.search(r"<a href='([^']*)'>اعرض الكل — Show all</a>", screen)
+        match = re.search(r"<a href='([^']*)'>Show all</a>", screen)
         self.assertIsNotNone(match, "no Show all clear link on the searched screen")
         assert match is not None
         return match.group(1).replace("&amp;", "&")

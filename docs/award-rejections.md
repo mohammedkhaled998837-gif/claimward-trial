@@ -10,3 +10,14 @@ indirectly in corrupt, fraudulent, collusive, coercive or
 obstructive practices in competing for the contract,
 Appendix A 2.2(b); practice, actor, engagement and outcome
 are explicit with no default and crossed fields refused.)
+
+## Record rules
+
+Each record is one decision: the reference, the recommended party and
+the decision date are written as they are. Rejected is recorded with the
+rejection details as written and with no basis, or not rejected is
+recorded with the basis as written, with no details, and named as such
+against the clause. Correction, cancellation and restoration take a
+written reason and the history is kept; an archived contract refuses
+creation, correction and cancellation. Source: World Bank SPD Small
+Works September 2025 Appendix A 2.2(b).

@@ -26,46 +26,44 @@ class ProgramReportsMixin(PageHost):
         for r in rows:
             variance = program_variance(r)
             pace = "behind plan" if variance < 0 else "ahead of plan" if variance > 0 else "on plan"
-            marker = " — الحالي current" if current is not None and r["id"] == current["id"] else ""
+            marker = " — current" if current is not None and r["id"] == current["id"] else ""
             actions = ""
             if r["status"] == "standing":
                 actions = f"""
 <form method='post' action='/program-reports/{r["id"]}/approve'>
-<input name='approved_date' placeholder='تاريخ اعتماد مدير المشروع PM approval YYYY-MM-DD' required>
-<input name='reason' placeholder='سبب التصحيح Correction reason (لو بيتصحح)'>
-<button class='secondary'>سجل الاعتماد — Record PM approval</button></form>
+<input name='approved_date' placeholder='PM approval YYYY-MM-DD' required>
+<input name='reason' placeholder='Correction reason (if correcting)'>
+<button class='secondary'>Record PM approval</button></form>
 <form method='post' action='/program-reports/{r["id"]}/withdraw-approval'>
-<input name='reason' placeholder='السبب Reason' required>
-<button class='secondary'>اسحب الاعتماد — Withdraw approval</button></form>
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw approval</button></form>
 <form method='post' action='/program-reports/{r["id"]}/cancel'>
-<input name='reason' placeholder='السبب Reason' required>
-<button class='secondary'>الغِ التسليم — Cancel submission</button></form>"""
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Cancel submission</button></form>"""
             else:
                 actions = f"""
 <form method='post' action='/program-reports/{r["id"]}/restore'>
-<input name='reason' placeholder='السبب Reason' required>
-<button class='secondary'>استرجع التسليم — Restore submission</button></form>"""
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Restore submission</button></form>"""
             blocks.append(f"""
 <div class='card'><h2>{esc(r["reference"])}{marker}</h2>
-<p>{esc(KINDS[r["kind"]])} | اتقدم Submitted: {esc(r["submitted_date"])} |
-بيانات لحد Data date: {esc(r["data_date"])}<br>
-مخطط Planned: <span class='num'>{esc(r["planned_percent"])}%</span> |
-فعلي Actual: <span class='num'>{esc(r["actual_percent"])}%</span> |
-الفرق Variance: <span class='num'>{variance}</span> نقطة points ({pace})<br>
-الإتمام المتوقع Forecast completion: {esc(r["forecast_completion_date"])} |
-التسليم الجاي مستحق Next due: {esc(r["next_due_date"])} |
-مبلغ حجز PCC: <span class='num'>{fmt(r["withholding_amount"])}</span> {esc(r["currency"])}<br>
-الحالة Status: <strong>{esc(r["status"])}</strong>
+<p>{esc(KINDS[r["kind"]])} | Submitted: {esc(r["submitted_date"])} |
+Data date: {esc(r["data_date"])}<br>
+Planned: <span class='num'>{esc(r["planned_percent"])}%</span> |
+Actual: <span class='num'>{esc(r["actual_percent"])}%</span> |
+Variance: <span class='num'>{variance}</span> points ({pace})<br>
+Forecast completion: {esc(r["forecast_completion_date"])} |
+Next due: {esc(r["next_due_date"])} |
+PCC withholding: <span class='num'>{fmt(r["withholding_amount"])}</span> {esc(r["currency"])}<br>
+Status: <strong>{esc(r["status"])}</strong>
 {f"| PM approved {esc(r['approved_date'])} —" if r["approved_date"] else ""}</p>
 {actions}
 <p><small>{esc(r["history"])}</small></p></div>""")
         standing, exposure = program_standing(rows, as_of)
         if as_of is None:
             exposure_html = (
-                "<p>اختار تاريخ عرض as_of عشان تأخير التسليم الجاي ومبلغ "
-                "الحجز يتحسبوا؛ من غيره البرنامج مش بيحكم على التأخير. "
-                "(Choose an as-of date to judge the next submission and "
-                "withholding; without one nothing is judged.)</p>"
+                "<p>Choose an as-of date to judge the next submission and "
+                "withholding; without one nothing is judged.</p>"
             )
         elif exposure:
             lines = "".join(
@@ -73,70 +71,65 @@ class ProgramReportsMixin(PageHost):
                 for currency, amount in sorted(exposure.items())
             )
             exposure_html = f"""
-<div class='card'><h2>مبلغ الحجز المستحق عند {as_of.isoformat()} —
-GCC 30.3 withholding exposure at {as_of.isoformat()}</h2>
-<p>{esc(standing)}. مبلغ PCC بتاع التسليم الحالي الواقف مرة واحدة،
-مش مجموع على التاريخ، وكل عملة لوحدها من غير تحويل. (The current
+<div class='card'><h2>GCC 30.3 withholding exposure at {as_of.isoformat()}</h2>
+<p>{esc(standing)}. The current
 standing submission's PCC amount once, never summed over history,
-per currency, never converted.)</p>
-<table><tr><th>العملة Currency</th><th>المبلغ Amount</th></tr>{lines}</table></div>"""
+per currency, never converted.</p>
+<table><tr><th>Currency</th><th>Amount</th></tr>{lines}</table></div>"""
         else:
-            exposure_html = (
-                f"<p>عند {as_of.isoformat()}: {esc(standing)}. مفيش مبلغ حجز "
-                f"GCC 30.3 واقف. (At {as_of.isoformat()} no GCC 30.3 "
-                "withholding stands.)</p>"
-            )
+            exposure_html = f"<p>At {as_of.isoformat()}: {esc(standing)}. No GCC 30.3 withholding stands.</p>"
         body = f"""
-<h1>البرنامج وتقارير التقدم — Program &amp; progress reports</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>في المدة المكتوبة في PCC بعد خطاب القبول، المقاول بيقدم برنامج
-الأعمال لاعتماد مدير المشروع ويقدر يعدّله في أي وقت، والتعديل بيبين
-أثر أوامر التغيير وأحداث التعويض (GCC 30.1)؛ التحديث بيبين التقدم
-الفعلي وأثره على توقيت الشغل الباقي (GCC 30.2). تقارير التقدم
-والبرنامج المحدّث بيتقدموا بفواصل مش أطول من مدة PCC، ولو البرنامج
-المحدّث ما اتقدمش في مدته مدير المشروع يقدر يحجز مبلغ PCC من
-المستخلص الجاي لحد المستخلص اللي بعد تقديم المتأخر (GCC 30.3).
-سجّل كل تسليم بمرجعه ونوعه المختار صراحة وتواريخه ونسب المخطط
-والفعلي ومبلغ الحجز مكتوبين صراحة (اكتب 0 لو مفيش)، والاعتماد
-والإلغاء والاسترجاع بسبب مكتوب والتاريخ محفوظ؛ التأخير بيتحكم عليه
-عند تاريخ عرض تختاره بس. المصدر: World Bank SPD Small Works
-GCC 30.1-30.3
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Program for PM approval, revised as needed; progress reports at PCC
-intervals, with the PCC amount withheld while an update is overdue.)</p>
+<h1>Program &amp; progress reports</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Within the period stated in the PCC after the Letter of Acceptance,
+the contractor submits the program of works for the Project Manager's
+approval and may revise it at any time, showing the effect of
+variation orders and compensation events (GCC 30.1); updates show
+actual progress and its effect on the timing of the remaining work
+(GCC 30.2). Progress reports and the updated program are submitted at
+intervals no longer than the PCC period, and if the updated program
+is not submitted on time the Project Manager may withhold the PCC
+amount from the next claim until the claim after the overdue
+submission (GCC 30.3). Record each submission with its reference,
+explicitly chosen kind, dates, planned and actual percents and
+withholding amount written explicitly (write 0 if none); approval,
+cancellation and restoration need a written reason and keep their
+dates; lateness is judged only at an as-of date you choose. Source:
+World Bank SPD Small Works GCC 30.1-30.3
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
 <form method='get' action='/contracts/{contract_id}/program-reports'>
-<label>تاريخ العرض As-of <input name='as_of' placeholder='YYYY-MM-DD'></label>
-<button class='secondary'>اعرض — Show</button></form>
+<label>As-of <input name='as_of' placeholder='YYYY-MM-DD'></label>
+<button class='secondary'>Show</button></form>
 {exposure_html}
 {self._monthly_progress_section(contract_id, contract)}
-{"".join(blocks) or "<p>لسه مفيش تسليمات مسجلة — no submissions recorded yet.</p>"}
-<div class='card'><h2>تسليم جديد — New submission</h2>
+{"".join(blocks) or "<p>no submissions recorded yet.</p>"}
+<div class='card'><h2>New submission</h2>
 <form method='post' action='/contracts/{contract_id}/program-reports'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label><select name='kind' required>
-<option value=''>اختار — choose</option>
-<option value='initial_program'>برنامج أول — initial program</option>
-<option value='revised_program'>برنامج معدّل — revised program</option>
-<option value='progress_report'>تقرير تقدم وبرنامج محدّث — progress report</option></select></div>
-<div><label>تاريخ التقديم Submitted *</label>
-<input name='submitted_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>البيانات لحد Data date *</label>
-<input name='data_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>المخطط % Planned percent * (اكتب 0 لو مفيش)</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label><select name='kind' required>
+<option value=''>choose</option>
+<option value='initial_program'>initial program</option>
+<option value='revised_program'>revised program</option>
+<option value='progress_report'>progress report</option></select></div>
+<div><label>Submitted *</label>
+<input name='submitted_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Data date *</label>
+<input name='data_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Planned percent * (write 0 if none)</label>
 <input name='planned_percent' inputmode='decimal' required></div>
-<div><label>الفعلي % Actual percent * (اكتب 0 لو مفيش)</label>
+<div><label>Actual percent * (write 0 if none)</label>
 <input name='actual_percent' inputmode='decimal' required></div>
-<div><label>الإتمام المتوقع Forecast completion *</label>
-<input name='forecast_completion_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>التسليم الجاي مستحق Next due (مدة PCC) *</label>
-<input name='next_due_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>مبلغ حجز PCC — PCC withholding * (اكتب 0 لو مفيش)</label>
+<div><label>Forecast completion *</label>
+<input name='forecast_completion_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Next due (PCC period) *</label>
+<input name='next_due_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>PCC withholding * (write 0 if none)</label>
 <input name='withholding_amount' inputmode='decimal' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
 </div>
-<button>سجل التسليم — Record submission</button></form></div>"""
-        return page("البرنامج وتقارير التقدم", body)
+<button>Record submission</button></form></div>"""
+        return page("Program and progress reports", body)
 
     def create_program_report(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):
@@ -188,17 +181,17 @@ intervals, with the PCC amount withheld while an update is overdue.)</p>
             if r["status"] == "standing":
                 actions = f"""
 <form method='post' action='/progress-months/{r["id"]}/correct'>
-<input name='planned_percent' placeholder='مخطط مصحح Corrected planned %' required>
-<input name='reason' placeholder='السبب Reason' required>
-<button class='secondary'>صحح المخطط — Correct planned</button></form>
+<input name='planned_percent' placeholder='Corrected planned %' required>
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Correct planned</button></form>
 <form method='post' action='/progress-months/{r["id"]}/cancel'>
-<input name='reason' placeholder='السبب Reason' required>
-<button class='secondary'>الغِ الشهر — Cancel month</button></form>"""
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Cancel month</button></form>"""
             else:
                 actions = f"""
 <form method='post' action='/progress-months/{r["id"]}/restore'>
-<input name='reason' placeholder='السبب Reason' required>
-<button class='secondary'>استرجع الشهر — Restore month</button></form>"""
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Restore month</button></form>"""
             lines.append(f"""
 <tr><td>{esc(r["month"])}</td>
 <td class='num'>{esc(r["planned_percent"])}%</td>
@@ -208,32 +201,30 @@ intervals, with the PCC amount withheld while an update is overdue.)</p>
 <td class='num'>{fmt(variance)}</td>
 <td class='num'>{fmt(r["variance_value"])}</td>
 <td>{pace} | {esc(r["status"])}{actions}<br><small>{esc(r["history"])}</small></td></tr>""")
-        table = "".join(lines) or "<tr><td colspan='8'>لسه مفيش شهور مخططة — no planned months yet.</td></tr>"
+        table = "".join(lines) or "<tr><td colspan='8'>no planned months yet.</td></tr>"
         return f"""
-<div class='card'><h2>التقدم الشهري: مخطط مقابل فعلي —
-Monthly progress: planned vs actual</h2>
-<p>اكتب نسبة الإنجاز المخططة التراكمية لكل شهر زي ما البرنامج
-المعتمد بيقولها (GCC 30.1) — مفيش منحنى مفترض ومفيش نسبة
-افتراضية. الفعلي بيتحسب من المعتمد بس: إجمالي المعتمد التراكمي
-لآخر مستخلص معتمد فترته خلصت بنهاية الشهر، على قيمة العقد
-المعدّلة، والفرق بالنقط وبالقيمة (GCC 30.2). شهر لسه مفيش
-مستخلص معتمد لحد نهايته بيظهر معتمده صفر ومتسمي كده.
-(Write each month's cumulative planned percent as the approved
-program states it; actual is derived from certified gross only,
-never typed. <a href='/contracts/{contract_id}/program-reports/progress.csv'>CSV</a>)</p>
-<table><tr><th>الشهر Month</th><th>مخطط % Planned</th>
-<th>قيمة مخططة Planned value</th><th>معتمد Certified</th>
-<th>فعلي % Actual</th><th>فرق نقط Variance points</th>
-<th>فرق قيمة Variance value</th><th>الحالة Status</th></tr>
+<div class='card'><h2>Monthly progress: planned vs actual</h2>
+<p>Write each month's cumulative planned percent as the approved
+program states it (GCC 30.1) — no assumed curve and no default
+percent. Actual is derived from certified figures only: the
+cumulative certified gross of the last certified claim whose period
+ended by the month's end, over the revised contract value, with the
+variance in points and in value (GCC 30.2). A month with no certified
+claim by its end shows certified zero and is labelled so.
+<a href='/contracts/{contract_id}/program-reports/progress.csv'>CSV</a></p>
+<table><tr><th>Month</th><th>Planned %</th>
+<th>Planned value</th><th>Certified</th>
+<th>Actual %</th><th>Variance points</th>
+<th>Variance value</th><th>Status</th></tr>
 {table}</table>
-<p>العملة Currency: {esc(contract["currency"])}</p>
+<p>Currency: {esc(contract["currency"])}</p>
 <form method='post' action='/contracts/{contract_id}/program-reports/progress'>
 <div class='grid'>
-<div><label>الشهر Month (YYYY-MM) *</label><input name='month' placeholder='2027-01' required></div>
-<div><label>المخطط التراكمي % Cumulative planned percent * (اكتب 0 لو مفيش)</label>
+<div><label>Month (YYYY-MM) *</label><input name='month' placeholder='2027-01' required></div>
+<div><label>Cumulative planned percent * (write 0 if none)</label>
 <input name='planned_percent' inputmode='decimal' required></div>
 </div>
-<button>سجل الشهر — Record month</button></form></div>"""
+<button>Record month</button></form></div>"""
 
     def create_monthly_progress(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

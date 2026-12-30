@@ -22,7 +22,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_text, recorded_date_field, text_field
-from .store_identity import identity_key
+from .store_identity import identity_key, present
 from .store_register import insert_entry
 
 if TYPE_CHECKING:
@@ -69,7 +69,7 @@ _reason = reason_text
 
 def _validated(fields: dict[str, Any]) -> dict[str, Any]:
     required = _date(fields, "required_on_site", required=True)
-    assert required is not None
+    required = present(required, "required")
     lead_weeks = _lead_weeks(fields)
     lead_days = lead_weeks * 7
     if required.toordinal() - lead_days < 1:

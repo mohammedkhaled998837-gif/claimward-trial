@@ -8,11 +8,11 @@ from typing import Any
 
 from .common import Form, PageHost, Response, _first, _safe_csv_cell, error_page, esc, page, redirect
 
-_CAUSE_AR = {
-    "compensation_event": "حدث تعويض — Compensation event (GCC 31.1)",
-    "variation": "أمر تغيير — Variation (GCC 31.1)",
-    "acceleration": "تعجيل مقبول — Accepted acceleration (GCC 32.1)",
-    "other_named": "سبب آخر مسمى — Other named cause",
+_CAUSES = {
+    "compensation_event": "Compensation event (GCC 31.1)",
+    "variation": "Variation (GCC 31.1)",
+    "acceleration": "Accepted acceleration (GCC 32.1)",
+    "other_named": "Other named cause",
 }
 
 
@@ -28,63 +28,69 @@ class ExtensionsMixin(PageHost):
         for e in rows:
             standing = e["status"] == "standing"
             action = "cancel" if standing else "restore"
-            label = "الغِ القرار بسبب — Cancel decision" if standing else "استرجع القرار بسبب — Restore decision"
+            label = "Cancel decision" if standing else "Restore decision"
             blocks.append(f"""
 <div class='card'><h2>{esc(e["reference"])}</h2>
-<p>الحالة Status: <strong>{"واقف — standing" if standing else "ملغي بسبب — cancelled"}</strong><br>
-قرار Decision: {esc(e["decision_date"])} |
-السبب Cause: {esc(_CAUSE_AR.get(e["cause_kind"], e["cause_kind"]))}<br>
-تاريخ الإتمام Intended completion: {esc(e["previous_intended_date"])}
+<p>Status: <strong>{"standing" if standing else "cancelled"}</strong><br>
+Decision: {esc(e["decision_date"])} |
+Cause: {esc(_CAUSES.get(e["cause_kind"], e["cause_kind"]))}<br>
+Intended completion: {esc(e["previous_intended_date"])}
 ← <strong>{esc(e["new_intended_date"])}</strong><br>
 {esc(e["reason"])}<br>
-حدث التأخير Delay event: {esc(e.get("delay_event_number") or "—")} |
-أيام مطلوبة/مقيّمة/ممنوحة Days claimed/assessed/granted:
+Delay event: {esc(e.get("delay_event_number") or "—")} |
+Days claimed/assessed/granted:
 {esc(e.get("days_claimed") if e.get("days_claimed") is not None else "—")} /
 {esc(e.get("days_assessed") if e.get("days_assessed") is not None else "—")} /
 {esc(e.get("days_granted") if e.get("days_granted") is not None else "—")}</p>
 <form method='post' action='/extensions/{e["id"]}/{action}'>
-<input name='reason' placeholder='سبب مكتوب — written reason' required>
+<input name='reason' placeholder='written reason' required>
 <button class='secondary'>{label}</button></form>
 <p><small>{esc(e["history"])}</small></p></div>""")
-        options = "".join(f"<option value='{k}'>{esc(v)}</option>" for k, v in _CAUSE_AR.items())
+        options = "".join(f"<option value='{k}'>{esc(v)}</option>" for k, v in _CAUSES.items())
         body = f"""
-<h1>مدّ تاريخ الإتمام — Extension of intended completion date</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>مدير المشروع بيمد تاريخ الإتمام التعاقدي لو حدث تعويض أو أمر تغيير
-خلّى الإتمام في ميعاده مستحيل من غير تعجيل بتكلفة زيادة، وبيقرر
-المد قد إيه خلال 21 يوم من طلب المقاول بمستنداته (GCC 31.1 و31.2)؛
-والتعجيل المقبول بيقدّم التاريخ باتفاق الطرفين (GCC 32.1). كل قرار
-بيتسجل بمرجعه وتاريخه وسببه، والتاريخ الأصلي
-({esc(contract["completion_date"] or "مش مسجل — not recorded")}) ما
-بيتغيّرش؛ التاريخ المعدّل الواقف دلوقتي
-<strong>{esc(revised or "مش مسجل")}</strong> هو اللي أيام التأخير
-والإنهاء المبكر في المستخلص الختامي بتتحسب عليه. المصدر:
+<h1>Extension of intended completion date</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Project Manager extends the contractual intended
+completion date if a compensation event or variation made
+completion by that date impossible without acceleration at extra
+cost, and decides how long the extension is within 21 days of
+the Contractor's request with its documents (GCC 31.1 and 31.2);
+accepted acceleration brings the date forward by agreement of
+the parties (GCC 32.1). Each decision is recorded with its
+reference, date and cause, and the original date
+({esc(contract["completion_date"] or "not recorded")}) does not
+change; the standing revised date now
+<strong>{esc(revised or "not recorded")}</strong> is the one
+delay days and early termination in the final claim are
+calculated on. Source:
 SPD Small Works Sep 2025 GCC 31/32
 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-مفيش سبب افتراضي: اختر سبب القرار بنفسك. أيام المطالبة والتقييم
-والمنح بيكتبها المستخدم من طلب المد وقراره، ومفيش أيام مفترضة؛
-المنوح لازم يطابق فرق التاريخين. إجمالي القرارات الواقفة: مطلوب
-{totals["days_claimed"]} يوم، مقيّم {totals["days_assessed"]}، ممنوح
-{totals["days_granted"]}، والتاريخ المعدّل {esc(totals["revised_completion_date"] or "مش مسجل")}.
-<a href='/contracts/{contract_id}/extensions.csv'>تصدير CSV — Export</a></p>
-{"".join(blocks) or "<p>لسه مفيش قرارات مدّ مسجلة — no extension decisions recorded yet.</p>"}
-<div class='card'><h2>قرار مدّ/تعجيل جديد — New extension/acceleration decision</h2>
+There is no default cause: choose the decision cause yourself.
+Claimed, assessed and granted days are written by the user from
+the extension request and its decision, and no days are assumed;
+granted must match the difference between the two dates. Totals
+of standing decisions: claimed
+{totals["days_claimed"]} days, assessed {totals["days_assessed"]}, granted
+{totals["days_granted"]}, and the revised date {esc(totals["revised_completion_date"] or "not recorded")}.
+<a href='/contracts/{contract_id}/extensions.csv'>Export</a></p>
+{"".join(blocks) or "<p>no extension decisions recorded yet.</p>"}
+<div class='card'><h2>New extension/acceleration decision</h2>
 <form method='post' action='/contracts/{contract_id}/extensions'>
 <div class='grid'>
-<div><label>مرجع القرار Reference *</label><input name='reference' required></div>
-<div><label>تاريخ القرار Decision date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Decision date *</label>
 <input name='decision_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>سبب القرار Cause *</label>
-<select name='cause_kind' required><option value=''>— اختر — choose —</option>{options}</select></div>
-<div><label>تاريخ الإتمام الجديد New intended date *</label>
+<div><label>Cause *</label>
+<select name='cause_kind' required><option value=''>— choose —</option>{options}</select></div>
+<div><label>New intended date *</label>
 <input name='new_intended_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>سبب مكتوب Written reason *</label><input name='reason' required></div>
-<div><label>رقم حدث التأخير Delay event number</label><input name='delay_event_number'></div>
-<div><label>أيام مطلوبة Days claimed</label><input name='days_claimed'></div>
-<div><label>أيام مقيّمة Days assessed</label><input name='days_assessed'></div>
-<div><label>أيام ممنوحة Days granted</label><input name='days_granted'></div>
-</div><button>سجل القرار — Record decision</button></form></div>"""
-        return page("مدّ تاريخ الإتمام", body)
+<div><label>Written reason *</label><input name='reason' required></div>
+<div><label>Delay event number</label><input name='delay_event_number'></div>
+<div><label>Days claimed</label><input name='days_claimed'></div>
+<div><label>Days assessed</label><input name='days_assessed'></div>
+<div><label>Days granted</label><input name='days_granted'></div>
+</div><button>Record decision</button></form></div>"""
+        return page("Extension of intended completion date", body)
 
     def create_completion_extension(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

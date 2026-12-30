@@ -37,9 +37,9 @@ if TYPE_CHECKING:
     from .store import Store
 
 BASES: dict[str, str] = {
-    "contractor_fundamental_breach": ("fundamental breach by the Contractor — إخلال جوهري من المقاول (GCC 62.1)"),
-    "employer_convenience": "Employer's convenience — ملاءمة صاحب العمل (GCC 62.2)",
-    "employer_fundamental_breach": ("fundamental breach by the Employer — إخلال جوهري من صاحب العمل (GCC 62.2)"),
+    "contractor_fundamental_breach": "fundamental breach by the Contractor (GCC 62.1)",
+    "employer_convenience": "Employer's convenience (GCC 62.2)",
+    "employer_fundamental_breach": "fundamental breach by the Employer (GCC 62.2)",
 }
 
 

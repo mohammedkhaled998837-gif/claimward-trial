@@ -42,9 +42,7 @@ class PurchaseMixin(PageHost):
     def purchase_orders_page(self, contract_id: int, query: dict[str, str]) -> Response:
         contract = self.store.get_contract(contract_id)
         if not contract:
-            return error_page(
-                ["رفض — العقد مش موجود ومفيش حاجة اتحفظت. contract not found; nothing was saved"], status=404
-            )
+            return error_page(["contract not found; nothing was saved"], status=404)
         orders = self.store.list_purchase_orders(contract_id)
         q = query.get("q", "")
         # Delivery/invoice references and dates are shown in each
@@ -80,42 +78,40 @@ class PurchaseMixin(PageHost):
         nav = five_nav(
             contract_id,
             "purchase-orders",
-            "تنقل شاشة أوامر الشراء — Purchase orders screen navigation",
+            "Purchase orders screen navigation",
         )
         body = f"""
-<h1>أوامر الشراء والاستلام والفواتير — Purchase orders, deliveries, supplier invoices</h1>
+<h1>Purchase orders, deliveries, supplier invoices</h1>
 {nav}
-<p>المطابقة الثلاثية: المستحق للمورد هو الأصغر من الكمية
-المطلوبة والمستلمة (بأذون استلام واقفة) والمفوترة، بسعر أمر
-الشراء، وبيتوزع فاتورة فاتورة بالترتيب فالمجموع ما يعدّيش
-قيمة الأمر. فرق السعر والكمية المفوترة زيادة عن المطلوب أو
-المستلم بيتمسّوا غير مستحقين ومابيتدفعوش في صمت. الاستلام
-الجزئي والزيادة عن المطلوب باينين بالكمية. شروط الدفع
-بالأيام المستخدم بيكتبها على الأمر من اتفاقه مع المورد؛
-البرنامج ما بيخترعش شروط. تاريخ استحقاق الفاتورة = تاريخها
-+ أيام الشروط المكتوبة. في إذن الاستلام والفاتورة سطر كمية فاضي
-معناه البند مش في المستند ده، ولازم كمية واحدة على الأقل
-في المستند. (In a delivery or invoice a blank quantity line
-means that line is not in this document; at least one
-quantity is required.)
-(Three-way match: payable is the smallest of ordered, received
-and invoiced quantity at the order price; variance and excess
-are named not payable. Terms in days are user-entered.)</p>
+<p>Three-way match: what is payable to the supplier is the
+smallest of the ordered quantity, the received quantity (on
+standing delivery notes) and the invoiced quantity, at the
+purchase order price, allocated invoice by invoice in order
+so the total never exceeds the order value. Price variance
+and any invoiced quantity above what was ordered or received
+are named not payable and are never paid silently. Partial
+delivery and delivery over the ordered quantity are shown by
+quantity. Payment terms in days are entered by the user on
+the order from their agreement with the supplier; the program
+does not invent terms. An invoice due date is its date plus
+the written terms days. In a delivery or invoice a
+blank quantity line means that line is not in this document;
+at least one quantity is required in the document.</p>
 {search}
-{"".join(blocks) or ("<p>لسه مفيش أوامر شراء — no purchase orders yet.</p>" if not orders else "")}
-<div class='card noprint'><h2>أمر شراء جديد — New purchase order</h2>
+{"".join(blocks) or ("<p>no purchase orders yet.</p>" if not orders else "")}
+<div class='card noprint'><h2>New purchase order</h2>
 <form method='post' action='/contracts/{contract_id}/purchase-orders'>
 {hidden_search(q)}
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
-<div><label>المورد Supplier *</label><input name='supplier' required></div>
-<div><label>تاريخ الأمر Ordered on *</label>
-<input name='ordered_on' required placeholder='YYYY-MM-DD أو DD/MM/YYYY' dir='ltr'></div>
-<div><label>شروط الدفع بالأيام Payment terms days *</label>
+<div><label>Reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
+<div><label>Supplier *</label><input name='supplier' required></div>
+<div><label>Ordered on *</label>
+<input name='ordered_on' required placeholder='YYYY-MM-DD or DD/MM/YYYY' dir='ltr'></div>
+<div><label>Payment terms days *</label>
 <input name='payment_terms_days' required inputmode='numeric' dir='ltr'></div>
-</div><button>سجل الأمر — Record purchase order</button></form></div>"""
+</div><button>Record purchase order</button></form></div>"""
         return page(
-            f"أوامر الشراء والاستلام والفواتير — Purchase orders, deliveries, supplier invoices — {contract['name']}",
+            f"Purchase orders, deliveries, supplier invoices — {contract['name']}",
             body,
         )
 
@@ -156,74 +152,74 @@ are named not payable. Terms in days are user-entered.)</p>
             for line in order["lines"]
         )
         invoice_inputs = "".join(
-            f"<div><label>{esc(line['description'])} كمية Qty</label>"
+            f"<div><label>{esc(line['description'])} Qty</label>"
             f"<input name='qty_{line['id']}' inputmode='decimal' dir='ltr'></div>"
-            f"<div><label>{esc(line['description'])} سعر الفاتورة Invoice price</label>"
+            f"<div><label>{esc(line['description'])} Invoice price</label>"
             f"<input name='price_{line['id']}' inputmode='decimal' dir='ltr'></div>"
             for line in order["lines"]
         )
         po_id = order["id"]
         return f"""
 <div class='card'><h2>{esc(order["reference"])} — {esc(order["supplier"])}</h2>
-<p>تاريخ الأمر Ordered: {esc(order["ordered_on"])} ·
-شروط الدفع Terms: {esc(order["payment_terms_days"])} يوم days ·
-الحالة Status: <strong>{esc(order["status"])}</strong><br>
-قيمة الأمر PO total: <strong class='num total'>{fmt_exact(match["po_total"])}</strong> ·
-المفوتر Invoiced: <span class='num total'>{fmt_exact(match["invoiced_total"])}</span> ·
-المستحق Payable: <strong class='num total'>{fmt_exact(match["payable_total"])}</strong> ·
-غير مستحق Not payable: <span class='num total'>{fmt_exact(match["not_payable_total"])}</span><span class='noprint'> ·
-<a href='/purchase-orders/{po_id}/match.csv'>كشف المطابقة CSV — match statement</a></span></p>
-<table><tr><th>البند Line</th><th>الوحدة Unit</th><th>مطلوب Ordered</th>
-<th>سعر الأمر PO price</th><th>مستلم Received</th><th>مفوتر Invoiced</th>
-<th>لسه هيتسلّم To deliver</th><th>زيادة Over</th>
-<th>مستلم مش مفوتر Received not invoiced</th></tr>{rows}</table>
-<h3>أذون الاستلام — Delivery notes</h3>
-<table><tr><th>المرجع</th><th>التاريخ</th><th>الحالة</th><th></th></tr>{deliveries}</table>
-<h3>فواتير المورد — Supplier invoices</h3>
-<table><tr><th>المرجع</th><th>التاريخ</th><th>الاستحقاق Due</th><th>الحالة</th>
-<th>المفوتر</th><th>المستحق Payable</th><th>غير مستحق</th><th></th></tr>{invoices}</table>
+<p>Ordered: {esc(order["ordered_on"])} ·
+Terms: {esc(order["payment_terms_days"])} days ·
+Status: <strong>{esc(order["status"])}</strong><br>
+PO total: <strong class='num total'>{fmt_exact(match["po_total"])}</strong> ·
+Invoiced: <span class='num total'>{fmt_exact(match["invoiced_total"])}</span> ·
+Payable: <strong class='num total'>{fmt_exact(match["payable_total"])}</strong> ·
+Not payable: <span class='num total'>{fmt_exact(match["not_payable_total"])}</span><span class='noprint'> ·
+<a href='/purchase-orders/{po_id}/match.csv'>match statement CSV</a></span></p>
+<table><tr><th>Line</th><th>Unit</th><th>Ordered</th>
+<th>PO price</th><th>Received</th><th>Invoiced</th>
+<th>To deliver</th><th>Over</th>
+<th>Received not invoiced</th></tr>{rows}</table>
+<h3>Delivery notes</h3>
+<table><tr><th>Reference</th><th>Date</th><th>Status</th><th></th></tr>{deliveries}</table>
+<h3>Supplier invoices</h3>
+<table><tr><th>Reference</th><th>Date</th><th>Due</th><th>Status</th>
+<th>Invoiced</th><th>Payable</th><th>Not payable</th><th></th></tr>{invoices}</table>
 <form method='post' action='/purchase-orders/{po_id}/lines'>{hidden_search(q)}<div class='grid'>
-<div><label>بند جديد Description *</label><input name='description' required></div>
-<div><label>الوحدة Unit *</label><input name='unit' required></div>
-<div><label>الكمية المطلوبة Qty ordered *</label><input name='qty_ordered' required inputmode='decimal' dir='ltr'></div>
-<div><label>سعر الوحدة Unit price *</label><input name='unit_price' required inputmode='decimal' dir='ltr'></div>
-</div><button class='secondary'>ضيف بند — Add line</button></form>
+<div><label>Description *</label><input name='description' required></div>
+<div><label>Unit *</label><input name='unit' required></div>
+<div><label>Qty ordered *</label><input name='qty_ordered' required inputmode='decimal' dir='ltr'></div>
+<div><label>Unit price *</label><input name='unit_price' required inputmode='decimal' dir='ltr'></div>
+</div><button class='secondary'>Add line</button></form>
 <form method='post' enctype='multipart/form-data'
 action='/purchase-orders/{po_id}/import-lines'>
 {hidden_search(q)}
-<label>استيراد بنود CSV (description,unit,qty_ordered,unit_price) — Import lines</label>
+<label>Import lines CSV (description,unit,qty_ordered,unit_price)</label>
 <input type='file' name='lines_file' accept='.csv,text/csv' required>
-<select name='encoding' required><option value=''>اختر الترميز — encoding</option>
+<select name='encoding' required><option value=''>Choose encoding</option>
 <option value='utf-8'>UTF-8</option>
 <option value='windows-1256'>Windows-1256</option></select>
-<button class='secondary'>استورد — Import</button></form>
+<button class='secondary'>Import</button></form>
 <form method='post' action='/purchase-orders/{po_id}/deliveries'>{hidden_search(q)}<div class='grid'>
-<div><label>مرجع إذن الاستلام Delivery reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
-<div><label>تاريخ الاستلام Delivered on *</label>
-<input name='delivered_on' required placeholder='YYYY-MM-DD أو DD/MM/YYYY' dir='ltr'></div>
+<div><label>Delivery reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
+<div><label>Delivered on *</label>
+<input name='delivered_on' required placeholder='YYYY-MM-DD or DD/MM/YYYY' dir='ltr'></div>
 {qty_inputs}</div>
-<button class='secondary'>سجل الاستلام — Record delivery</button></form>
+<button class='secondary'>Record delivery</button></form>
 <form method='post' action='/purchase-orders/{po_id}/invoices'>{hidden_search(q)}<div class='grid'>
-<div><label>مرجع الفاتورة Invoice reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
-<div><label>تاريخ الفاتورة Invoiced on *</label>
-<input name='invoiced_on' required placeholder='YYYY-MM-DD أو DD/MM/YYYY' dir='ltr'></div>
+<div><label>Invoice reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
+<div><label>Invoiced on *</label>
+<input name='invoiced_on' required placeholder='YYYY-MM-DD or DD/MM/YYYY' dir='ltr'></div>
 {invoice_inputs}</div>
-<button class='secondary'>سجل الفاتورة — Record invoice</button></form>
+<button class='secondary'>Record invoice</button></form>
 <form method='post' action='/purchase-orders/{po_id}/correct'>{hidden_search(q)}<div class='grid'>
-<div><label>شروط دفع مصححة بالأيام Corrected terms days *</label>
+<div><label>Corrected terms days *</label>
 <input name='payment_terms_days' required inputmode='numeric' dir='ltr'></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div></div>
-<button class='secondary'>صحح الشروط — Correct terms</button></form>
+<div><label>Reason *</label><input name='reason' required></div></div>
+<button class='secondary'>Correct terms</button></form>
 {self._status_form("purchase-orders", order, q)}
 <p><small>{esc(order["history"])}</small></p></div>"""
 
     def _status_form(self, kind: str, row: dict[str, Any], q: str) -> str:
         action = "cancel" if row["status"] == "standing" else "restore"
-        label = "الغِ بسبب — Cancel" if action == "cancel" else "استرجع بسبب — Restore"
+        label = "Cancel" if action == "cancel" else "Restore"
         return (
             f"<form method='post' action='/{kind}/{row['id']}/{action}'>"
             f"{hidden_search(q)}"
-            "<input name='reason' placeholder='السبب Reason' required>"
+            "<input name='reason' placeholder='Reason' required>"
             f"<button class='secondary'>{label}</button></form>"
         )
 
@@ -240,9 +236,7 @@ action='/purchase-orders/{po_id}/import-lines'>
 
     def create_purchase_order(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):
-            return error_page(
-                ["رفض — العقد مش موجود ومفيش حاجة اتحفظت. contract not found; nothing was saved"], status=404
-            )
+            return error_page(["contract not found; nothing was saved"], status=404)
         fields = _fields(form, ("reference", "supplier", "ordered_on", "payment_terms_days"))
         try:
             self.store.create_purchase_order(contract_id, fields)
@@ -285,9 +279,7 @@ action='/purchase-orders/{po_id}/import-lines'>
                 audit_action = f"purchase_order_{action}"
             else:
                 return error_page(
-                    [
-                        f"رفض — إجراء الشراء {action} مش معروف ومفيش حاجة اتحفظت. unknown purchase action {action}; nothing was saved"
-                    ],
+                    [f"unknown purchase action {action}; nothing was saved"],
                     status=404,
                 )
         except ValueError as exc:
@@ -298,11 +290,11 @@ action='/purchase-orders/{po_id}/import-lines'>
     def _import_lines(self, po_id: int, form: Form, files: Files, back: str) -> Response:
         uploaded = files.get("lines_file")
         if not uploaded:
-            return error_page(["رفض — اختر ملف سطور الشراء؛ 0 اتستورد. choose the lines file — 0 imported"], back)
+            return error_page(["choose the lines file — 0 imported"], back)
         filename, data = uploaded
         table, mapping, info, errors = open_table(filename, data, _first(form, "encoding"))
         if errors:
-            return error_page([f"رفض — 0 اتستورد: {e['message']} — 0 imported: {e['message']}" for e in errors], back)
+            return error_page([f"0 imported: {e['message']}" for e in errors], back)
         # The match statement this screen exports imports back
         # unchanged: its line rows are the order lines, and the
         # invoice and totals sections after them are a report,
@@ -326,12 +318,7 @@ action='/purchase-orders/{po_id}/import-lines'>
         missing = [name for name in ("description", "unit", "qty", "rate") if name not in mapping]
         if missing:
             return error_page(
-                [
-                    f"رفض — 0 اتستورد: أعمدة ناقصة {', '.join(missing)} "
-                    "(description,unit,qty_ordered,unit_price). "
-                    f"0 imported: missing column(s) {', '.join(missing)} "
-                    "(description,unit,qty_ordered,unit_price)"
-                ],
+                [f"0 imported: missing column(s) {', '.join(missing)} (description,unit,qty_ordered,unit_price)"],
                 back,
             )
         rows: list[dict[str, Any]] = []
@@ -341,8 +328,6 @@ action='/purchase-orders/{po_id}/import-lines'>
             stray = value_beyond_header(row, width)
             if stray is not None:
                 problems.append(
-                    f"رفض — سطر {index}: القيمة {stray!r} في عمود من غير عنوان "
-                    f"(خانات أكتر من {width} عمود عنوان). "
                     f"line {index}: value {stray!r} sits in a column with no header "
                     f"(more fields than the {width} header columns)"
                 )
@@ -350,10 +335,7 @@ action='/purchase-orders/{po_id}/import-lines'>
             if not any(str(cell or "").strip() for cell in row):
                 continue
             if any(str(cell or "").strip() for cell in row[len(table[0]) :]):
-                problems.append(
-                    f"رفض — سطر {index}: خانات أكتر من {len(table[0])} عمود عنوان. "
-                    f"line {index}: more fields than the {len(table[0])} header columns"
-                )
+                problems.append(f"line {index}: more fields than the {len(table[0])} header columns")
                 continue
             cells = {
                 "description": row[mapping["description"]] if mapping["description"] < len(row) else "",
@@ -367,33 +349,27 @@ action='/purchase-orders/{po_id}/import-lines'>
                     cells["description"] = text[1:]
             for name in ("description", "unit", "qty_ordered", "unit_price"):
                 if not str(cells[name] or "").strip():
-                    problems.append(f"رفض — سطر {index}: {name} فاضي. line {index}: {name} is empty")
+                    problems.append(f"line {index}: {name} is empty")
             for name in ("qty_ordered", "unit_price"):
                 if str(cells[name] or "").strip():
                     try:
                         value = parse_decimal(cells[name], name)
                         if value <= 0 and name == "qty_ordered":
-                            problems.append(
-                                f"رفض — سطر {index}: {name} لازم يكون أكتر من صفر. "
-                                f"line {index}: {name} must be more than zero"
-                            )
+                            problems.append(f"line {index}: {name} must be more than zero")
                         if value < 0:
-                            problems.append(
-                                f"رفض — سطر {index}: {name} ما يكونش سالب. line {index}: {name} must not be negative"
-                            )
+                            problems.append(f"line {index}: {name} must not be negative")
                     except ValueError as exc:
-                        problems.append(f"رفض — سطر {index}: {exc} — line {index}: {exc}")
+                        problems.append(f"line {index}: {exc}")
             rows.append(cells)
         if problems or not rows:
             return error_page(
-                ["رفض — 0 اتستورد ومفيش حاجة اتحفظت. 0 imported — nothing was stored"]
-                + (problems or ["رفض — مفيش سطور بيانات؛ 0 اتستورد. no data rows; 0 imported"]),
+                ["0 imported — nothing was stored"] + (problems or ["no data rows; 0 imported"]),
                 back,
             )
         try:
             self.store.import_purchase_lines(po_id, rows)
         except ValueError as exc:
-            return error_page([f"رفض — 0 اتستورد: {exc} — 0 imported: {exc}"], back)
+            return error_page([f"0 imported: {exc}"], back)
         self._audit_purchase(po_id, "purchase_order_lines_import", str(len(rows)))
         return redirect(back)
 
@@ -402,9 +378,7 @@ action='/purchase-orders/{po_id}/import-lines'>
             "SELECT po_id, reference FROM delivery_notes WHERE id=?", (delivery_id,)
         ).fetchone()
         if not row:
-            return error_page(
-                ["رفض — إذن التسليم مش موجود ومفيش حاجة اتغيرت. delivery note not found; nothing changed"], status=404
-            )
+            return error_page(["delivery note not found; nothing changed"], status=404)
         back = self._back(int(row[0])) + kept_search(form)
         try:
             status = "cancelled" if action == "cancel" else "standing"
@@ -419,10 +393,7 @@ action='/purchase-orders/{po_id}/import-lines'>
             "SELECT po_id, reference FROM supplier_invoices WHERE id=?", (invoice_id,)
         ).fetchone()
         if not row:
-            return error_page(
-                ["رفض — فاتورة المورد مش موجودة ومفيش حاجة اتغيرت. supplier invoice not found; nothing changed"],
-                status=404,
-            )
+            return error_page(["supplier invoice not found; nothing changed"], status=404)
         back = self._back(int(row[0])) + kept_search(form)
         try:
             status = "cancelled" if action == "cancel" else "standing"

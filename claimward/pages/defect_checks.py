@@ -6,8 +6,8 @@ from ..store_defect_checks import defect_check_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
 
 KIND_LABELS = {
-    "check_notification": "فحص وإخطار بعيب — check notification",
-    "search_instruction": "تعليمات بحث وكشف — search / uncover instruction",
+    "check_notification": "check notification",
+    "search_instruction": "search / uncover instruction",
 }
 
 
@@ -22,85 +22,83 @@ class DefectChecksMixin(PageHost):
         for check in checks:
             standing = defect_check_standing(check)
             if check["outcome"]:
-                outcome_text = f"النتيجة Outcome: <strong>{esc(check['outcome'])}</strong> {esc(check['outcome_date'])}"
+                outcome_text = f"Outcome: <strong>{esc(check['outcome'])}</strong> {esc(check['outcome_date'])}"
                 outcome_form = f"""
 <form method='post' action='/defect-checks/{check["id"]}/withdraw-outcome'>
-<input name='reason' placeholder='سبب سحب النتيجة Reason' required>
-<button class='secondary'>اسحب النتيجة بسبب — Withdraw outcome</button></form>"""
+<input name='reason' placeholder='Withdrawal reason' required>
+<button class='secondary'>Withdraw outcome</button></form>"""
             else:
-                outcome_text = "لسه مفيش نتيجة — awaiting outcome"
+                outcome_text = "Awaiting outcome"
                 outcome_form = f"""
 <form method='post' action='/defect-checks/{check["id"]}/outcome'>
 <div class='grid'>
-<div><label>النتيجة Outcome *</label>
+<div><label>Outcome *</label>
 <select name='outcome' required>
-<option value=''>اختر — choose</option>
-<option value='defect_found'>عيب موجود — defect found</option>
-<option value='no_defect'>مفيش عيب — no defect</option>
+<option value=''>Choose</option>
+<option value='defect_found'>Defect found</option>
+<option value='no_defect'>No defect</option>
 </select></div>
-<div><label>تاريخ النتيجة Outcome date *</label>
-<input name='outcome_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
+<div><label>Outcome date *</label>
+<input name='outcome_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
 </div>
-<button class='secondary'>سجل النتيجة — Record outcome</button></form>"""
+<button class='secondary'>Record outcome</button></form>"""
             action_name = "cancel" if check["status"] == "standing" else "restore"
-            action_label = (
-                "الغِ الفحص بسبب — Cancel check" if action_name == "cancel" else "استرجع الفحص بسبب — Restore check"
-            )
+            action_label = "Cancel check" if action_name == "cancel" else "Restore check"
             blocks.append(f"""
-<div class='card'><h2>فحص Check {esc(check["reference"])}</h2>
+<div class='card'><h2>Check {esc(check["reference"])}</h2>
 <p>{esc(KIND_LABELS.get(check["kind"], check["kind"]))} |
-تاريخ الفحص/التعليمات Check date: {esc(check["check_date"])} |
-الحالة Status: <strong>{esc(check["status"])}</strong><br>
+Check date: {esc(check["check_date"])} |
+Status: <strong>{esc(check["status"])}</strong><br>
 {esc(check["work_description"])}<br>
 {outcome_text}<br>
-الوضع Standing: <strong>{esc(standing)}</strong></p>
+Standing: <strong>{esc(standing)}</strong></p>
 {outcome_form}
 <form method='post' action='/defect-checks/{check["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(check["history"])}</small></p></div>""")
         body = f"""
-<h1>فحص العيوب والبحث عنها — Defect checks</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>مدير المشروع بيفحص شغل المقاول ويخطره بأي عيوب يلاقيها،
-والفحص ده مش بيغيّر مسؤولية المقاول عن شغله. ومدير المشروع
-يقدر يطلب من المقاول يبحث عن عيب ويكشف ويختبر أي شغل شايف
-إنه ممكن يكون فيه عيب (GCC 36.1). سجّل كل فحص وإخطار وكل
-تعليمات بحث وكشف ونتيجتها هنا؛ واللي لسه مالوش نتيجة بيظهر
-awaiting outcome. المصدر: World Bank SPD Small Works GCC 36.1
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The Project Manager checks the work and notifies Defects
-found; checking does not affect the Contractor's
-responsibilities; the PM may instruct a search for a Defect
-and uncovering and testing of suspect work.)</p>
-<div class='card'><h2>الإجماليات — Totals (standing)</h2>
-<table><tr><th>فحوص واقفة Standing checks</th>
-<th>عيب موجود Defect found</th>
-<th>مفيش عيب No defect</th>
-<th>مستني نتيجة Awaiting outcome</th></tr>
+<h1>Defect checks</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Project Manager checks the Contractor's work and
+notifies him of any defects found, and that checking does
+not change the Contractor's responsibility for his work. The
+Project Manager may instruct the Contractor to search for a
+defect and to uncover and test any work he believes may
+contain a defect (GCC 36.1). Record each check and
+notification and each search and uncovering instruction and
+its outcome here; one with no outcome yet shows as awaiting
+outcome.
+Source: World Bank SPD Small Works GCC 36.1
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals (standing)</h2>
+<table><tr><th>Standing checks</th>
+<th>Defect found</th>
+<th>No defect</th>
+<th>Awaiting outcome</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["defect_found"]}</td>
 <td class='num'>{totals["no_defect"]}</td>
 <td class='num'>{totals["awaiting_outcome"]}</td></tr>
 </table></div>
-{"".join(blocks) or "<p>لسه مفيش فحوص — no defect checks yet.</p>"}
-<div class='card'><h2>فحص أو تعليمات بحث جديدة — New check / search instruction</h2>
+{"".join(blocks) or "<p>No defect checks yet.</p>"}
+<div class='card'><h2>New check / search instruction</h2>
 <form method='post' action='/contracts/{contract_id}/defect-checks'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
 <select name='kind' required>
-<option value=''>اختر — choose</option>
-<option value='check_notification'>فحص وإخطار بعيب — check notification</option>
-<option value='search_instruction'>تعليمات بحث وكشف — search instruction</option>
+<option value=''>Choose</option>
+<option value='check_notification'>Check notification</option>
+<option value='search_instruction'>Search instruction</option>
 </select></div>
-<div><label>تاريخ الفحص/التعليمات Check date *</label>
-<input name='check_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
+<div><label>Check date *</label>
+<input name='check_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
 </div>
-<label>الشغل المفحوص/المطلوب كشفه Work checked / to uncover *</label>
+<label>Work checked / to uncover *</label>
 <textarea name='work_description' rows='3' required></textarea>
-<button>سجل — Record</button></form></div>"""
-        return page("فحص العيوب والبحث عنها", body)
+<button>Record</button></form></div>"""
+        return page("Defect checks", body)
 
     def create_defect_check(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

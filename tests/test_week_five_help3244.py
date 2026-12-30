@@ -155,8 +155,8 @@ class WeekFiveHelpTest(unittest.TestCase):
             f"/contracts/{cid}/materials": (
                 ["6,750.00"],
                 [
-                    "اكتب 75",
-                    "مش 0.75",
+                    "Write the percentage itself",
+                    "if the contract says 75%, not 0.75",
                     "write 75",
                     "not 0.75",
                     "name='recorded_on' placeholder='YYYY-MM-DD",
@@ -164,25 +164,29 @@ class WeekFiveHelpTest(unittest.TestCase):
             ),
             f"/contracts/{cid}/site-diary": (
                 [">96<", ">90<", ">24<", ">20<"],
-                ["إجمالي الخامل للسطر كله", "total idle for the whole line"],
+                ["not per person: 12 workers × 8 hours with idle 6 means", "total idle for the whole line"],
             ),
             f"/contracts/{cid}/temporary-works?as_of=2027-01-07": (
                 ["RFI-HLP", "Blocked BOQ items now: <strong class='num'>B</strong>"],
-                ["واقفة من غير قرار", "standing with no decision", "القرار أو الإلغاء بيحرّر"],
+                [
+                    "awaiting PM approval and must not be used",
+                    "standing with no decision",
+                    "(Blocked BOQ items count only while standing with no decision;",
+                ],
             ),
             f"/contracts/{cid}/cash-flow-forecasts": (
                 ["260,000.00", "40,000.00", "45,000.00", "255,000.00"],
                 [
-                    "النهائية المتوقعة = الفعلية + تكلفة الإتمام",
-                    "forecast final = actual + cost to complete",
-                    "الهامش = القيمة المعدّلة − النهائية المتوقعة",
-                    "مساحة الالتزامات = الباقي − الالتزامات",
+                    "Remaining = revised value − certified cumulative",
+                    "Forecast final = actual + cost to complete",
+                    "revised value − forecast final; commitments headroom =",
+                    "remaining value − commitments",
                 ],
             ),
             f"/contracts/{cid}/purchase-orders": (
                 ["20,000.00", "12,000.00", "2027-01-22"],
                 [
-                    "سطر كمية فاضي",
+                    "quantity line means that line is not in this document",
                     "blank quantity line",
                     "name='ordered_on' required placeholder='YYYY-MM-DD",
                     "name='delivered_on' required placeholder='YYYY-MM-DD",

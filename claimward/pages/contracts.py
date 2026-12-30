@@ -21,28 +21,25 @@ def boq_reconciliation_block(contract: Row, boq_total: Decimal, boq_item_count: 
     """
     amount = Decimal(str(contract["contract_amount"]))
     currency = esc(contract["currency"])
-    head = "مطابقة المقايسة مع قيمة العقد — BOQ vs contract amount: "
+    head = "BOQ vs contract amount: "
     if not boq_item_count:
-        return f"<br>{head}لسه مفيش مقايسة مستوردة — no BOQ imported yet; difference not computed."
+        return f"<br>{head}no BOQ imported yet; difference not computed."
     difference = Decimal(str(boq_total)) - amount
     pct = (difference * Decimal("100") / amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if difference == 0:
-        verdict = (
-            "إجمالي المقايسة يطابق قيمة العقد الأصلية بالضبط — BOQ total matches the original contract amount exactly"
-        )
+        verdict = "BOQ total matches the original contract amount exactly"
     else:
         verdict = (
-            "إجمالي المقايسة لا يطابق قيمة العقد الأصلية — "
             "BOQ total does not match the original contract amount; "
             "check the imported file and the recorded amount. "
-            "البرنامج مش بيغيّر أي رقم منهم — the program does "
+            "the program does "
             "not change either figure; correct it on screen "
             "(reverse/delete BOQ items, or correct contract "
             "settings)"
         )
     return (
         f"<br>{head}{verdict}. "
-        f"الفرق Difference (BOQ − contract): "
+        f"Difference (BOQ − contract): "
         f"{fmt(difference)} {currency} "
         f"({pct:.2f}% of the original contract amount)."
     )

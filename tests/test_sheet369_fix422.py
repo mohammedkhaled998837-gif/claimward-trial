@@ -152,7 +152,7 @@ class Sheet369Fix422Test(unittest.TestCase):
         )
         self.assertEqual(status, 400, payload.decode())
         text = payload.decode()
-        for needle in ("سطر 2", "سطر 3", "سطر 4", "0 imported", "999", "24", "301"):
+        for needle in ("row 2", "row 3", "row 4", "0 imported", "999", "24", "301"):
             self.assertIn(needle, text)
         self.assertEqual(self.sheets(claim_id), [])
         # The clean version of the same rows imports.

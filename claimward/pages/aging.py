@@ -9,19 +9,19 @@ from ..money import fmt
 from ..store_payments_portfolio import parse_aging_edges
 from .common import PageHost, Query, Response, _safe_csv_cell, error_page, esc, page
 
-_BUCKET_AR = {
-    "not_yet_due": "لسه ما استحقش — not yet due",
-    "no_due_date": "مفيش ميعاد استحقاق مسجل — no due date recorded",
+_BUCKET_LABELS = {
+    "not_yet_due": "not yet due",
+    "no_due_date": "no due date recorded",
 }
 
 
 def _bucket_label(label: str) -> str:
-    if label in _BUCKET_AR:
-        return _BUCKET_AR[label]
+    if label in _BUCKET_LABELS:
+        return _BUCKET_LABELS[label]
     if label.startswith("over_"):
-        return f"متأخر أكتر من {label[5:]} يوم — over {label[5:]} days overdue"
-    low, high = label.split("-")
-    return f"متأخر {low}–{high} يوم — {label} days overdue"
+        return f"over {label[5:]} days overdue"
+    _low, _high = label.split("-")
+    return f"{label} days overdue"
 
 
 class AgingMixin(PageHost):
@@ -36,23 +36,24 @@ class AgingMixin(PageHost):
         if not contract:
             return error_page(["contract not found"], status=404)
         form = f"""
-<h1>تقادم المستحقات — Receivables aging</h1>
-<p><a href='/contracts/{contract_id}'>رجوع للعقد — Back to contract</a></p>
-<p>المعتمد ولسه ما اتدفعش، متقسم شرائح تأخير إنت تعلن حدودها
-بالأيام. ميعاد الاستحقاق = تاريخ الشهادة المسجل + أيام الدفع
-المسجلة في العقد (فترة GCC 45 زي ما هي مكتوبة في العقد).
+<h1>Receivables aging</h1>
+<p><a href='/contracts/{contract_id}'>Back to contract</a></p>
+<p>Certified and not yet paid, divided into overdue buckets whose
+edges you declare in days. The due date is the recorded certificate
+date plus the payment days recorded in the contract (the GCC 45
+period as written in the contract).
 (Certified but unpaid, aged into bucket edges you declare in days
 overdue. Due date is the recorded certificate date plus the
 contract's recorded payment days, GCC 45 as written.)</p>
 <form method='get' action='/contracts/{contract_id}/aging'>
-<label>حتى تاريخ As of <input name='as_of' placeholder='YYYY-MM-DD'
+<label>As of <input name='as_of' placeholder='YYYY-MM-DD'
 value='{esc(query.get("as_of") or "")}' required></label>
-<label>حدود الشرائح (أيام تأخير) Bucket edges, days overdue
+<label>Bucket edges, days overdue
 <input name='edges' placeholder='30,60,90'
 value='{esc(query.get("edges") or "")}' required></label>
-<button>اعرض التقادم — Show aging</button></form>"""
+<button>Show aging</button></form>"""
         if not query.get("as_of") and not query.get("edges"):
-            return page("تقادم المستحقات — Receivables aging", form)
+            return page("Receivables aging", form)
         try:
             as_of, edges = self._aging_inputs(query)
             aging = self.store.receivables_aging(contract_id, as_of, edges)
@@ -78,25 +79,26 @@ value='{esc(query.get("edges") or "")}' required></label>
         body = (
             form
             + f"""
-<h2>الشرائح حتى {esc(aging["as_of"])} — Buckets as of {esc(aging["as_of"])}</h2>
-<table><tr><th>الشريحة Bucket</th><th>مستخلصات Claims</th>
-<th>المبلغ Amount ({esc(contract["currency"])})</th></tr>
+<h2>Buckets as of {esc(aging["as_of"])}</h2>
+<table><tr><th>Bucket</th><th>Claims</th>
+<th>Amount ({esc(contract["currency"])})</th></tr>
 {bucket_rows}
-<tr><th>الإجمالي المستحق Total outstanding</th>
+<tr><th>Total outstanding</th>
 <th class='num'>{len(aging["rows"])}</th>
 <th class='num'>{fmt(aging["total_outstanding"])}</th></tr></table>
-<p>شرائح مدفوعة بالكامل بره الجدول ومتعدة: {aging["paid_tranches"]}
+<p>Fully paid tranches are outside the table and are counted:
+{aging["paid_tranches"]}
 (Fully paid tranches excluded and counted: {aging["paid_tranches"]}.)</p>
 <p><a href='/contracts/{contract_id}/aging.csv?as_of={esc(aging["as_of"])}
-&amp;edges={esc(",".join(str(e) for e in edges))}'>تصدير CSV — Export CSV</a></p>
-<h2>كل مستخلص — Each claim</h2>
-<table><tr><th>رقم No.</th><th>الشهادة Certificate</th>
-<th>الاستحقاق Due</th><th>أيام تأخير Days overdue</th>
-<th>الصافي Net</th><th>المدفوع Allocated</th>
-<th>الباقي Outstanding</th><th>الشريحة Bucket</th></tr>
+&amp;edges={esc(",".join(str(e) for e in edges))}'>Export CSV</a></p>
+<h2>Each claim</h2>
+<table><tr><th>No.</th><th>Certificate</th>
+<th>Due</th><th>Days overdue</th>
+<th>Net</th><th>Allocated</th>
+<th>Outstanding</th><th>Bucket</th></tr>
 {detail_rows}</table>"""
         )
-        return page("تقادم المستحقات — Receivables aging", body)
+        return page("Receivables aging", body)
 
     def aging_csv(self, contract_id: int, query: Query) -> Response:
         contract = self.store.get_contract(contract_id)

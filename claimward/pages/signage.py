@@ -19,96 +19,91 @@ class SignageMixin(PageHost):
         totals = self.store.signage_totals(contract_id)
         if as_of is None:
             as_of_note = (
-                "<p>اختار تاريخ عرض as_of عشان عمر لافتة واقفة من غير "
-                "أساس يتحكم عليه؛ من غيره تاريخ التعليق بيظهر بس. "
-                "(Choose an as_of date to judge the age of a sign "
+                "<p>Choose an as_of date to judge the age of a sign "
                 "standing with no basis; without one, the posted "
-                "date is named with no day-count judgement.)</p>"
+                "date is named with no day-count judgement.</p>"
             )
         else:
-            as_of_note = f"<p>الحكم عند {as_of.isoformat()} — judged at {as_of.isoformat()}.</p>"
+            as_of_note = f"<p>judged at {as_of.isoformat()}.</p>"
         blocks = [self._signage_block(row, as_of) for row in rows]
         body = f"""
-<h1>اللافتات — Signage</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول مايعلّقش، ولازم يضمن إن مقاولي الباطن والموردين
-والمصنّعين وعاملينه مايعلّقوش، أي لافتات في الموقع أو في أي
-مكان تاني الشغل بيتنفذ فيه، إلا اللافتات المطلوبة بالعقد
-(بما فيها قوانين البلد) أو اللي المالك اعتمدها؛ واللافتات
-تشمل الأعلام واللوحات والمواد الإعلانية وأي حاجة تانية
-مشابهة بتتعلّق لوحدها في الموقع (GCC 15.3). سجّل هنا كل
-لافتة واقفة: مين علّقها ونوعها ومكانها وأساسها المختار
-صراحة ومرجع الأساس وتاريخ التعليق؛ اللافتة اللي من غير أساس
-بتتمسى ممنوعة وعمرها بيتحكم عليه عند تاريخ عرض مختار بس،
-واعتماد المالك أو الإزالة بيتسجلوا لما يحصلوا.
-المصدر: World Bank SPD Small Works GCC 15.3
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Do not post, and ensure Subcontractors, suppliers,
-manufacturers and Contractor's Personnel do not post, any
-signage on the Site or any other place where the Works will
-be carried out, except signage required under the Contract,
-including by the Laws of the Country, or approved by the
-Employer; signage includes flags, billboards, advertising
-materials and any other similar item separately posted.)</p>
+<h1>Signage</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor shall not post, and shall ensure that
+Subcontractors, suppliers, manufacturers and the Contractor's
+Personnel do not post, any signage on the Site or in any
+other place where the Works will be carried out, except
+signage required under the Contract (including by the Laws
+of the Country) or approved by the Employer; signage
+includes flags, billboards, advertising materials and any
+other similar item separately posted on the Site (GCC 15.3).
+Record here every standing sign: who posted it, its kind,
+its location, its explicitly chosen basis, the basis
+reference and the posted date; a sign with no basis is named
+prohibited and its age is judged only at a chosen as-of
+date, and employer approval or removal is recorded when it
+happens.
+Source: World Bank SPD Small Works GCC 15.3
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
 {as_of_note}
 <form method='get' action='/contracts/{contract_id}/signage'>
-<label>تاريخ العرض As-of <input name='as_of' placeholder='YYYY-MM-DD'></label>
-<button class='secondary'>اعرض عند التاريخ — Show at date</button></form>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th>
-<th>بأساس With basis</th><th>من غير أساس Without basis</th>
-<th>اتشالت Removed</th></tr>
+<label>As-of <input name='as_of' placeholder='YYYY-MM-DD'></label>
+<button class='secondary'>Show at date</button></form>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th>
+<th>With basis</th><th>Without basis</th>
+<th>Removed</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["with_basis"]}</td>
 <td class='num'>{totals["without_basis"]}</td>
 <td class='num'>{totals["removed"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش لافتات مسجلة — no signage recorded yet.</p>"}
-<div class='card'><h2>لافتة جديدة — New signage</h2>
+{"".join(blocks) or "<p>no signage recorded yet.</p>"}
+<div class='card'><h2>New signage</h2>
 <form method='post' action='/contracts/{contract_id}/signage'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>مين علّقها Poster *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Poster *</label>
 <select name='poster_kind' required>
-<option value=''>اختر — choose</option>
-<option value='contractor'>المقاول — contractor</option>
-<option value='subcontractor'>مقاول باطن — subcontractor</option>
-<option value='supplier'>مورد — supplier</option>
-<option value='manufacturer'>مصنّع — manufacturer</option>
-<option value='personnel'>عاملين المقاول — contractor's personnel</option>
+<option value=''>choose</option>
+<option value='contractor'>contractor</option>
+<option value='subcontractor'>subcontractor</option>
+<option value='supplier'>supplier</option>
+<option value='manufacturer'>manufacturer</option>
+<option value='personnel'>contractor's personnel</option>
 </select></div>
-<div><label>اسم اللي علّقها Poster name *</label><input name='poster_name' required></div>
-<div><label>نوع اللافتة Signage kind *</label>
+<div><label>Poster name *</label><input name='poster_name' required></div>
+<div><label>Signage kind *</label>
 <select name='signage_kind' required>
-<option value=''>اختر — choose</option>
-<option value='flag'>علم — flag</option>
-<option value='billboard'>لوحة — billboard</option>
-<option value='advertising'>مادة إعلانية — advertising material</option>
-<option value='other'>حاجة تانية مشابهة — other similar item</option>
+<option value=''>choose</option>
+<option value='flag'>flag</option>
+<option value='billboard'>billboard</option>
+<option value='advertising'>advertising material</option>
+<option value='other'>other similar item</option>
 </select></div>
-<div><label>اسم الحاجة التانية Other kind name</label><input name='other_kind_name'></div>
-<div><label>نوع المكان Location kind *</label>
+<div><label>Other kind name</label><input name='other_kind_name'></div>
+<div><label>Location kind *</label>
 <select name='location_kind' required>
-<option value=''>اختر — choose</option>
-<option value='site'>في الموقع — on the Site</option>
-<option value='other_works_place'>مكان تاني الشغل بيتنفذ فيه — other works place</option>
+<option value=''>choose</option>
+<option value='site'>on the Site</option>
+<option value='other_works_place'>other works place</option>
 </select></div>
-<div><label>المكان Location *</label><input name='location' required></div>
-<div><label>الأساس Basis *</label>
+<div><label>Location *</label><input name='location' required></div>
+<div><label>Basis *</label>
 <select name='basis' required>
-<option value=''>اختر — choose</option>
-<option value='required_contract'>مطلوبة بالعقد — required under the Contract</option>
-<option value='required_law'>مطلوبة بقوانين البلد — required by the Laws of the Country</option>
-<option value='employer_approved'>معتمدة من المالك — approved by the Employer</option>
-<option value='no_basis'>من غير أساس — no basis</option>
+<option value=''>choose</option>
+<option value='required_contract'>required under the Contract</option>
+<option value='required_law'>required by the Laws of the Country</option>
+<option value='employer_approved'>approved by the Employer</option>
+<option value='no_basis'>no basis</option>
 </select></div>
-<div><label>مرجع الأساس Basis reference</label><input name='basis_reference'></div>
-<div><label>تاريخ التعليق Posted *</label>
-<input name='posted_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
+<div><label>Basis reference</label><input name='basis_reference'></div>
+<div><label>Posted *</label>
+<input name='posted_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
 </div>
-<label>الوصف Description *</label>
+<label>Description *</label>
 <textarea name='description' rows='3' required></textarea>
-<button>سجل — Record</button></form></div>"""
-        return page("اللافتات", body)
+<button>Record</button></form></div>"""
+        return page("Signage", body)
 
     def _signage_block(self, row: dict[str, Any], as_of: date | None) -> str:
         standing = signage_standing(row, as_of)
@@ -117,55 +112,55 @@ materials and any other similar item separately posted.)</p>
             kind_label = f"{kind_label}: {row['other_kind_name']}"
         forms = []
         if row["removed_date"]:
-            fact = f"اتشالت Removed: {esc(row['removed_date'])}"
+            fact = f"Removed: {esc(row['removed_date'])}"
             forms.append(f"""
 <form method='post' action='/signage/{row["id"]}/withdraw-removal'>
-<input name='reason' placeholder='سبب السحب Reason' required>
-<button class='secondary'>اسحب الإزالة بسبب — Withdraw removal</button></form>""")
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw removal</button></form>""")
         else:
-            fact = "لسه واقفة — still standing"
+            fact = "still standing"
             forms.append(f"""
 <form method='post' action='/signage/{row["id"]}/remove'>
-<label>تاريخ الإزالة Removed *</label>
-<input name='removed_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required>
-<button class='secondary'>سجل الإزالة — Record removal</button></form>""")
+<label>Removed *</label>
+<input name='removed_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required>
+<button class='secondary'>Record removal</button></form>""")
         if row["basis"] == "no_basis" and not row["removed_date"]:
             forms.append(f"""
 <form method='post' action='/signage/{row["id"]}/approve'>
 <div class='grid'>
-<div><label>تاريخ اعتماد المالك Approval date *</label>
-<input name='approval_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>مرجع الاعتماد Approval reference *</label>
+<div><label>Approval date *</label>
+<input name='approval_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Approval reference *</label>
 <input name='approval_reference' required></div>
 </div>
-<button class='secondary'>سجل اعتماد المالك — Record employer approval</button></form>""")
+<button class='secondary'>Record employer approval</button></form>""")
         if row["basis"] == "employer_approved":
             forms.append(f"""
 <form method='post' action='/signage/{row["id"]}/withdraw-approval'>
-<input name='reason' placeholder='سبب السحب Reason' required>
-<button class='secondary'>اسحب الاعتماد بسبب — Withdraw approval</button></form>""")
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw approval</button></form>""")
         forms.append(f"""
 <form method='post' action='/signage/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>المكان Location *</label><input name='location' value='{esc(row["location"])}' required></div>
-<div><label>الوصف Description *</label>
+<div><label>Location *</label><input name='location' value='{esc(row["location"])}' required></div>
+<div><label>Description *</label>
 <input name='description' value='{esc(row["description"])}' required></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح المكان والوصف — Correct location &amp; description</button></form>""")
+<button class='secondary'>Correct location &amp; description</button></form>""")
         return f"""
-<div class='card'><h2>لافتة Signage {esc(row["reference"])}</h2>
+<div class='card'><h2>Signage {esc(row["reference"])}</h2>
 <p>{esc(kind_label)} | {esc(POSTER_KINDS[row["poster_kind"]])}:
 {esc(row["poster_name"])}<br>
 {esc(LOCATION_KINDS[row["location_kind"]])}: {esc(row["location"])}<br>
-الأساس Basis: {esc(BASES[row["basis"]])}
+Basis: {esc(BASES[row["basis"]])}
 {esc(row["basis_reference"] or "")}<br>
-تاريخ التعليق Posted: {esc(row["posted_date"])} |
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوصف Description: {esc(row["description"])}<br>
+Posted: {esc(row["posted_date"])} |
+Status: <strong>{esc(row["status"])}</strong><br>
+Description: {esc(row["description"])}<br>
 {fact}<br>
-الوضع Standing: <strong>{esc(standing)}</strong></p>
-{entry_card_tail("signage", row, forms, "الغِ السجل بسبب — Cancel entry", "استرجع السجل بسبب — Restore entry")}"""
+Standing: <strong>{esc(standing)}</strong></p>
+{entry_card_tail("signage", row, forms, "Cancel entry", "Restore entry")}"""
 
     def create_signage(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

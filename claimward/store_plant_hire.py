@@ -141,7 +141,7 @@ def _correct_plant_hire(self: Store, entry_id: int, fields: dict[str, Any]) -> N
         entry = _entry(fields)
         reason = str(fields.get("reason") or "").strip()
         if not reason:
-            raise ValueError("reason is required — السبب مطلوب، nothing changed")
+            raise ValueError("reason is required — nothing changed")
         too_long = reason_too_long("reason", reason)
         if too_long:
             raise ValueError(too_long)
@@ -163,7 +163,7 @@ def _set_plant_hire_status(self: Store, entry_id: int, status: str, reason: str)
             raise ValueError("plant hire record not found — nothing changed")
         reason = str(reason or "").strip()
         if not reason:
-            raise ValueError("reason is required — السبب مطلوب، nothing changed")
+            raise ValueError("reason is required — nothing changed")
         allowed = {"cancelled": "standing", "standing": "cancelled"}
         if row["status"] != allowed.get(status):
             raise ValueError(

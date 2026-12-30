@@ -38,14 +38,14 @@ if TYPE_CHECKING:
     from .store import Store
 
 PARTIES = {
-    "employer": "Employer — المالك",
-    "contractor": "Contractor — المقاول",
+    "employer": "Employer",
+    "contractor": "Contractor",
 }
 
 GROUNDS = {
-    "listed_fundamental": "listed fundamental breach GCC 61.2 — إخلال جوهري مذكور",
-    "other_breach": "other breach, PM decides GCC 61.5 — إخلال آخر ومدير المشروع يقرر",
-    "employer_convenience": "Employer convenience GCC 61.3 — ملاءمة المالك",
+    "listed_fundamental": "listed fundamental breach GCC 61.2",
+    "other_breach": "other breach, PM decides GCC 61.5",
+    "employer_convenience": "Employer convenience GCC 61.3",
 }
 
 BREACH_CODES = {
@@ -60,14 +60,14 @@ BREACH_CODES = {
 }
 
 DECISIONS = {
-    "fundamental": "fundamental — جوهري",
-    "not_fundamental": "not fundamental — مش جوهري",
+    "fundamental": "fundamental",
+    "not_fundamental": "not fundamental",
 }
 
 DUTIES = {
-    "stopped_work": "stopped work immediately — وقّف الشغل فورًا",
-    "site_safe": "made the Site safe and secure — أمّن الموقع",
-    "left_site": "left the Site — ساب الموقع",
+    "stopped_work": "stopped work immediately",
+    "site_safe": "made the Site safe and secure",
+    "left_site": "left the Site",
 }
 
 _DUTY_COLUMNS = {

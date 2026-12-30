@@ -20,20 +20,13 @@ from typing import TYPE_CHECKING, Any
 
 from .money import Rounding, parse_decimal
 from .store_fields import reason_text, required_field
-from .store_identity import field_date, identity_key
+from .store_identity import field_date, identity_key, present
 from .store_register import update_entry
 
 if TYPE_CHECKING:
     from .store import Store
 
 ZERO = Decimal(0)
-
-_LABEL_AR = {
-    "purchase order": "أمر الشراء",
-    "delivery note": "إذن التسليم",
-    "supplier invoice": "فاتورة المورد",
-}
-
 
 _required = required_field
 
@@ -45,10 +38,7 @@ def _positive(fields: dict[str, Any], name: str, *, allow_zero: bool = False) ->
     value = parse_decimal(fields.get(name), name)
     if value < ZERO or (value == ZERO and not allow_zero):
         bound = "zero or more" if allow_zero else "more than zero"
-        bound_ar = "صفر أو أكتر" if allow_zero else "أكتر من صفر"
-        raise ValueError(
-            f"رفض — {name} لازم تكون {bound_ar} ومفيش حاجة اتحفظت. {name} must be {bound} — refused, nothing stored"
-        )
+        raise ValueError(f"Refused — {name} must be {bound} — nothing stored")
     return value
 
 
@@ -56,47 +46,34 @@ def _terms(fields: dict[str, Any]) -> int:
     raw = str(fields.get("payment_terms_days") or "").strip()
     if not raw:
         raise ValueError(
-            "رفض — مدة شروط الدفع payment_terms_days مطلوبة: اكتب شروط المورد "
-            "من أمر الشراء بالأيام — البرنامج ما بيخترعش شروط ومفيش حاجة اتحفظت. "
-            "payment_terms_days is required: write the supplier terms "
-            "from the order (days) — the program invents no terms; "
-            "refused, nothing stored"
+            "Refused — payment_terms_days is required: write the supplier terms "
+            "from the order (days) — the program invents no terms; nothing stored"
         )
     try:
         parsed = parse_decimal(raw, "payment_terms_days")
     except ValueError:
         raise ValueError(
-            f"رفض — مدة شروط الدفع payment_terms_days {raw!r} مش عدد أيام صحيح ومفيش حاجة اتحفظت. "
-            f"payment_terms_days {raw!r} is not a whole number of days — refused, nothing stored"
+            f"Refused — payment_terms_days {raw!r} is not a whole number of days — nothing stored"
         ) from None
     if parsed != parsed.to_integral_value():
-        raise ValueError(
-            f"رفض — مدة شروط الدفع payment_terms_days {raw!r} مش عدد أيام صحيح ومفيش حاجة اتحفظت. "
-            f"payment_terms_days {raw!r} is not a whole number of days — refused, nothing stored"
-        )
+        raise ValueError(f"Refused — payment_terms_days {raw!r} is not a whole number of days — nothing stored")
     days = int(parsed)
     if days < 0 or days > 3650:
-        raise ValueError(
-            "رفض — مدة شروط الدفع payment_terms_days لازم تكون بين 0 و3650 يوم ومفيش حاجة اتحفظت. "
-            "payment_terms_days must be between 0 and 3650 days — refused, nothing stored"
-        )
+        raise ValueError("Refused — payment_terms_days must be between 0 and 3650 days — nothing stored")
     return days
 
 
 def _po_row(self: Store, po_id: int) -> dict[str, Any]:
     row = self.conn.execute("SELECT * FROM purchase_orders WHERE id=?", (po_id,)).fetchone()
     if not row:
-        raise ValueError("رفض — أمر الشراء مش موجود ومفيش حاجة اتغيرت. purchase order not found — nothing changed")
+        raise ValueError("Refused — purchase order not found — nothing changed")
     return dict(row)
 
 
 def _standing_po(self: Store, po_id: int) -> dict[str, Any]:
     row = _po_row(self, po_id)
     if row["status"] != "standing":
-        raise ValueError(
-            f"رفض — أمر الشراء {row['reference']} حالته {row['status']} ومفيش حاجة اتغيرت. "
-            f"purchase order {row['reference']} is {row['status']} — nothing changed"
-        )
+        raise ValueError(f"Refused — purchase order {row['reference']} is {row['status']} — nothing changed")
     return row
 
 
@@ -111,14 +88,12 @@ def _create_purchase_order(self: Store, contract_id: int, fields: dict[str, Any]
         reference = _required(fields, "reference")
         supplier = _required(fields, "supplier")
         ordered_on = field_date(fields, "ordered_on", required=True)
-        assert ordered_on is not None
+        ordered_on = present(ordered_on, "ordered_on")
         terms = _terms(fields)
         for row in self.conn.execute("SELECT reference FROM purchase_orders WHERE contract_id=?", (contract_id,)):
             if identity_key(row[0]) == identity_key(reference):
                 raise ValueError(
-                    f"رفض — أمر الشراء {reference} هو نفس الأمر المسجل "
-                    f"{row[0]}؛ نفس المرجع مرتين مرفوض ومفيش حاجة اتحفظت. "
-                    f"purchase order {reference} is the same order as recorded "
+                    f"Refused — purchase order {reference} is the same order as recorded "
                     f"{row[0]} — same reference twice refused, nothing stored"
                 )
         cur = self.conn.execute(
@@ -140,11 +115,8 @@ def _add_purchase_line(self: Store, po_id: int, fields: dict[str, Any]) -> int |
         for row in self.conn.execute("SELECT description, unit FROM purchase_order_lines WHERE po_id=?", (po_id,)):
             if (identity_key(row[0]), identity_key(row[1])) == (identity_key(description), identity_key(unit)):
                 raise ValueError(
-                    f"رفض — سطر الشراء {description} ({unit}) هو نفس السطر المسجل "
-                    f"{row[0]} في أمر الشراء ده؛ نفس السطر مرتين مرفوض ومفيش حاجة اتحفظت. "
-                    f"purchase line {description} ({unit}) is the same line as "
-                    f"recorded {row[0]} on this order — same line twice "
-                    "refused, nothing stored"
+                    f"Refused — purchase line {description} ({unit}) is the same line as "
+                    f"recorded {row[0]} on this order — same line twice refused, nothing stored"
                 )
         cur = self.conn.execute(
             "INSERT INTO purchase_order_lines (po_id, description, unit, "
@@ -177,11 +149,8 @@ def _import_purchase_lines(self: Store, po_id: int, rows: list[dict[str, Any]]) 
             key = (identity_key(description), identity_key(unit))
             if key in seen:
                 raise ValueError(
-                    f"رفض — سطر الشراء {description} ({unit}) هو نفس السطر المسجل "
-                    f"{seen[key]} في أمر الشراء ده؛ نفس السطر مرتين مرفوض و0 اتستورد ومفيش حاجة اتحفظت. "
-                    f"purchase line {description} ({unit}) is the same line as "
-                    f"recorded {seen[key]} on this order — same line twice "
-                    "refused, 0 imported, nothing stored"
+                    f"Refused — purchase line {description} ({unit}) is the same line as "
+                    f"recorded {seen[key]} on this order — same line twice refused, 0 imported, nothing stored"
                 )
             seen[key] = description
         self.conn.executemany(
@@ -201,27 +170,33 @@ def _quantities(fields: dict[str, Any], lines: list[dict[str, Any]], prefix: str
             continue
         qty = parse_decimal(raw, f"{prefix} for {line['description']}")
         if qty <= ZERO:
-            raise ValueError(
-                f"رفض — كمية {line['description']} لازم تكون أكتر من صفر ومفيش حاجة اتحفظت. "
-                f"quantity for {line['description']} must be more than zero — refused, nothing stored"
-            )
+            raise ValueError(f"Refused — quantity for {line['description']} must be more than zero — nothing stored")
         out[int(line["id"])] = qty
     if not out:
         raise ValueError(
-            "رفض — مفيش كمية متدخلة في أي سطر؛ دخّل كمية التوريد/التسليم في سطر على الأقل ومفيش حاجة اتحفظت. "
-            "no quantity entered on any line — refused, nothing stored"
+            "Refused — no quantity entered on any line; enter the supplied/delivered "
+            "quantity on at least one line — nothing stored"
         )
     return out
 
 
+_PURCHASE_TABLES = frozenset({"purchase_orders", "delivery_notes", "supplier_invoices"})
+
+
+def _purchase_table(table: str) -> str:
+    if table not in _PURCHASE_TABLES:
+        raise ValueError(
+            f"purchase table {table} is not in the closed list {sorted(_PURCHASE_TABLES)} — refused, nothing changed"
+        )
+    return table
+
+
 def _check_reference(self: Store, table: str, po_id: int, reference: str, label: str) -> None:
+    table = _purchase_table(table)
     for row in self.conn.execute(f"SELECT reference FROM {table} WHERE po_id=?", (po_id,)):
         if identity_key(row[0]) == identity_key(reference):
-            label_ar = _LABEL_AR.get(label, label)
             raise ValueError(
-                f"رفض — {label_ar} {reference} هو نفس المستند المسجل {row[0]}؛ "
-                "نفس المرجع مرتين مرفوض ومفيش حاجة اتحفظت. "
-                f"{label} {reference} is the same document as recorded {row[0]} "
+                f"Refused — {label} {reference} is the same document as recorded {row[0]} "
                 "— same reference twice refused, nothing stored"
             )
 
@@ -231,7 +206,7 @@ def _record_delivery(self: Store, po_id: int, fields: dict[str, Any]) -> int | N
         _standing_po(self, po_id)
         reference = _required(fields, "reference")
         delivered_on = field_date(fields, "delivered_on", required=True)
-        assert delivered_on is not None
+        delivered_on = present(delivered_on, "delivered_on")
         quantities = _quantities(fields, _lines(self, po_id), "qty")
         _check_reference(self, "delivery_notes", po_id, reference, "delivery note")
         cur = self.conn.execute(
@@ -252,7 +227,7 @@ def _record_supplier_invoice(self: Store, po_id: int, fields: dict[str, Any]) ->
         _standing_po(self, po_id)
         reference = _required(fields, "reference")
         invoiced_on = field_date(fields, "invoiced_on", required=True)
-        assert invoiced_on is not None
+        invoiced_on = present(invoiced_on, "invoiced_on")
         lines = _lines(self, po_id)
         quantities = _quantities(fields, lines, "qty")
         prices: dict[int, Decimal] = {}
@@ -275,20 +250,17 @@ def _record_supplier_invoice(self: Store, po_id: int, fields: dict[str, Any]) ->
 
 
 def _set_status(self: Store, table: str, entry_id: int, status: str, reason: str, label: str) -> None:
+    table = _purchase_table(table)
     with self.immediate():
         row = self.conn.execute(f"SELECT * FROM {table} WHERE id=?", (entry_id,)).fetchone()
         if not row:
-            label_ar = _LABEL_AR.get(label, label)
-            raise ValueError(f"رفض — {label_ar} مش موجود ومفيش حاجة اتغيرت. {label} not found — nothing changed")
+            raise ValueError(f"Refused — {label} not found — nothing changed")
         row = dict(row)
         reason = _reason(reason)
         allowed = {"cancelled": "standing", "standing": "cancelled"}
         if row["status"] != allowed.get(status):
-            label_ar = _LABEL_AR.get(label, label)
             raise ValueError(
-                f"رفض — {label_ar} {row['reference']} حالته {row['status']}؛ ما ينفعش يتنقل "
-                f"لـ{status} من الحالة دي ومفيش حاجة اتغيرت. "
-                f"{label} {row['reference']} is {row['status']}; it cannot move "
+                f"Refused — {label} {row['reference']} is {row['status']}; it cannot move "
                 f"to {status} from there — nothing changed"
             )
         history = (row["history"] + f"\n{status}: {reason}").strip()
@@ -314,9 +286,7 @@ def _correct_purchase_terms(self: Store, po_id: int, fields: dict[str, Any]) -> 
         terms = _terms(fields)
         if terms == int(row["payment_terms_days"]):
             raise ValueError(
-                f"رفض — أمر الشراء {row['reference']} شروط دفعه {terms} يوم أصلًا؛ "
-                "نفس التصحيح مرتين مرفوض ومفيش حاجة اتغيرت. "
-                f"purchase order {row['reference']} already stands at {terms} days "
+                f"Refused — purchase order {row['reference']} already stands at {terms} days "
                 "payment terms — same correction twice refused, nothing changed"
             )
         reason = _reason(str(fields.get("reason") or ""))

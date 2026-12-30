@@ -60,7 +60,7 @@ def entry_card_tail(slug: str, row: Row, forms: list[str], cancel_label: str, re
     action_label = cancel_label if action_name == "cancel" else restore_label
     return f"""{"".join(forms)}
 <form method='post' action='/{slug}/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 
@@ -77,32 +77,32 @@ COMPLIANCE_CORRECT_FIELDS = (
 def compliance_entry_inputs() -> str:
     """Requirement, compliance status, statement, issues and actions inputs."""
     return """
-<div><label>المتطلب Requirement *</label>
+<div><label>Requirement *</label>
 <input name='requirement' required></div>
-<div><label>حالة الالتزام Compliance status *</label>
+<div><label>Compliance status *</label>
 <select name='compliance_status' required>
-<option value=''>اختر — choose</option>
-<option value='compliant'>ملتزم — compliant</option>
-<option value='issues'>فيه مشاكل — issues</option>
+<option value=''>choose</option>
+<option value='compliant'>compliant</option>
+<option value='issues'>issues</option>
 </select></div>
-<div><label>بيان الالتزام Statement of compliance</label>
+<div><label>Statement of compliance</label>
 <input name='compliance_statement'></div>
-<div><label>المشاكل Issues</label>
+<div><label>Issues</label>
 <input name='issues'></div>
-<div><label>الإجراءات المتاخدة أو اللي هتتاخد Actions taken (or to be taken)</label>
+<div><label>Actions taken (or to be taken)</label>
 <input name='actions'></div>"""
 
 
 def practice_select() -> str:
     """The Appendix A practice choice, chosen explicitly."""
-    return """<div><label>الممارسة Practice *</label>
+    return """<div><label>Practice *</label>
 <select name='practice' required>
-<option value=''>اختر — choose</option>
-<option value='corrupt'>فساد — corrupt</option>
-<option value='fraudulent'>احتيال — fraudulent</option>
-<option value='collusive'>تواطؤ — collusive</option>
-<option value='coercive'>إكراه — coercive</option>
-<option value='obstructive'>عرقلة — obstructive</option>
+<option value=''>choose</option>
+<option value='corrupt'>corrupt</option>
+<option value='fraudulent'>fraudulent</option>
+<option value='collusive'>collusive</option>
+<option value='coercive'>coercive</option>
+<option value='obstructive'>obstructive</option>
 </select></div>"""
 
 
@@ -110,51 +110,51 @@ def incident_inputs(label: str) -> str:
     """Incident state, date, description and action inputs."""
     return f"""<div><label>{label} *</label>
 <select name='incident_state' required>
-<option value=''>اختر — choose</option>
-<option value='none'>مفيش — none recorded</option>
-<option value='occurred'>حصلت — occurred</option>
+<option value=''>choose</option>
+<option value='none'>none recorded</option>
+<option value='occurred'>occurred</option>
 </select></div>
-<div><label>تاريخ الحادثة Incident date</label>
+<div><label>Incident date</label>
 <input name='incident_date' type='date'></div>
-<div><label>وصف الحادثة Incident description</label>
+<div><label>Incident description</label>
 <input name='incident_description'></div>
-<div><label>الإجراء المتاخد Action taken</label>
+<div><label>Action taken</label>
 <input name='incident_action'></div>"""
 
 
 def review_inputs() -> str:
     """Review state, date and result inputs."""
-    return """<div><label>حالة المراجعة Review state *</label>
+    return """<div><label>Review state *</label>
 <select name='review_state' required>
-<option value=''>اختر — choose</option>
-<option value='reviewed'>اتراجع — reviewed</option>
-<option value='not_yet'>لسه ما اتراجعش — not yet reviewed</option></select></div>
-<div><label>تاريخ المراجعة Review date</label>
+<option value=''>choose</option>
+<option value='reviewed'>reviewed</option>
+<option value='not_yet'>not yet reviewed</option></select></div>
+<div><label>Review date</label>
 <input name='review_date' type='date'></div>
-<div><label>نتيجة المراجعة Review result</label>
+<div><label>Review result</label>
 <input name='review_result'></div>"""
 
 
 def vehicle_incident_inputs(vehicle_field: str, vehicle_label: str, not_yet_label: str) -> str:
     """Incident date, vehicle, location, damage, cause and follow-up inputs."""
     return f"""
-<div><label>تاريخ الحادثة Incident date *</label>
+<div><label>Incident date *</label>
 <input name='incident_date' required></div>
 <div><label>{vehicle_label} *</label>
 <input name='{vehicle_field}' required></div>
-<div><label>المكان Location *</label>
+<div><label>Location *</label>
 <input name='location' required></div>
-<div><label>الضرر Damage *</label>
+<div><label>Damage *</label>
 <input name='damage' required></div>
-<div><label>السبب Cause *</label>
+<div><label>Cause *</label>
 <input name='cause' required></div>
-<div><label>حالة المتابعة Follow-up state *</label>
+<div><label>Follow-up state *</label>
 <select name='follow_up_state' required>
-<option value=''>اختر — choose</option>
-<option value='done'>اتعملت — done</option>
+<option value=''>choose</option>
+<option value='done'>done</option>
 <option value='not_yet'>{not_yet_label}</option>
 </select></div>
-<div><label>المتابعة Follow-up</label>
+<div><label>Follow-up</label>
 <input name='follow_up'></div>"""
 
 
@@ -162,7 +162,7 @@ def withdraw_form(slug: str, row: Row, action: str, label: str) -> str:
     """Withdraw/restore form with its written reason."""
     return f"""
 <form method='post' action='/{slug}/{row["id"]}/{action}'>
-<input name='reason' placeholder='سبب السحب Reason' required>
+<input name='reason' placeholder='Reason for withdrawal' required>
 <button class='secondary'>{label}</button></form>"""
 
 

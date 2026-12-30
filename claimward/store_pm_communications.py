@@ -36,7 +36,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, reason_field, required_field
-from .store_identity import field_date, identity_key, name_too_long, reason_too_long
+from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import insert_entry, update_entry
 
 if TYPE_CHECKING:
@@ -124,7 +124,7 @@ def _create_pm_communication(self: Store, contract_id: int, fields: dict[str, An
             raise ValueError(too_long)
         written = _choice(fields, "written", WRITTEN)
         sent_date = field_date(fields, "sent_date", required=True)
-        assert sent_date is not None
+        sent_date = present(sent_date, "sent_date")
         rows = self.list_pm_communications(contract_id)
         dup = _by_reference(rows, reference)
         if dup:
@@ -246,7 +246,7 @@ def _deliver_pm_communication(self: Store, entry_id: int, fields: dict[str, Any]
                 " recording another; refused, nothing changed"
             )
         delivered = field_date(fields, "delivered_date", required=True)
-        assert delivered is not None
+        delivered = present(delivered, "delivered")
         if delivered < date.fromisoformat(row["sent_date"]):
             raise ValueError(
                 f"delivered {delivered.isoformat()} is before the sent date"

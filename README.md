@@ -12,10 +12,10 @@ It is one local process on the technical-office machine. Money is
 `Decimal` end to end and stored as TEXT in a single SQLite file, so no
 float ever touches an amount. There is no external server or cloud
 account: the data stays on the machine, and the backup is the database
-file itself. Every screen is an Arabic right-to-left document with
-figures isolated left-to-right; this README and the topic chapters in
-[`docs/`](docs/README.md) are in English, and the full Arabic text is
-in [`docs/README.ar.md`](docs/README.ar.md).
+file itself. Every screen is an English left-to-right document with
+figures isolated left-to-right; Arabic entered as data (names,
+descriptions, files) still works and is shown as entered. This README
+and the topic chapters in [`docs/`](docs/README.md) are in English.
 
 ## Install and run
 
@@ -189,7 +189,6 @@ reached from the screen, with its rule and source named.
   rules and their sources, import safety, subcontractors, price
   adjustment, materials, diary, insurance, final account, backup,
   tests, and every contract register.
-- [`docs/README.ar.md`](docs/README.ar.md) — the full Arabic text.
 - [`docs/sources.md`](docs/sources.md) — every rule's published
   source; a rule with no source is named as user-determined, never
   invented. The named rule set is the World Bank SPD Small Works

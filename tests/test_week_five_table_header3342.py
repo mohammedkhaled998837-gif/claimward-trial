@@ -218,8 +218,8 @@ class WeekFiveTableHeaderTest(unittest.TestCase):
         # The cost label/value table is not a column header: its
         # first row pairs a label with a value and stays unconverted.
         cost = self.get(f"/contracts/{cid}/cash-flow-forecasts")
-        self.assertIn("<tr><th scope='row'>قيمة العقد المعدّلة", cost)
-        self.assertNotIn("<thead><tr><th scope='col'>قيمة العقد المعدّلة", cost)
+        self.assertIn("<tr><th scope='row'>Revised contract value", cost)
+        self.assertNotIn("<thead><tr><th scope='col'>Revised contract value", cost)
 
         # User-entered text that looks like table markup is data:
         # escaped on the materials screen, never a real header.

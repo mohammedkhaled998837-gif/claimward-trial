@@ -49,23 +49,23 @@ if TYPE_CHECKING:
     from .store import Store
 
 SUBJECTS = {
-    "personal_injury_death": "personal injury or death — إصابة أو وفاة",
-    "property_other": "property (not Works/Plant/Materials/Equipment) — ممتلكات أخرى",
-    "works": "Works — الأعمال",
-    "plant": "Plant — المعدات الثابتة",
-    "materials": "Materials — الخامات",
-    "equipment": "Equipment — المعدات",
+    "personal_injury_death": "personal injury or death",
+    "property_other": "property (not Works/Plant/Materials/Equipment)",
+    "works": "Works",
+    "plant": "Plant",
+    "materials": "Materials",
+    "equipment": "Equipment",
 }
 
 CAUSES = {
-    "unavoidable_site_use": "unavoidable use/occupation of Site by Works — استخدام لا مفر منه للموقع",
-    "employer_negligence_breach": "Employer negligence/breach/interference — إهمال أو مخالفة صاحب العمل",
-    "employer_fault_design": "fault of Employer or Employer's design — خطأ صاحب العمل أو تصميمه",
-    "war_radioactive": "war or radioactive contamination — حرب أو تلوث إشعاعي",
-    "defect_existed_at_completion": "Defect existed on Completion Date — عيب كان موجودًا عند الإتمام",
-    "pre_completion_event": "event before Completion, not Employer's risk — حدث قبل الإتمام",
-    "contractor_post_completion_activity": "Contractor activities after Completion — أنشطة المقاول بعد الإتمام",
-    "other": "other cause — سبب آخر",
+    "unavoidable_site_use": "unavoidable use/occupation of Site by Works",
+    "employer_negligence_breach": "Employer negligence/breach/interference",
+    "employer_fault_design": "fault of Employer or Employer's design",
+    "war_radioactive": "war or radioactive contamination",
+    "defect_existed_at_completion": "Defect existed on Completion Date",
+    "pre_completion_event": "event before Completion, not Employer's risk",
+    "contractor_post_completion_activity": "Contractor activities after Completion",
+    "other": "other cause",
 }
 
 _WORKS_PLANT_MATERIALS = {"works", "plant", "materials"}

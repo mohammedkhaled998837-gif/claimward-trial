@@ -26,9 +26,9 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "labour": "labour — عمالة",
-    "material": "material — مواد",
-    "plant": "plant — معدات",
+    "labour": "labour",
+    "material": "material",
+    "plant": "plant",
 }
 
 

@@ -80,7 +80,7 @@ class BoqTotalVoValue4084Test(ReviewBlockerBase):
         self.assertEqual(self.revised(contract_id), D("2729227.51"))
         self.assertEqual(self.boq_total(contract_id), D("2713306.51"))
         page = self.text(self.app.handle("GET", f"/contracts/{contract_id}", {}, None))
-        self.assertIn("إجمالي المقايسة المستوردة: <span class='num'>2,713,306.51</span>", page)
+        self.assertIn("Imported BOQ total: <span class='num'>2,713,306.51</span>", page)
         self.assertIn("BOQ total matches the original contract amount exactly", page)
         self.assertNotIn("does not match the original contract amount", page)
 

@@ -1,10 +1,11 @@
 """One Arabic-tolerant search for the agreed-five registers.
 
-The contractor types on a phone keyboard: ة as ه, ى as ي, إ/أ/آ as
-ا, with or without diacritics or tatweel, and Arabic-Indic digits
-for Latin ones. Both the query and the record text pass through
-the same normalisation, so any of those spellings finds the record
-as written; the record itself is never rewritten.
+The contractor types on a phone keyboard: teh marbuta as heh, alef
+maksura as yeh, hamza-bearing alefs as plain alef, with or
+without diacritics or tatweel, and Arabic-Indic digits for Latin
+ones. Both the query and the record text pass through the same
+normalisation, so any of those spellings finds the record as
+written; the record itself is never rewritten.
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ from urllib.parse import quote
 
 from .common import Form, _first, esc
 
+# The Arabic characters below are the fold table itself: they are
+# how Arabic spellings are read, not program text, so they stay.
 _FOLD = {
     "ة": "ه",
     "ى": "ي",
@@ -102,24 +105,19 @@ def search_box(
     note = ""
     if query.strip():
         note = (
-            f"<p>عرض <span class='num'>{shown}</span> من <span class='num'>{total}</span> "
-            f"مطابق لـ«{esc(query)}» — منها <span class='num'>{cancelled}</span> ملغي "
-            "مايتحسبش في الإجماليات، والإجماليات للسجلات الواقفة بس في السجل كله. "
-            f"Showing {shown} of {total} matching “{esc(query)}” — "
+            f"<p>Showing {shown} of {total} matching “{esc(query)}” — "
             f"{cancelled} of the {total} are cancelled and count nowhere in the "
             "totals; totals count standing records only, for the whole register. "
-            f"<a href='{esc(clear_path or path)}'>اعرض الكل — Show all</a></p>"
+            f"<a href='{esc(clear_path or path)}'>Show all</a></p>"
         )
         if not normalize_search(query):
-            note += (
-                "<p>البحث ده مافيهوش حروف تتطابق (تشكيل أو تطويل بس) — "
-                "this search has no letters to match (diacritics or tatweel only).</p>"
-            )
+            note += "<p>this search has no letters to match (diacritics or tatweel only).</p>"
         elif shown == 0:
-            note += "<p>مفيش سجل مطابق للبحث ده — no record matches this search.</p>"
+            note += "<p>no record matches this search.</p>"
     return f"""
 <div class='card noprint'><form method='get' action='{path}'>{extra}
-<label>بحث Search <small>ة/ه وى/ي والهمزات والتشكيل والأرقام العربية
-بتتقرا زي بعض — spelling variants match</small></label>
+<label>Search <small>Arabic spelling variants (teh marbuta/heh,
+alef maksura/yeh, hamza forms), diacritics and Arabic numerals
+are read alike — spelling variants match</small></label>
 <input name='q' value='{esc(query)}'>
-<button class='secondary'>ابحث — Search</button></form>{note}</div>"""
+<button class='secondary'>Search</button></form>{note}</div>"""

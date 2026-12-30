@@ -22,13 +22,13 @@ def _options(choices: dict[str, str]) -> str:
 
 def _recovery_inputs() -> str:
     return f"""
-<div><label>حالة الاسترداد Recovery state *</label>
+<div><label>Recovery state *</label>
 <select name='recovery_state' required>
-<option value=''>اختر — choose</option>{_options(RECOVERY_STATES)}
+<option value=''>choose</option>{_options(RECOVERY_STATES)}
 </select></div>
-<div><label>مرجع الاسترداد Recovery reference</label>
+<div><label>Recovery reference</label>
 <input name='recovery_reference'></div>
-<div><label>تاريخ الاسترداد Recovery date</label>
+<div><label>Recovery date</label>
 <input name='recovery_date' placeholder='YYYY-MM-DD'></div>"""
 
 
@@ -47,25 +47,23 @@ class EmployerInsuranceMixin(PageHost):
         totals = self.store.employer_insurance_totals(contract_id)
         blocks = [self._employer_insurance_block(row) for row in rows]
         body = f"""
-<h1>تأمين صاحب العمل واسترداد القسط — Employer-effected insurance</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>لو المقاول ما سلّمش أي بوليصة أو شهادة مطلوبة، صاحب العمل
-يقدر يعمل التأمين اللي كان على المقاول ويسترد الأقساط اللي
-دفعها من دفعات مستحقة للمقاول، ولو مفيش دفعة مستحقة يبقى
-القسط دين مستحق (GCC 13.2). اللي ناقص وحالة الاسترداد
-بيتختاروا صراحة ومفيش حاجة بتتخمّن، والفلوس لكل عملة لوحدها.
-المصدر: World Bank SPD Small Works GCC 13.2
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(If the Contractor does not provide any of the policies and
-certificates required, the Employer may effect the insurance
-and recover the premiums paid from payments otherwise due, or
-if no payment is due the premiums shall be a debt due.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>بوليصة Policy</th>
-<th>شهادة Certificate</th><th>الاتنين Both</th>
-<th>من دفعات مستحقة From payments due</th>
-<th>دين مستحق Debt due</th><th>اتسترد Recovered</th>
-<th>لسه بره Outstanding</th><th>اتسترد فلوس Recovered money</th></tr>
+<h1>Employer-effected insurance</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>If the Contractor does not deliver any required policy or
+certificate, the Employer may effect the insurance that was the
+Contractor's responsibility and recover the premiums it paid
+from payments due to the Contractor, and if no payment is due
+the premium is a debt due (GCC 13.2). What is missing and the
+recovery state are chosen explicitly and nothing is guessed, and
+money is per currency separately.
+Source: World Bank SPD Small Works GCC 13.2
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Policy</th>
+<th>Certificate</th><th>Both</th>
+<th>From payments due</th>
+<th>Debt due</th><th>Recovered</th>
+<th>Outstanding</th><th>Recovered money</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["policy"]}</td>
 <td class='num'>{totals["certificate"]}</td>
@@ -75,41 +73,39 @@ if no payment is due the premiums shall be a debt due.)</p>
 <td class='num'>{totals["recovered"]}</td>
 <td class='num'>{_money(totals["outstanding"])}</td>
 <td class='num'>{_money(totals["recovered_money"])}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات — no employer-effected insurance yet.</p>"}
-<div class='card'><h2>سجل جديد — New employer-effected insurance</h2>
+{"".join(blocks) or "<p>no employer-effected insurance yet.</p>"}
+<div class='card'><h2>New employer-effected insurance</h2>
 <form method='post' action='/contracts/{contract_id}/employer-insurance'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>اللي ما اتسلمش Not provided *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Not provided *</label>
 <select name='missing_kind' required>
-<option value=''>اختر — choose</option>{_options(MISSING_KINDS)}
+<option value=''>choose</option>{_options(MISSING_KINDS)}
 </select></div>
-<div><label>الحدث المؤمّن Insured event *</label>
+<div><label>Insured event *</label>
 <select name='event_kind' required>
-<option value=''>اختر — choose</option>{_options(EVENTS)}
+<option value=''>choose</option>{_options(EVENTS)}
 </select></div>
-<div><label>حدث آخر مسمى Other named event</label>
+<div><label>Other named event</label>
 <input name='other_event'></div>
-<div><label>الوصف Description *</label><input name='description' required></div>
-<div><label>شركة التأمين Insurer *</label><input name='insurer' required></div>
-<div><label>مرجع البوليصة Policy reference *</label>
+<div><label>Description *</label><input name='description' required></div>
+<div><label>Insurer *</label><input name='insurer' required></div>
+<div><label>Policy reference *</label>
 <input name='policy_reference' required></div>
-<div><label>تاريخ عمل التأمين Effected date *</label>
+<div><label>Effected date *</label>
 <input name='effected_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>القسط Premium *</label><input name='premium' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
-<div><label>تاريخ دفع القسط Premium paid date *</label>
+<div><label>Premium *</label><input name='premium' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
+<div><label>Premium paid date *</label>
 <input name='premium_paid_date' placeholder='YYYY-MM-DD' required></div>
 {_recovery_inputs()}
 </div>
-<button>سجل — Record employer-effected insurance</button></form></div>"""
-        return page("تأمين صاحب العمل واسترداد القسط", body)
+<button>Record employer-effected insurance</button></form></div>"""
+        return page("Employer insurance and premium recovery", body)
 
     def _employer_insurance_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         event = EVENTS[row["event_kind"]]
         if row["other_event"]:
             event = f"{event}: {row['other_event']}"
@@ -120,18 +116,18 @@ if no payment is due the premiums shall be a debt due.)</p>
 effected {esc(row["effected_date"])} | premium
 {esc(row["premium"])} {esc(row["currency"])} paid
 {esc(row["premium_paid_date"])}<br>
-الاسترداد Recovery: {esc(RECOVERY_STATES[row["recovery_state"]])}
+Recovery: {esc(RECOVERY_STATES[row["recovery_state"]])}
 {esc(row["recovery_reference"])} {esc(row["recovery_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(employer_insurance_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(employer_insurance_standing(row))}</strong></p>
 <form method='post' action='/employer-insurance/{row["id"]}/correct'>
 <div class='grid'>
 {_recovery_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الاسترداد — Correct recovery</button></form>
+<button class='secondary'>Correct recovery</button></form>
 <form method='post' action='/employer-insurance/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

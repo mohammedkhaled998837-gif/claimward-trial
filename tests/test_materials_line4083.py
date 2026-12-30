@@ -138,20 +138,20 @@ class MaterialsLine4083Test(unittest.TestCase):
         by_label = {}
         for row in rows:
             for label in (
-                "إجمالي البنود — Items total",
-                "المواد في الموقع — Materials on site",
-                "فروق الأسعار — Price adjustment",
-                "فرق تقريب سابق — Previous rounding difference",
-                "إجمالي المستخلص — Claim total",
+                "Items total",
+                "Materials on site",
+                "Price adjustment",
+                "Previous rounding difference",
+                "Claim total",
             ):
                 if row and row[0].startswith(label) and len(row) == 6:
                     by_label[label] = [money(row[1]), money(row[3]), money(row[5])]
         self.assertTrue(
             {
-                "إجمالي البنود — Items total",
-                "المواد في الموقع — Materials on site",
-                "فروق الأسعار — Price adjustment",
-                "إجمالي المستخلص — Claim total",
+                "Items total",
+                "Materials on site",
+                "Price adjustment",
+                "Claim total",
             }
             <= set(by_label),
             f"printed total lines missing on {suffix or 'page'}: {sorted(by_label)}",
@@ -159,34 +159,34 @@ class MaterialsLine4083Test(unittest.TestCase):
         # Previous price adjustment comes from the certified claims,
         # not the residual: a leftover piastre prints only on the
         # named rounding line, so this sum can fail previously.
-        rounding = by_label.get("فرق تقريب سابق — Previous rounding difference", [D("0")] * 3)
+        rounding = by_label.get("Previous rounding difference", [D("0")] * 3)
         # Sum of printed item lines = printed items total, each column.
         for column, cell in enumerate((6, 8, 10)):
             self.assertEqual(
                 sum((money(r[cell]) for r in items), D("0")),
-                by_label["إجمالي البنود — Items total"][column],
+                by_label["Items total"][column],
             )
             # Items + materials + price adjustment = claim total.
             self.assertEqual(
-                by_label["إجمالي البنود — Items total"][column]
-                + by_label["المواد في الموقع — Materials on site"][column]
-                + by_label["فروق الأسعار — Price adjustment"][column]
+                by_label["Items total"][column]
+                + by_label["Materials on site"][column]
+                + by_label["Price adjustment"][column]
                 + rounding[column],
-                by_label["إجمالي المستخلص — Claim total"][column],
+                by_label["Claim total"][column],
             )
-        self.assertEqual(by_label["إجمالي البنود — Items total"], expected["items"])
-        self.assertEqual(by_label["المواد في الموقع — Materials on site"], expected["materials"])
-        self.assertEqual(by_label["فروق الأسعار — Price adjustment"], expected["price"])
-        self.assertEqual(by_label["إجمالي المستخلص — Claim total"], expected["gross"])
+        self.assertEqual(by_label["Items total"], expected["items"])
+        self.assertEqual(by_label["Materials on site"], expected["materials"])
+        self.assertEqual(by_label["Price adjustment"], expected["price"])
+        self.assertEqual(by_label["Claim total"], expected["gross"])
         # Summary lines sum to the printed gross and net.
         summary = {
             r[0]: money(r[1])
             for r in rows
             if len(r) == 2 and r[1].replace(",", "").replace("-", "").replace(".", "").isdigit()
         }
-        gross_before = next(v for k, v in summary.items() if k.startswith("قيمة الأعمال قبل فروق الأسعار"))
-        price = next(v for k, v in summary.items() if k.startswith("فروق الأسعار"))
-        materials = next(v for k, v in summary.items() if k.startswith("المواد في الموقع"))
+        gross_before = next(v for k, v in summary.items() if k.startswith("Gross before price adjustment"))
+        price = next(v for k, v in summary.items() if k.startswith("Price adjustment"))
+        materials = next(v for k, v in summary.items() if k.startswith("Materials on site"))
         gross = next(v for k, v in summary.items() if "Gross this claim" in k)
         self.assertEqual(gross_before + price + materials, gross)
         self.assertEqual(gross, expected["gross"][1])

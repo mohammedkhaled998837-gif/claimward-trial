@@ -6,12 +6,12 @@ from ..store_repairs import ENTRY_FIELDS, repair_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
 
 SUBJECT_LABELS = {
-    "works": "الأعمال — the Works",
-    "materials": "خامات هتدخل في الأعمال — Materials to be incorporated",
+    "works": "the Works",
+    "materials": "Materials to be incorporated",
 }
 CAUSE_LABELS = {
-    "contractor": "فعل أو تقصير المقاول — Contractor's acts or omissions",
-    "other": "سبب تاني مكتوب — other named cause",
+    "contractor": "Contractor's acts or omissions",
+    "other": "other named cause",
 }
 
 
@@ -32,103 +32,101 @@ class RepairsMixin(PageHost):
             standing = repair_standing(repair)
             if repair["remedy_date"]:
                 remedy_text = (
-                    f"اتصلّح Remedied: {esc(repair['remedy_date'])} | "
-                    f"التكلفة Cost: <strong>{esc(repair['repair_cost'])} "
+                    f"Remedied: {esc(repair['remedy_date'])} | "
+                    f"Cost: <strong>{esc(repair['repair_cost'])} "
                     f"{esc(repair['currency'])}</strong><br>"
                     f"{esc(repair['remedy_description'])}"
                 )
                 remedy_form = f"""
 <form method='post' action='/repairs/{repair["id"]}/withdraw-remedy'>
-<input name='reason' placeholder='سبب سحب الإصلاح Reason' required>
-<button class='secondary'>اسحب الإصلاح بسبب — Withdraw remedy</button></form>"""
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw remedy</button></form>"""
             else:
-                remedy_text = "لسه ما اتصلّحش — unremedied"
+                remedy_text = "unremedied"
                 remedy_form = f"""
 <form method='post' action='/repairs/{repair["id"]}/remedy'>
 <div class='grid'>
-<div><label>تاريخ الإصلاح Remedy date *</label>
-<input name='remedy_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>تكلفة الإصلاح Repair cost ({esc(repair["currency"])}) *</label>
-<input name='repair_cost' placeholder='اكتب 0 لو مفيش تكلفة — write 0 if none' required></div>
+<div><label>Remedy date *</label>
+<input name='remedy_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Repair cost ({esc(repair["currency"])}) *</label>
+<input name='repair_cost' placeholder='write 0 if none' required></div>
 </div>
-<label>اللي اتعمل What was done *</label>
+<label>What was done *</label>
 <textarea name='remedy_description' rows='2' required></textarea>
-<button class='secondary'>سجل الإصلاح — Record remedy</button></form>"""
+<button class='secondary'>Record remedy</button></form>"""
             action_name = "cancel" if repair["status"] == "standing" else "restore"
-            action_label = (
-                "الغِ القيد بسبب — Cancel entry" if action_name == "cancel" else "استرجع القيد بسبب — Restore entry"
-            )
+            action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
             cause_detail = f" ({esc(repair['cause_detail'])})" if repair["cause_detail"] else ""
             blocks.append(f"""
-<div class='card'><h2>تلف Repair {esc(repair["reference"])}</h2>
+<div class='card'><h2>Repair {esc(repair["reference"])}</h2>
 <p>{esc(SUBJECT_LABELS.get(repair["subject"], repair["subject"]))} |
-تاريخ الحدوث Occurrence: {esc(repair["occurrence_date"])} |
-السبب Cause: {esc(CAUSE_LABELS.get(repair["cause"], repair["cause"]))}{cause_detail} |
-الحالة Status: <strong>{esc(repair["status"])}</strong><br>
+Occurrence: {esc(repair["occurrence_date"])} |
+Cause: {esc(CAUSE_LABELS.get(repair["cause"], repair["cause"]))}{cause_detail} |
+Status: <strong>{esc(repair["status"])}</strong><br>
 {esc(repair["description"])}<br>
 {remedy_text}<br>
-الوضع Standing: <strong>{esc(standing)}</strong></p>
+Standing: <strong>{esc(standing)}</strong></p>
 {remedy_form}
 <form method='post' action='/repairs/{repair["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(repair["history"])}</small></p></div>""")
         body = f"""
-<h1>تكلفة الإصلاح — Cost of repairs</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>أي فقد أو تلف في الأعمال أو في خامات هتدخل في الأعمال، من
-تاريخ البدء لحد نهاية فترات تصحيح العيوب، المقاول بيصلّحه على
-حسابه لو الفقد أو التلف ناتج عن فعله أو تقصيره (GCC 56.1).
-سجّل كل تلف هنا: الأعمال ولا خامات، وسببه مختار صراحة (فعل أو
-تقصير المقاول، أو سبب تاني مكتوب)، ولما يتصلّح سجّل تاريخ
-الإصلاح وتكلفته بعملتها المكتوبة. التكلفة بتتجمع حسب السبب
-والعملة لوحدها: سبب تاني مش بيتحسب على المقاول، والعملات مش
-بتتخلط ولا بتتحول. المصدر: World Bank SPD Small Works GCC 56.1
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Loss or damage to the Works or Materials to be incorporated,
+<h1>Cost of repairs</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Loss or damage to the Works or Materials to be incorporated,
 between the Start Date and the end of the Defects Correction
 periods, is remedied by the Contractor at the Contractor's
-cost if it arises from the Contractor's acts or omissions.)</p>
-<div class='card'><h2>الإجماليات — Totals (standing)</h2>
-<table><tr><th>قيود واقفة Standing entries</th>
-<th>لسه ما اتصلّحش Unremedied</th>
-<th>منها على حساب المقاول Of which Contractor's cost</th></tr>
+cost if it arises from the Contractor's acts or omissions
+(GCC 56.1). Record each loss or damage here: the Works or
+materials, and its cause explicitly chosen (the Contractor's
+acts or omissions, or another named cause), and when it is
+remedied, record the remedy date and its cost in the currency
+as written. Costs are totalled by cause and by currency
+separately: another cause is not charged to the Contractor,
+and currencies are neither mixed nor converted.
+Source: World Bank SPD Small Works GCC 56.1
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals (standing)</h2>
+<table><tr><th>Standing entries</th>
+<th>Unremedied</th>
+<th>Of which Contractor's cost</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["unremedied"]}</td>
 <td class='num'>{totals["contractor_unremedied"]}</td></tr>
 </table>
-<table><tr><th>سبب تكلفة الإصلاح Remedied cost by cause</th>
-<th>العملة Currency</th><th>المبلغ Amount</th></tr>
-{cost_rows or "<tr><td colspan='3'>لسه مفيش إصلاح مسجل — no remedy recorded yet.</td></tr>"}
+<table><tr><th>Remedied cost by cause</th>
+<th>Currency</th><th>Amount</th></tr>
+{cost_rows or "<tr><td colspan='3'>no remedy recorded yet.</td></tr>"}
 </table></div>
-{"".join(blocks) or "<p>لسه مفيش تلف مسجل — no loss/damage recorded yet.</p>"}
-<div class='card'><h2>فقد أو تلف جديد — New loss / damage</h2>
+{"".join(blocks) or "<p>no loss/damage recorded yet.</p>"}
+<div class='card'><h2>New loss / damage</h2>
 <form method='post' action='/contracts/{contract_id}/repairs'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>التلف في Subject *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Subject *</label>
 <select name='subject' required>
-<option value=''>اختر — choose</option>
-<option value='works'>الأعمال — the Works</option>
-<option value='materials'>خامات هتدخل في الأعمال — Materials</option>
+<option value=''>choose</option>
+<option value='works'>the Works</option>
+<option value='materials'>Materials</option>
 </select></div>
-<div><label>تاريخ الحدوث Occurrence date *</label>
-<input name='occurrence_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>السبب Cause *</label>
+<div><label>Occurrence date *</label>
+<input name='occurrence_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Cause *</label>
 <select name='cause' required>
-<option value=''>اختر — choose</option>
-<option value='contractor'>فعل أو تقصير المقاول — Contractor's acts/omissions</option>
-<option value='other'>سبب تاني مكتوب — other named cause</option>
+<option value=''>choose</option>
+<option value='contractor'>Contractor's acts/omissions</option>
+<option value='other'>other named cause</option>
 </select></div>
-<div><label>السبب التاني مكتوب Other cause in writing</label>
+<div><label>Other cause in writing</label>
 <input name='cause_detail'></div>
-<div><label>عملة تكلفة الإصلاح Repair-cost currency *</label>
+<div><label>Repair-cost currency *</label>
 <input name='currency' required></div>
 </div>
-<label>وصف الفقد أو التلف Loss / damage description *</label>
+<label>Loss / damage description *</label>
 <textarea name='description' rows='3' required></textarea>
-<button>سجل — Record</button></form></div>"""
-        return page("تكلفة الإصلاح", body)
+<button>Record</button></form></div>"""
+        return page("Cost of repairs", body)
 
     def create_repair(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

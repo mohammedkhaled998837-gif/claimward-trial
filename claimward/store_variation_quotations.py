@@ -50,23 +50,23 @@ if TYPE_CHECKING:
     from .store import Store
 
 PERIOD_BASES = {
-    "seven_days": "Seven days (GCC 42.2) — سبع أيام",
-    "longer_pm_stated": "Longer period stated by the Project Manager — مدة أطول حددها مدير المشروع",
+    "seven_days": "Seven days (GCC 42.2)",
+    "longer_pm_stated": "Longer period stated by the Project Manager",
 }
 
 QUOTATION_STATES = {
-    "provided": "Provided — اتقدمت",
-    "not_yet": "Not yet provided — لسه ما اتقدمتش",
+    "provided": "Provided",
+    "not_yet": "Not yet provided",
 }
 
 PCC_DOCUMENTS_STATES = {
-    "specified_in_pcc": "Additional documents specified in the PCC — مستندات إضافية في PCC",
-    "none_specified_in_pcc": "None specified in the PCC — مفيش في PCC",
+    "specified_in_pcc": "Additional documents specified in the PCC",
+    "none_specified_in_pcc": "None specified in the PCC",
 }
 
 ASSESSMENT_STATES = {
-    "assessed": "Assessed by the Project Manager — قيّمها مدير المشروع",
-    "not_yet_assessed": "Not yet assessed — لسه ما اتقيّمتش",
+    "assessed": "Assessed by the Project Manager",
+    "not_yet_assessed": "Not yet assessed",
 }
 
 

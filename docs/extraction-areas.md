@@ -11,3 +11,16 @@ topsoil salvage, traffic management, decommissioning
 planning, decommissioning implementation,
 Appendix B(m)(iii); area type and protection state are
 explicit with no default.)
+
+## Record rules
+
+Each record is one area in one reporting period: the reference, the
+reporting period, the area name and the major activities are written as
+they are and nothing is invented. Protection highlights are recorded as
+written; or they are not reported, with no text, named no protection
+highlights reported against the clause. Correction of the area,
+cancellation and restoration take a written reason and the history is
+kept; an archived contract refuses creation, correction and
+cancellation. Source: World Bank SPD Small Works September 2025 Appendix
+B(m)(iii).
+The contract-page screen is named **Quarries, areas and plants**.

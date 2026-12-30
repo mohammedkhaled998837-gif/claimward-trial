@@ -38,13 +38,11 @@ def _entry(self: Store, contract_id: int, fields: dict[str, Any]) -> tuple[Any, 
     item = items.get(identity_key(item_code))
     if item is None:
         raise ValueError(
-            f"رفض — دفتر الحصر: item_code {item_code} مش بند مقايسة في العقد ده ومفيش حاجة اتحفظت. item_code {item_code} is not a BOQ item on this contract — refused, nothing stored"
+            f"Refused — measurement book: item_code {item_code} is not a BOQ item on this contract — nothing stored"
         )
     kind = _required(fields, "kind")
     if kind not in _KINDS:
-        raise ValueError(
-            f"رفض — دفتر الحصر: kind {kind} مش add أو deduct ومفيش حاجة اتحفظت. kind {kind} is not add or deduct — refused, nothing stored"
-        )
+        raise ValueError(f"Refused — measurement book: kind {kind} is not add or deduct — nothing stored")
     location = _required(fields, "location")
     sketch_ref = _required(fields, "sketch_ref")
     measured_on_raw = _required(fields, "measured_on")
@@ -52,7 +50,7 @@ def _entry(self: Store, contract_id: int, fields: dict[str, Any]) -> tuple[Any, 
         measured_on = date.fromisoformat(measured_on_raw).isoformat()
     except ValueError:
         raise ValueError(
-            f"رفض — دفتر الحصر: measured_on {measured_on_raw} مش تاريخ YYYY-MM-DD ومفيش حاجة اتحفظت. measured_on {measured_on_raw} is not a YYYY-MM-DD date — refused, nothing stored"
+            f"Refused — measurement book: measured_on {measured_on_raw} is not a YYYY-MM-DD date — nothing stored"
         ) from None
     measured_by = _required(fields, "measured_by")
     factors = []
@@ -60,13 +58,11 @@ def _entry(self: Store, contract_id: int, fields: dict[str, Any]) -> tuple[Any, 
         raw = str(fields.get(name) or "").strip()
         if not raw:
             raise ValueError(
-                f"رفض — دفتر الحصر: {name} مطلوب — اكتب 1 لو البعد مش منطبق ومفيش حاجة اتحفظت. {name} is required — write 1 where the dimension does not apply; refused, nothing stored"
+                f"Refused — measurement book: {name} is required — write 1 where the dimension does not apply; nothing stored"
             )
         value = parse_decimal(raw, name)
         if value <= ZERO:
-            raise ValueError(
-                f"رفض — دفتر الحصر: {name} {value} لازم يكون موجب ومفيش حاجة اتحفظت. {name} {value} must be positive — refused, nothing stored"
-            )
+            raise ValueError(f"Refused — measurement book: {name} {value} must be positive — nothing stored")
         factors.append(value)
     quantity = factors[0] * factors[1] * factors[2] * factors[3]
     if kind == "deduct":
@@ -105,7 +101,7 @@ def _create_measure_book(self: Store, contract_id: int, fields: dict[str, Any]) 
         for row in _list_measure_book(self, contract_id):
             if identity_key(row["reference"]) == identity_key(reference):
                 raise ValueError(
-                    f"رفض — دفتر الحصر: سطر دفتر الحصر {reference} هو نفس سجل {row['reference']} — نفس المرجع مرتين مرفوض ومفيش حاجة اتحفظت. measurement book line {reference} is the same record as {row['reference']} — "
+                    f"Refused — measurement book line {reference} is the same record as {row['reference']} — "
                     "same reference twice refused, nothing stored"
                 )
         cur = self.conn.execute(
@@ -122,17 +118,13 @@ def _correct_measure_book(self: Store, entry_id: int, fields: dict[str, Any]) ->
     with self.immediate():
         row = _get_measure_book(self, entry_id)
         if not row:
-            raise ValueError(
-                "رفض — دفتر الحصر: سطر دفتر الحصر مش موجود ومفيش حاجة اتغيرت. measurement book line not found — nothing changed"
-            )
+            raise ValueError("Refused — measurement book line not found — nothing changed")
         if row["status"] != "standing":
-            raise ValueError(
-                f"رفض — دفتر الحصر: سطر دفتر الحصر {row['reference']} حالته {row['status']} ومفيش حاجة اتغيرت. measurement book line {row['reference']} is {row['status']} — nothing changed"
-            )
+            raise ValueError(f"Refused — measurement book line {row['reference']} is {row['status']} — nothing changed")
         entry = _entry(self, row["contract_id"], fields)
         reason = str(fields.get("reason") or "").strip()
         if not reason:
-            raise ValueError("reason is required — السبب مطلوب، nothing changed")
+            raise ValueError("Refused — reason is required, nothing changed")
         too_long = reason_too_long("reason", reason)
         if too_long:
             raise ValueError(too_long)
@@ -150,16 +142,14 @@ def _set_measure_book_status(self: Store, entry_id: int, status: str, reason: st
     with self.immediate():
         row = _get_measure_book(self, entry_id)
         if not row:
-            raise ValueError(
-                "رفض — دفتر الحصر: سطر دفتر الحصر مش موجود ومفيش حاجة اتغيرت. measurement book line not found — nothing changed"
-            )
+            raise ValueError("Refused — measurement book line not found — nothing changed")
         reason = str(reason or "").strip()
         if not reason:
-            raise ValueError("reason is required — السبب مطلوب، nothing changed")
+            raise ValueError("Refused — reason is required, nothing changed")
         allowed = {"cancelled": "standing", "standing": "cancelled"}
         if row["status"] != allowed.get(status):
             raise ValueError(
-                f"رفض — دفتر الحصر: سطر دفتر الحصر {row['reference']} حالته {row['status']} ومش هيتنقل لـ{status} ومفيش حاجة اتغيرت. measurement book line {row['reference']} is {row['status']}; "
+                f"Refused — measurement book line {row['reference']} is {row['status']}; "
                 f"it cannot move to {status} — nothing changed"
             )
         history = (row["history"] + f"\n{status}: {reason}").strip()

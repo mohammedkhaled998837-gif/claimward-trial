@@ -69,13 +69,14 @@ class WeekFiveArabicTest(unittest.TestCase):
         preview = payload.decode().split("name='preview_id' value='")[1].split("'")[0]
         self.ok(f"/contracts/{cid}/import-boq/confirm", {"preview_id": [preview]})
 
-        # Arabic labels on all five screens.
+        # English labels on all five screens; the Arabic entered
+        # below is user data and stays exactly as written.
         for path, label in (
-            (f"/contracts/{cid}/materials", "المواد في الموقع"),
-            (f"/contracts/{cid}/site-diary", "يومية الموقع"),
-            (f"/contracts/{cid}/temporary-works", "مراجعات الرسومات"),
-            (f"/contracts/{cid}/cash-flow-forecasts", "تكلفة الإتمام"),
-            (f"/contracts/{cid}/purchase-orders", "أوامر الشراء"),
+            (f"/contracts/{cid}/materials", "Materials on site"),
+            (f"/contracts/{cid}/site-diary", "Site diary"),
+            (f"/contracts/{cid}/temporary-works", "RFI, submittals, drawing revisions &amp; temporary works"),
+            (f"/contracts/{cid}/cash-flow-forecasts", "Cost to complete"),
+            (f"/contracts/{cid}/purchase-orders", "Purchase orders, deliveries, supplier invoices"),
         ):
             self.assertIn(label, self.get(path), path)
 
@@ -176,7 +177,7 @@ class WeekFiveArabicTest(unittest.TestCase):
         self.assertEqual(match["payable_total"], D("8000"))
         self.assertIn("حديد قطر 16", self.get(f"/contracts/{cid}/purchase-orders"))
 
-        # 4. Cost to complete from screen, Arabic labels, hand calc.
+        # 4. Cost to complete from screen, English label, hand calc.
         self.ok(
             f"/contracts/{cid}/cost-positions",
             {
@@ -195,7 +196,7 @@ class WeekFiveArabicTest(unittest.TestCase):
         self.assertEqual(cost["forecast_final_cost"], D("250000"))
         self.assertEqual(cost["margin"], D("50000"))
         self.assertEqual(cost["commitments_headroom"], D("272000"))
-        self.assertIn("تكلفة الإتمام", self.get(f"/contracts/{cid}/cash-flow-forecasts"))
+        self.assertIn("Cost to complete", self.get(f"/contracts/{cid}/cash-flow-forecasts"))
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_text, recorded_date_field
+from .store_identity import present
 from .store_register import insert_entry
 
 if TYPE_CHECKING:
@@ -72,7 +73,7 @@ _reason = reason_text
 def _validated(fields: dict[str, Any]) -> dict[str, Any]:
     month = _month(fields)
     period_end = _date(fields, "period_end", required=True)
-    assert period_end is not None
+    period_end = present(period_end, "period_end")
     if period_end.strftime("%Y-%m") != month:
         raise ValueError(f"period_end {period_end} is not in month {month} — refused, nothing stored")
     values: dict[str, Any] = {

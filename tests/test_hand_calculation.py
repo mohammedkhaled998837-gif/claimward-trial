@@ -251,7 +251,7 @@ class HandCalculationTest(unittest.TestCase):
         )
         text = payload.decode("utf-8")
         for row in range(3, 15):
-            self.assertIn(f"سطر {row}", text, f"row {row} error missing")
+            self.assertIn(f"Row {row}", text, f"row {row} error missing")
         self.assertIn("0 imported", text)
         self.assertEqual(self.store.list_items(contract_id), [])
 
@@ -264,7 +264,7 @@ class HandCalculationTest(unittest.TestCase):
         )
         text = payload.decode("utf-8")
         for row in range(3, 11):
-            self.assertIn(f"سطر {row}", text, f"row {row} error missing")
+            self.assertIn(f"row {row}:", text, f"row {row} error missing")
         self.assertIn("0 imported", text)
         quantities = self.store.claim_quantities(claim)
         self.assertTrue(all(q == 0 for q in quantities.values()))

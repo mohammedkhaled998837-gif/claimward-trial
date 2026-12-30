@@ -35,11 +35,11 @@ if TYPE_CHECKING:
     from .store import Store
 
 BASES = {
-    "gender": "words indicating one gender include all genders — صيغة جنس تشمل كل الأجناس",
-    "singular_plural": "singular includes plural and plural includes singular — المفرد يشمل الجمع والعكس",
-    "heading": "headings have no significance — العناوين مالها دلالة",
-    "normal_meaning": "normal meaning under the language of the Contract — المعنى العادي بلغة العقد",
-    "defined_term": "specifically defined term — مصطلح معرّف صراحة",
+    "gender": "words indicating one gender include all genders",
+    "singular_plural": "singular includes plural and plural includes singular",
+    "heading": "headings have no significance",
+    "normal_meaning": "normal meaning under the language of the Contract",
+    "defined_term": "specifically defined term",
 }
 
 

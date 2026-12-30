@@ -26,105 +26,100 @@ class AdvanceUseMixin(PageHost):
         )
         blocks = [self._advance_use_block(row) for row in rows]
         body = f"""
-<h1>استخدام الدفعة المقدمة — Advance payment use</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>الدفعة المقدمة بتستخدم بس للدفع للمعدات والآلات والخامات
-ومصاريف التعبئة المطلوبة خصيصًا لتنفيذ العقد. والمقاول لازم
-يثبت إنها اتستخدمت كده بتسليم صور فواتير أو مستندات تانية
-لمدير المشروع (GCC 53.2). الغرض وكونه مطلوب خصيصًا للعقد
-والدليل المتسلم بيتختاروا صراحة من غير افتراضي؛ والاستخدام
-بره القايمة أو اللي مش مطلوب خصيصًا بيتمسّى إنه مش مسموح،
-والمسموح من غير دليل لسه بيتمسّى إنه لسه ما اتثبتش.
-المصدر: World Bank SPD Small Works GCC 53.2
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The advance payment is to be used only to pay for Equipment,
-Plant, Materials, and mobilization expenses required
-specifically for execution of the Contract, and the Contractor
-shall demonstrate that use by supplying copies of invoices or
-other documents to the Project Manager, GCC 53.2.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<p>واقفة Standing: <strong>{totals["standing"]}</strong> |
-مثبتة Demonstrated: <strong>{totals["demonstrated"]}</strong> |
-لسه ما اتثبتتش Not yet demonstrated:
+<h1>Advance payment use</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The advance payment is to be used only to pay for Equipment,
+Plant, Materials, and mobilization expenses required specifically
+for execution of the Contract, and the Contractor shall demonstrate
+that use by supplying copies of invoices or other documents to the
+Project Manager (GCC 53.2). The purpose, whether it is required
+specifically for the Contract, and the evidence supplied are chosen
+explicitly with no default; a use outside the list or not required
+specifically is named not permitted, and a permitted use with no
+evidence yet is named not yet demonstrated.
+Source: World Bank SPD Small Works GCC 53.2
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<p>Standing: <strong>{totals["standing"]}</strong> |
+Demonstrated: <strong>{totals["demonstrated"]}</strong> |
+Not yet demonstrated:
 <strong>{totals["not_demonstrated"]}</strong> |
-مش مسموحة Not permitted: <strong>{totals["not_permitted"]}</strong></p>
-<table><tr><th>العملة Currency</th><th>الإجمالي Total</th>
-<th>مثبت Demonstrated</th><th>لسه ما اتثبتش Not yet demonstrated</th>
-<th>مش مسموح Not permitted (GCC 53.2)</th></tr>
+Not permitted: <strong>{totals["not_permitted"]}</strong></p>
+<table><tr><th>Currency</th><th>Total</th>
+<th>Demonstrated</th><th>Not yet demonstrated</th>
+<th>Not permitted (GCC 53.2)</th></tr>
 {currency_rows}</table>
-<p>العملات مابتتخلطش — currencies are never mixed.</p></div>
-{"".join(blocks) or "<p>لسه مفيش استخدام للدفعة المقدمة متسجل — no advance payment use recorded yet.</p>"}
-<div class='card'><h2>استخدام جديد — New use</h2>
+<p>currencies are never mixed.</p></div>
+{"".join(blocks) or "<p>no advance payment use recorded yet.</p>"}
+<div class='card'><h2>New use</h2>
 <form method='post' action='/contracts/{contract_id}/advance-use'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>تاريخ الاستخدام Use date *</label>
-<input name='use_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>الغرض Purpose *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Use date *</label>
+<input name='use_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Purpose *</label>
 <select name='purpose' required>
-<option value=''>اختر — choose</option>
-<option value='equipment'>معدات — Equipment (53.2)</option>
-<option value='plant'>آلات ومحطات — Plant (53.2)</option>
-<option value='materials'>خامات — Materials (53.2)</option>
-<option value='mobilization'>مصاريف تعبئة — Mobilization expenses (53.2)</option>
-<option value='other'>استخدام آخر — Other use</option>
+<option value=''>choose</option>
+<option value='equipment'>Equipment (53.2)</option>
+<option value='plant'>Plant (53.2)</option>
+<option value='materials'>Materials (53.2)</option>
+<option value='mobilization'>Mobilization expenses (53.2)</option>
+<option value='other'>Other use</option>
 </select></div>
-<div><label>اسم الاستخدام الآخر Other use name</label>
+<div><label>Other use name</label>
 <input name='purpose_other_name'></div>
-<div><label>مطلوب خصيصًا للعقد؟ Required specifically? *</label>
+<div><label>Required specifically? *</label>
 <select name='specifically_required' required>
-<option value=''>اختر — choose</option>
-<option value='specifically_required'>مطلوب خصيصًا لتنفيذ العقد — Required specifically (53.2)</option>
-<option value='not_specifically_required'>مش مطلوب خصيصًا — Not specifically required</option>
+<option value=''>choose</option>
+<option value='specifically_required'>Required specifically (53.2)</option>
+<option value='not_specifically_required'>Not specifically required</option>
 </select></div>
-<div><label>المبلغ Amount *</label><input name='amount' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
-<div><label>الدليل المتسلم لمدير المشروع Evidence supplied *</label>
+<div><label>Amount *</label><input name='amount' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
+<div><label>Evidence supplied *</label>
 <select name='evidence' required>
-<option value=''>اختر — choose</option>
-<option value='invoice_copy'>صورة فاتورة — Copy of invoice (53.2)</option>
-<option value='other_document'>مستند آخر — Other document (53.2)</option>
-<option value='none_yet'>لسه مفيش — None yet</option>
+<option value=''>choose</option>
+<option value='invoice_copy'>Copy of invoice (53.2)</option>
+<option value='other_document'>Other document (53.2)</option>
+<option value='none_yet'>None yet</option>
 </select></div>
-<div><label>اسم المستند الآخر Other document name</label>
+<div><label>Other document name</label>
 <input name='evidence_other_name'></div>
-<div><label>مرجع الدليل Evidence reference</label>
+<div><label>Evidence reference</label>
 <input name='evidence_reference'></div>
-<div><label>تاريخ التسليم لمدير المشروع Supplied date</label>
-<input name='supplied_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY'></div>
+<div><label>Supplied date</label>
+<input name='supplied_date' placeholder='YYYY-MM-DD or DD/MM/YYYY'></div>
 </div>
-<label>الوصف Description *</label>
+<label>Description *</label>
 <textarea name='description' rows='2' required></textarea>
-<button>سجل — Record</button></form></div>"""
-        return page("استخدام الدفعة المقدمة", body)
+<button>Record</button></form></div>"""
+        return page("Advance payment use", body)
 
     def _advance_use_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ القيد بسبب — Cancel entry" if action_name == "cancel" else "استرجع القيد بسبب — Restore entry"
-        )
+        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
-<div class='card'><h2>استخدام Use {esc(row["reference"])}</h2>
-<p>الغرض Purpose: <strong>{esc(PURPOSES[row["purpose"]])}</strong>
+<div class='card'><h2>Use {esc(row["reference"])}</h2>
+<p>Purpose: <strong>{esc(PURPOSES[row["purpose"]])}</strong>
 {esc(row["purpose_other_name"])}<br>
 {esc(SPECIFIC[row["specifically_required"]])}<br>
-التاريخ Date: {esc(row["use_date"])} |
-المبلغ Amount: <strong>{esc(row["amount"])} {esc(row["currency"])}</strong> |
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الدليل Evidence: {esc(EVIDENCE[row["evidence"]])}
+Date: {esc(row["use_date"])} |
+Amount: <strong>{esc(row["amount"])} {esc(row["currency"])}</strong> |
+Status: <strong>{esc(row["status"])}</strong><br>
+Evidence: {esc(EVIDENCE[row["evidence"]])}
 {esc(row["evidence_other_name"])} {esc(row["evidence_reference"])}
 {esc(row["supplied_date"] or "")}<br>
 {esc(use_standing(row))}<br>
-الوصف Description: {esc(row["description"])}</p>
+Description: {esc(row["description"])}</p>
 <form method='post' action='/advance-use/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>المبلغ Amount *</label>
+<div><label>Amount *</label>
 <input name='amount' value='{esc(row["amount"])}' required></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح المبلغ — Correct amount</button></form>
+<button class='secondary'>Correct amount</button></form>
 <form method='post' action='/advance-use/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

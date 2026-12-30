@@ -11,7 +11,7 @@ the amount claim 1 itself certified.
 Then one piastre is injected into claim 2's frozen previous gross
 (197,750.01, cumulative 240,750.01), as a legacy/rounding error
 would.  The printed previous price adjustment must stay 1,000.00;
-the piastre must appear on its own line «فرق تقريب سابق», so the
+the piastre must appear on its own line 'Previous rounding difference', so the
 previous-column sum test can fail: items + materials + price alone
 is 197,750.00, not the printed 197,750.01, and only adding the
 named rounding line reaches the printed total.
@@ -27,11 +27,11 @@ from tests.test_materials_line4083 import MaterialsLine4083Test, money, table_ro
 
 D = Decimal
 LABELS = (
-    "إجمالي البنود — Items total",
-    "المواد في الموقع — Materials on site",
-    "فروق الأسعار — Price adjustment",
-    "فرق تقريب سابق — Previous rounding difference",
-    "إجمالي المستخلص — Claim total",
+    "Items total",
+    "Materials on site",
+    "Price adjustment",
+    "Previous rounding difference",
+    "Claim total",
 )
 
 

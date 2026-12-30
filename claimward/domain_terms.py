@@ -15,44 +15,27 @@ from typing import Any
 from .money import ZERO, Rounding, pct_of
 
 ADVANCE_RECOVERY_METHODS = {
-    "percent_of_gross": (
-        "نسبة ثابتة من قيمة الأعمال الحالية في كل مستخلص — A fixed percentage of each claim's gross current value"
-    ),
-    "proportional": (
-        "بنفس نسبة الدفعة المقدمة من قيمة أعمال المستخلص — "
-        "Proportional: the advance percentage applied to each claim's gross"
-    ),
-    "equal_installments": (
-        "أقساط متساوية على عدد مستخلصات يحدده المستخدم — Equal instalments over a number of claims the user states"
-    ),
-    "manual": ("مبلغ يحدده المستخدم في كل مستخلص — An amount the user enters on each claim"),
+    "percent_of_gross": "A fixed percentage of each claim's gross current value",
+    "proportional": "Proportional: the advance percentage applied to each claim's gross",
+    "equal_installments": "Equal instalments over a number of claims the user states",
+    "manual": "An amount the user enters on each claim",
 }
 
 RETENTION_RELEASE_MODES = {
     "half_at_completion": (
-        "نصف المحتجز عند شهادة الإتمام ونصفه بعد فترة ضمان العيوب "
-        "(World Bank SPD GCC 50.2) — Half the retention released on the "
-        "completion certificate, half after the defects liability period"
+        "Half the retention released on the completion certificate, half after "
+        "the defects liability period (World Bank SPD GCC 50.2)"
     ),
-    "full_at_final": ("يُصرف المحتجز بالكامل في المستخلص الختامي — Retention released in full in the final claim"),
-    "manual": ("يُصرف بمبلغ يحدده المستخدم في المستخلص — Retention released by an amount the user enters on a claim"),
+    "full_at_final": "Retention released in full in the final claim",
+    "manual": "Retention released by an amount the user enters on a claim",
 }
 
 
 WITHHOLDING_KINDS: dict[str, str] = {
-    "gcc44_7": (
-        "GCC 44.7 — التزامات بيئية واجتماعية (ES) غير منفذة أو غير مصححة "
-        "— environmental and social obligations not performed or rectified"
-    ),
-    "gcc44_8": (
-        "GCC 44.8 — بيان منهجية العمالة المحلية غير ملتزم به جوهريًا "
-        "— local-labour method statement not materially complied with"
-    ),
-    "gcc44_9": (
-        "GCC 44.9 — التزامات أمن سيبراني كما تحددها الشروط الخاصة PCC "
-        "— cyber-security obligations as specified in the PCC"
-    ),
-    "other": "التزام آخر مسمى — another named obligation",
+    "gcc44_7": "GCC 44.7 — environmental and social (ES) obligations not performed or rectified",
+    "gcc44_8": "GCC 44.8 — local-labour method statement not materially complied with",
+    "gcc44_9": "GCC 44.9 — cyber-security obligations as specified in the PCC",
+    "other": "another named obligation",
 }
 
 

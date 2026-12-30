@@ -30,35 +30,35 @@ def _options(choices: dict[str, str]) -> str:
 
 def _basis_inputs() -> str:
     return f"""
-<div><label>أساس السعر Rate basis *</label>
+<div><label>Rate basis *</label>
 <select name='basis_state' required>
-<option value=''>اختر — choose</option>
-<option value='boq_rate'>سعر المقايسة — BOQ rate used</option>
-<option value='new_rates'>أسعار جديدة — new rates quoted</option>
+<option value=''>choose</option>
+<option value='boq_rate'>BOQ rate used</option>
+<option value='new_rates'>new rates quoted</option>
 </select></div>
-<div><label>بند المقايسة BOQ item</label><input name='boq_item'></div>
-<div><label>رأي مدير المشروع Project Manager opinion</label>
+<div><label>BOQ item</label><input name='boq_item'></div>
+<div><label>Project Manager opinion</label>
 <input name='pm_opinion'></div>
-<div><label>سبب الأسعار الجديدة New-rates cause</label>
-<select name='cause'><option value=''>اختر — choose</option>{_options(CAUSES)}</select></div>
-<div><label>مرجع التسعيرة Quotation reference</label>
+<div><label>New-rates cause</label>
+<select name='cause'><option value=''>choose</option>{_options(CAUSES)}</select></div>
+<div><label>Quotation reference</label>
 <input name='quotation_reference'></div>
-<div><label>الكمية Quantity *</label><input name='quantity' required></div>
-<div><label>الوحدة Unit *</label><input name='unit' required></div>
-<div><label>السعر Rate *</label><input name='rate' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>"""
+<div><label>Quantity *</label><input name='quantity' required></div>
+<div><label>Unit *</label><input name='unit' required></div>
+<div><label>Rate *</label><input name='rate' required></div>
+<div><label>Currency *</label><input name='currency' required></div>"""
 
 
 def _component_inputs() -> str:
     return f"""
-<div><label>النوع Kind *</label>
+<div><label>Kind *</label>
 <select name='kind' required>
-<option value=''>اختر — choose</option>{_options(KINDS)}</select></div>
-<div><label>الوصف Description *</label><input name='description' required></div>
-<div><label>الكمية لكل وحدة Quantity per unit *</label>
+<option value=''>choose</option>{_options(KINDS)}</select></div>
+<div><label>Description *</label><input name='description' required></div>
+<div><label>Quantity per unit *</label>
 <input name='quantity_per_unit' required></div>
-<div><label>الوحدة Unit *</label><input name='unit' required></div>
-<div><label>سعر الوحدة Unit rate *</label><input name='unit_rate' required></div>"""
+<div><label>Unit *</label><input name='unit' required></div>
+<div><label>Unit rate *</label><input name='unit_rate' required></div>"""
 
 
 class VariationRatesMixin(PageHost):
@@ -71,17 +71,19 @@ class VariationRatesMixin(PageHost):
         blocks = [self._variation_rates_block(row) for row in rows]
         values = ", ".join(f"{amount} {code}" for code, amount in sorted(totals["value_by_currency"].items()))
         body = f"""
-<h1>أساس أسعار التغييرات — Variation rate basis</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>لو شغل التغيير مطابق لوصف بند في المقايسة، وفي رأي مدير
-المشروع الكمية فوق حد البند 41.1 أو التوقيت مش بيغيّروا تكلفة
-الوحدة، سعر المقايسة هو اللي بيتحسب بيه قيمة التغيير. ولو
-تكلفة الوحدة بتتغير، أو طبيعة الشغل أو توقيته مش مطابقين
-لبنود المقايسة، التسعيرة بتبقى بأسعار جديدة للبنود المعنية.
-الأساس بيتختار صراحة من غير افتراضي، والكمية والسعر أرقام
-موجبة بعملة مسماة والقيمة كمية في سعر، والإجماليات لكل عملة
-لوحدها ومابتتخلطش.
-المصدر: World Bank SPD Small Works GCC 42.6
+<h1>Variation rate basis</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>If the Variation work corresponds to the description of a BOQ
+item and, in the Project Manager's opinion, the quantity above the
+GCC 41.1 limit or the timing do not change the unit cost, the BOQ
+rate is what values the Variation. If the unit cost changes, or
+the nature or timing of the work do not correspond with BOQ items,
+the quotation is in new rates for the items concerned. The basis
+is chosen explicitly with no default, the quantity and rate are
+positive numbers in a named currency and the value is quantity
+times rate, and the totals are per currency separately and never
+mixed.
+Source: World Bank SPD Small Works GCC 42.6
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (If the Variation work corresponds to a BOQ item description and,
 in the Project Manager's opinion, quantity above the GCC 41.1
@@ -89,43 +91,41 @@ limit or timing do not change unit cost, the BOQ rate values the
 Variation; if unit cost changes, or nature or timing do not
 correspond with BOQ items, the quotation is in new rates,
 GCC 42.6.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>سعر مقايسة BOQ rate</th>
-<th>أسعار جديدة New rates</th><th>القيمة Value</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>BOQ rate</th>
+<th>New rates</th><th>Value</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["boq_rate"]}</td>
 <td class='num'>{totals["new_rates"]}</td>
 <td class='num'>{esc(values)}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش قرارات أسعار تغييرات — no variation rate decisions yet.</p>"}
-<div class='card'><h2>قرار جديد — New decision</h2>
+{"".join(blocks) or "<p>no variation rate decisions yet.</p>"}
+<div class='card'><h2>New decision</h2>
 <form method='post' action='/contracts/{contract_id}/variation-rates'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>التغيير Variation *</label><input name='variation' required></div>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Variation *</label><input name='variation' required></div>
 {_basis_inputs()}
 </div>
-<button>سجل — Record decision</button></form></div>"""
-        return page("أساس أسعار التغييرات", body)
+<button>Record decision</button></form></div>"""
+        return page("Variation rate basis", body)
 
     def _variation_rates_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["variation"])}</h2>
-<p>الأساس Basis: {esc(row["basis_state"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(variation_rates_standing(row))}</strong></p>
+<p>Basis: {esc(row["basis_state"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(variation_rates_standing(row))}</strong></p>
 {self._buildup_block(row)}
 <form method='post' action='/variation-rates/{row["id"]}/correct'>
 <div class='grid'>
 {_basis_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الأساس — Correct basis</button></form>
+<button class='secondary'>Correct basis</button></form>
 <form method='post' action='/variation-rates/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 
@@ -163,7 +163,7 @@ GCC 42.6.)</p>
         lines = []
         for comp in self.store.list_rate_components(row["id"]):
             action = "cancel" if comp["status"] == "standing" else "restore"
-            label = "الغِ المكون — Cancel" if action == "cancel" else "استرجع المكون — Restore"
+            label = "Cancel" if action == "cancel" else "Restore"
             lines.append(
                 f"<tr><td>{esc(comp['kind'])}</td><td>{esc(comp['description'])}</td>"
                 f"<td class='num'>{esc(comp['quantity_per_unit'])} {esc(comp['unit'])}</td>"
@@ -171,35 +171,35 @@ GCC 42.6.)</p>
                 f"<td class='num'>{component_amount(comp)}</td>"
                 f"<td>{esc(comp['status'])}</td>"
                 f"<td><form method='post' action='/rate-components/{comp['id']}/{action}'>"
-                f"<input name='reason' placeholder='السبب Reason' required>"
+                f"<input name='reason' placeholder='Reason' required>"
                 f"<button class='secondary'>{label}</button></form>"
                 f"<form method='post' action='/rate-components/{comp['id']}/correct'>"
                 f"<div class='grid'>{_component_inputs()}"
-                f"<div><label>سبب التصحيح Reason *</label>"
+                f"<div><label>Reason *</label>"
                 f"<input name='reason' required></div></div>"
-                f"<button class='secondary'>صحح المكون — Correct component</button>"
+                f"<button class='secondary'>Correct component</button>"
                 f"</form></td></tr>"
             )
-        by_kind = "، ".join(f"{kind} {amount}" for kind, amount in sorted(totals["by_kind"].items()))
+        by_kind = ", ".join(f"{kind} {amount}" for kind, amount in sorted(totals["by_kind"].items()))
         return f"""
-<h3>تحليل السعر — Rate build-up</h3>
-<p>مكونات واقفة Standing components: {totals["standing"]} ({esc(by_kind)})<br>
-سعر التحليل Build-up rate: <strong>{totals["buildup_rate"]}</strong>
+<h3>Rate build-up</h3>
+<p>Standing components: {totals["standing"]} ({esc(by_kind)})<br>
+Build-up rate: <strong>{totals["buildup_rate"]}</strong>
 {esc(totals["currency"])}/{esc(totals["unit"])}<br>
-السعر المسعّر Quoted rate: {totals["quoted_rate"]}؛
-الفرق Difference (quoted − build-up): <strong>{totals["difference"]}</strong><br>
-القيمة بسعر التحليل Value at build-up: {totals["value_at_buildup"]}؛
-القيمة المسعّرة Quoted value: {totals["quoted_value"]} {esc(totals["currency"])}</p>
-<table><tr><th>النوع Kind</th><th>الوصف Description</th>
-<th>لكل وحدة Per unit</th><th>سعر الوحدة Unit rate</th><th>المبلغ Amount</th>
-<th>الحالة Status</th><th></th></tr>
-{"".join(lines) or "<tr><td colspan='7'>لسه مفيش مكونات — no components yet.</td></tr>"}
+Quoted rate: {totals["quoted_rate"]};
+Difference (quoted − build-up): <strong>{totals["difference"]}</strong><br>
+Value at build-up: {totals["value_at_buildup"]};
+Quoted value: {totals["quoted_value"]} {esc(totals["currency"])}</p>
+<table><tr><th>Kind</th><th>Description</th>
+<th>Per unit</th><th>Unit rate</th><th>Amount</th>
+<th>Status</th><th></th></tr>
+{"".join(lines) or "<tr><td colspan='7'>no components yet.</td></tr>"}
 </table>
 <form method='post' action='/variation-rates/{row["id"]}/components'>
 <div class='grid'>{_component_inputs()}</div>
-<button class='secondary'>ضيف مكون — Add component</button></form>
+<button class='secondary'>Add component</button></form>
 <p><a href='/contracts/{row["contract_id"]}/variation-rates/buildup.csv'>
-تصدير تحليل الأسعار CSV — Build-up CSV</a></p>"""
+Build-up CSV</a></p>"""
 
     def create_rate_component(self, entry_id: int, form: Form) -> Response:
         row = self.store.get_variation_rates(entry_id)

@@ -38,11 +38,7 @@ def claim_csv_write_head(
     writer.writerow(
         [
             "claim_kind",
-            "retention_release صرف باقي المحتجز"
-            if claim["is_final"] == 2
-            else "final ختامي"
-            if claim["is_final"] == 1
-            else "interim شهري",
+            "retention_release" if claim["is_final"] == 2 else "final" if claim["is_final"] == 1 else "interim",
         ]
     )
     writer.writerow(["document_version", claim.get("version", 1)])

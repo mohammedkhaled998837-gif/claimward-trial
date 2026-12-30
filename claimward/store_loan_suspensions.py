@@ -39,13 +39,13 @@ if TYPE_CHECKING:
     from .store import Store
 
 FACILITY_KINDS = {
-    "loan": "Loan — قرض",
-    "credit": "Credit — ائتمان",
+    "loan": "Loan",
+    "credit": "Credit",
 }
 
 RECEIVED_CHOICES = {
-    "yes": "received — اتقبضت",
-    "no": "not received — ما اتقبضتش",
+    "yes": "received",
+    "no": "not received",
 }
 
 

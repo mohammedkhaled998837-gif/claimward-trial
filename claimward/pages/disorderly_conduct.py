@@ -34,28 +34,31 @@ class DisorderlyConductMixin(PageHost):
         totals = self.store.disorderly_conduct_totals(contract_id)
         blocks = [self._disorderly_conduct_block(row) for row in rows]
         body = f"""
-<h1>منع السلوك غير المنضبط — Disorderly conduct prevention</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول لازم طول مدة العقد يبذل أقصى جهده لمنع أي سلوك
-غير قانوني أو شغب أو غير منضبط من عماله أو بينهم
-(GCC 9.4.5). كل سجل إجراء منع واحد: نوع السلوك مختار صراحة
-من كلمات البند الثلاث من غير افتراضي، والإجراء ومجموعة
-العمال والمكان والمسؤول وتاريخ بدء الإجراء. حالة المراجعة
-مختارة صراحة: اتراجع بتاريخ ونتيجة، أو لسه ما اتراجعش
-وبيتمسّى كده ومفيش فترة مراجعة بتتخترع لكلمة «طول الوقت».
-حالة الحادثة مختارة صراحة: مفيش حادثة متسجلة، أو حصلت
-بتاريخها ووصفها عشان الإجراء اللي فشل يتمسّى ما يتخبيش.
-المصدر: World Bank SPD Small Works GCC 9.4.5
+<h1>Disorderly conduct prevention</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor shall at all times during the Contract use its
+best endeavors to prevent any unlawful, riotous or disorderly
+conduct by or amongst its Personnel (GCC 9.4.5). Each record is
+one prevention measure: the conduct type chosen explicitly from
+the clause's three words with no default, the measure, the
+personnel group, the place, the responsible person and the date
+the measure takes effect. The review state is chosen explicitly:
+reviewed with a date and a result, or not yet reviewed and named
+as such, and no review period is invented for the words "at all
+times". The incident state is chosen explicitly: no incident
+recorded, or one occurred with its date and description, so a
+measure that failed is named, not hidden.
+Source: World Bank SPD Small Works GCC 9.4.5
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Contractor shall at all times during the progress of the
 Contract use its best endeavors to prevent any unlawful,
 riotous or disorderly conduct or behavior by or amongst the
 Contractor's Personnel, GCC 9.4.5.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>غير قانوني Unlawful</th>
-<th>شغب Riotous</th><th>غير منضبط Disorderly</th>
-<th>اتراجعت Reviewed</th><th>لسه ما اتراجعتش Not yet reviewed</th>
-<th>مفيش حادثة No incident</th><th>حصلت حادثة Incident occurred</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Unlawful</th>
+<th>Riotous</th><th>Disorderly</th>
+<th>Reviewed</th><th>Not yet reviewed</th>
+<th>No incident</th><th>Incident occurred</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["unlawful"]}</td>
 <td class='num'>{totals["riotous"]}</td>
@@ -64,66 +67,64 @@ Contractor's Personnel, GCC 9.4.5.)</p>
 <td class='num'>{totals["not_reviewed"]}</td>
 <td class='num'>{totals["no_incident"]}</td>
 <td class='num'>{totals["incident_occurred"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش إجراءات — no measures yet.</p>"}
-<div class='card'><h2>إجراء منع جديد — New prevention measure</h2>
+{"".join(blocks) or "<p>no measures yet.</p>"}
+<div class='card'><h2>New prevention measure</h2>
 <form method='post' action='/contracts/{contract_id}/disorderly-conduct'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>نوع السلوك Conduct type *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Conduct type *</label>
 <select name='conduct_type' required>
-<option value=''>اختر — choose</option>{_options(CONDUCT_TYPES)}
+<option value=''>choose</option>{_options(CONDUCT_TYPES)}
 </select></div>
-<div><label>الإجراء Measure *</label><input name='measure' required></div>
-<div><label>مجموعة العمال Personnel group *</label>
+<div><label>Measure *</label><input name='measure' required></div>
+<div><label>Personnel group *</label>
 <input name='personnel_group' required></div>
-<div><label>المكان Place *</label><input name='place' required></div>
-<div><label>المسؤول Responsible *</label><input name='responsible' required></div>
-<div><label>تاريخ البدء Effective date *</label>
+<div><label>Place *</label><input name='place' required></div>
+<div><label>Responsible *</label><input name='responsible' required></div>
+<div><label>Effective date *</label>
 <input name='effective_date' type='date' required></div>
 {review_inputs()}
-<div><label>حالة الحادثة Incident state *</label>
+<div><label>Incident state *</label>
 <select name='incident_state' required>
-<option value=''>اختر — choose</option>
-<option value='none'>مفيش حادثة — no incident recorded</option>
-<option value='occurred'>حصلت — incident occurred</option></select></div>
-<div><label>تاريخ الحادثة Incident date</label>
+<option value=''>choose</option>
+<option value='none'>no incident recorded</option>
+<option value='occurred'>incident occurred</option></select></div>
+<div><label>Incident date</label>
 <input name='incident_date' type='date'></div>
-<div><label>وصف الحادثة Incident description</label>
+<div><label>Incident description</label>
 <input name='incident_description'></div>
 </div>
-<button>سجل الإجراء — Record measure</button></form></div>"""
-        return page("منع السلوك غير المنضبط", body)
+<button>Record measure</button></form></div>"""
+        return page("Disorderly conduct prevention", body)
 
     def _disorderly_conduct_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
-<div class='card'><h2>إجراء Measure {esc(row["reference"])} — {esc(row["measure"])}</h2>
-<p>نوع السلوك Conduct: {esc(CONDUCT_TYPES[row["conduct_type"]])} |
+<div class='card'><h2>Measure {esc(row["reference"])} — {esc(row["measure"])}</h2>
+<p>Conduct: {esc(CONDUCT_TYPES[row["conduct_type"]])} |
 {esc(row["personnel_group"])} | {esc(row["place"])}<br>
-المسؤول Responsible: {esc(row["responsible"])} |
-منذ Effective {esc(row["effective_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(disorderly_conduct_standing(row))}</strong></p>
+Responsible: {esc(row["responsible"])} |
+Effective {esc(row["effective_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(disorderly_conduct_standing(row))}</strong></p>
 <form method='post' action='/disorderly-conduct/{row["id"]}/correct'>
 <div class='grid'>
 {review_inputs()}
-<div><label>حالة الحادثة Incident state *</label>
+<div><label>Incident state *</label>
 <select name='incident_state' required>
-<option value=''>اختر — choose</option>
-<option value='none'>مفيش حادثة — no incident recorded</option>
-<option value='occurred'>حصلت — incident occurred</option></select></div>
-<div><label>تاريخ الحادثة Incident date</label>
+<option value=''>choose</option>
+<option value='none'>no incident recorded</option>
+<option value='occurred'>incident occurred</option></select></div>
+<div><label>Incident date</label>
 <input name='incident_date' type='date'></div>
-<div><label>وصف الحادثة Incident description</label>
+<div><label>Incident description</label>
 <input name='incident_description'></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح المراجعة والحادثة — Correct review and incident</button></form>
+<button class='secondary'>Correct review and incident</button></form>
 <form method='post' action='/disorderly-conduct/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

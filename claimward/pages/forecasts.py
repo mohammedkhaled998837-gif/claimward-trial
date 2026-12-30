@@ -26,32 +26,28 @@ class ForecastsMixin(PageHost):
         for r in rows:
             is_current = current is not None and r["id"] == current["id"]
             if r["status"] == "cancelled":
-                status = "ملغي بسبب — cancelled with reason"
+                status = "cancelled with reason"
             elif is_current:
-                status = "الحالي — current"
+                status = "current"
             else:
-                status = "واقف واتبدل بالأحدث — standing, superseded by the latest"
+                status = "standing, superseded by the latest"
             total = sum((Decimal(line["amount"]) for line in r["lines"]), ZERO)
             lines_html = "".join(
                 f"<tr><td>{esc(line['month'])}</td><td class='num'>{fmt(line['amount'])}</td></tr>"
                 for line in r["lines"]
             )
             action_name = "cancel" if r["status"] == "standing" else "restore"
-            action_label = (
-                "الغِ التوقع بسبب — Cancel forecast"
-                if action_name == "cancel"
-                else "استرجع التوقع بسبب — Restore forecast"
-            )
+            action_label = "Cancel forecast with reason" if action_name == "cancel" else "Restore forecast with reason"
             blocks.append(f"""
 <div class='card'><h2>{esc(r["reference"])}</h2>
-<p>تاريخ التوقع Forecast date: {esc(r["forecast_date"])} |
-العملة Currency: {esc(r["currency"])} |
-الحالة Status: <strong>{status}</strong> |
-الإجمالي Total: <span class='num'>{fmt(total)}</span></p>
-<table><tr><th>الشهر Month</th><th>المتوقع Forecast</th></tr>{lines_html}</table>
+<p>Forecast date: {esc(r["forecast_date"])} |
+Currency: {esc(r["currency"])} |
+Status: <strong>{status}</strong> |
+Total: <span class='num'>{fmt(total)}</span></p>
+<table><tr><th>Month</th><th>Forecast</th></tr>{lines_html}</table>
 <form method='post' action='/cash-flow-forecasts/{r["id"]}/{action_name}'>
 {hidden_search(q)}
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(r["history"])}</small></p></div>""")
         comparison = ""
@@ -63,13 +59,11 @@ class ForecastsMixin(PageHost):
                     ""
                     if result is None
                     else (
-                        f"<p>التوقع الحالي بعملة {esc(current['currency'])} "
-                        f"اتحول لعملة العقد {esc(contract['currency'])} بسعر "
-                        f"صرف العقد المسجل {esc(result['reference'])} "
+                        f"<p>Current forecast in {esc(current['currency'])} "
+                        f"converted to the contract currency {esc(contract['currency'])} "
+                        f"at the recorded Contract exchange rate {esc(result['reference'])} "
                         f"({esc(result['rate'])}, {esc(result['rate_basis'])}) "
-                        "حسب GCC 43.1. (Current forecast converted to the "
-                        "contract currency at the recorded Contract exchange "
-                        f"rate {esc(result['reference'])}, GCC 43.1.)</p>"
+                        "under GCC 43.1.</p>"
                     )
                 )
                 months = sorted(set(forecast) | set(actual))
@@ -79,13 +73,13 @@ class ForecastsMixin(PageHost):
                     a_amount = actual.get(month)
                     if f_amount is None:
                         rows_html.append(
-                            f"<tr><td>{esc(month)}</td><td>مفيش سطر توقع — no forecast line</td>"
+                            f"<tr><td>{esc(month)}</td><td>no forecast line</td>"
                             f"<td class='num'>{fmt(a_amount)}</td><td>—</td></tr>"
                         )
                     elif a_amount is None:
                         rows_html.append(
                             f"<tr><td>{esc(month)}</td><td class='num'>{fmt(f_amount)}</td>"
-                            "<td>لسه مفيش معتمد — no certified claim yet</td><td>—</td></tr>"
+                            "<td>no certified claim yet</td><td>—</td></tr>"
                         )
                     else:
                         rows_html.append(
@@ -96,22 +90,21 @@ class ForecastsMixin(PageHost):
                 forecast_total = sum(forecast.values(), ZERO)
                 actual_total = sum(actual.values(), ZERO)
                 comparison = f"""
-<div class='card'><h2>المتوقع قصاد المعتمد فعليًا — Forecast vs actual certified</h2>
-<p>الفعلي هو صافي المستخلصات المعتمدة مجمعًا بشهر نهاية فترة كل
-مستخلص، والفرق = الفعلي − المتوقع. (Actual is certified net by
-claim period-end month; difference = actual − forecast.)</p>
+<div class='card'><h2>Forecast vs actual certified</h2>
+<p>Actual is the certified net grouped by the period-end month of
+each claim; difference = actual − forecast.</p>
 {converted_note}
-<table><tr><th>الشهر Month</th><th>المتوقع Forecast</th>
-<th>المعتمد فعليًا Actual certified</th><th>الفرق Difference</th></tr>
+<table><tr><th>Month</th><th>Forecast</th>
+<th>Actual certified</th><th>Difference</th></tr>
 {"".join(rows_html)}
-<tr><th>الإجمالي Total</th><th class='num'>{fmt(forecast_total)}</th>
+<tr><th>Total</th><th class='num'>{fmt(forecast_total)}</th>
 <th class='num'>{fmt(actual_total)}</th>
 <th class='num'>{fmt(actual_total - forecast_total)}</th></tr></table></div>"""
                 receipts = self.store.cash_receipts_comparison(contract_id)
                 receipt_rows = []
                 for row in receipts["rows"]:
                     if row["forecast"] is None:
-                        forecast_cell = "مفيش سطر توقع — no forecast line"
+                        forecast_cell = "no forecast line"
                         variance_cell = "—"
                     else:
                         forecast_cell = fmt(row["forecast"])
@@ -126,73 +119,60 @@ claim period-end month; difference = actual − forecast.)</p>
                         f"<td class='num'>{fmt(row['cumulative_variance'])}</td></tr>"
                     )
                 receipts_section = f"""
-<div class='card'><h2>المتوقع قصاد المقبوض فعليًا — Forecast vs actual receipts</h2>
-<p>المقبوض هو الدفعات الواقفة مجمعة بشهر تاريخ دفعها، والدفعة
-المعكوسة ما بتتحسبش؛ شهر توقع من غير دفعات مقبوضه صفر وفرقه
-سالب بكامل التوقع، والفرق = المقبوض − المتوقع شهريًا وتراكميًا.
-(Actual receipts are standing payments grouped by the month paid;
+<div class='card'><h2>Forecast vs actual receipts</h2>
+<p>Actual receipts are standing payments grouped by the month paid;
 reversed payments count nowhere. A forecast month with no payment
 shows receipts 0 and its full negative variance; variance =
-receipts − forecast, monthly and cumulative.)</p>
+receipts − forecast, monthly and cumulative.</p>
 {converted_note}
-<table><tr><th>الشهر Month</th><th>المتوقع Forecast</th>
-<th>المقبوض فعليًا Actual receipts</th><th>الفرق Variance</th>
-<th>تراكمي متوقع Cumulative forecast</th>
-<th>تراكمي مقبوض Cumulative receipts</th>
-<th>فرق تراكمي Cumulative variance</th></tr>
+<table><tr><th>Month</th><th>Forecast</th>
+<th>Actual receipts</th><th>Variance</th>
+<th>Cumulative forecast</th>
+<th>Cumulative receipts</th>
+<th>Cumulative variance</th></tr>
 {"".join(receipt_rows)}
-<tr><th>الإجمالي Total</th><th class='num'>{fmt(receipts["forecast_total"])}</th>
+<tr><th>Total</th><th class='num'>{fmt(receipts["forecast_total"])}</th>
 <th class='num'>{fmt(receipts["receipts_total"])}</th>
 <th class='num'>{fmt(receipts["receipts_total"] - receipts["forecast_total"])}</th>
 <td></td><td></td><td></td></tr></table>
-<p class='noprint'><a href='/contracts/{contract_id}/cash-receipts.csv'>تصدير المقبوض قصاد المتوقع CSV — Export forecast vs actual receipts CSV</a></p></div>"""
+<p class='noprint'><a href='/contracts/{contract_id}/cash-receipts.csv'>Export forecast vs actual receipts CSV</a></p></div>"""
             else:
                 comparison = f"""
-<div class='card'><h2>المتوقع قصاد المعتمد فعليًا — Forecast vs actual certified</h2>
-<p>التوقع الحالي بعملة {esc(current["currency"])} وعملة العقد
-{esc(contract["currency"])}: مش بيتحول ومش بيتقارن هنا — التحويل
-في GCC 43.1 بأسعار صرف العقد، ومفيش سعر صرف عقد واقف مسجل
-للزوج ده فالبرنامج مش بيخترع سعر؛ سجّل السعر من صفحة أسعار
-صرف العقد. (Current forecast is in
-{esc(current["currency"])}, contract currency is
-{esc(contract["currency"])}: not converted and not compared here —
-GCC 43.1 conversion uses Contract exchange rates and no standing
-rate is recorded for this pair, so no rate is invented.)</p></div>"""
+<div class='card'><h2>Forecast vs actual certified</h2>
+<p>Current forecast is in {esc(current["currency"])}, contract
+currency is {esc(contract["currency"])}: not converted and not
+compared here — GCC 43.1 conversion uses Contract exchange rates
+and no standing rate is recorded for this pair, so no rate is
+invented; record the rate on the Contract exchange rates page.</p></div>"""
                 receipts_section = f"""
-<div class='card'><h2>المتوقع قصاد المقبوض فعليًا — Forecast vs actual receipts</h2>
-<p>المقبوض الفعلي بعملة العقد {esc(contract["currency"])} إجماليه
-<span class='num'>{fmt(self.store.cash_receipts_comparison(contract_id)["receipts_total"])}</span>،
-بس التوقع الحالي بعملة {esc(current["currency"])} ومفيش سعر صرف
-عقد واقف مسجل للزوج ده، فالمقارنة والتصدير واقفين لحد ما السعر
-يتسجل ومفيش سعر بيتخترع. (Actual receipts in the contract
-currency total the amount above, but the current forecast is in
-{esc(current["currency"])} with no standing Contract exchange rate
-recorded for the pair, so comparison and export wait for that rate;
-none is invented.)</p></div>"""
+<div class='card'><h2>Forecast vs actual receipts</h2>
+<p>Actual receipts in the contract currency {esc(contract["currency"])}
+total <span class='num'>{fmt(self.store.cash_receipts_comparison(contract_id)["receipts_total"])}</span>,
+but the current forecast is in {esc(current["currency"])} with no
+standing Contract exchange rate recorded for the pair, so comparison
+and export wait until that rate is recorded; none is invented.</p></div>"""
 
         cost = self.store.cost_position_summary(contract_id)
         cost_rows = self.store.list_cost_positions(contract_id)
         cur = cost["current"]
         if cur is None:
-            cost_html = "<p>لسه مفيش موقف تكلفة مسجل — no cost position recorded yet.</p>"
+            cost_html = "<p>no cost position recorded yet.</p>"
         elif not cost["converted"]:
             cost_html = (
-                f"<p>موقف التكلفة الحالي {esc(cur['reference'])} بعملة "
-                f"{esc(cur['currency'])} وعملة العقد {esc(contract['currency'])}: "
-                "مش بيتحول ومش بيتقارن — مفيش سعر صرف عقد واقف مسجل للزوج "
-                "ده ومفيش سعر بيتخترع. (Current cost position is in "
+                f"<p>Current cost position {esc(cur['reference'])} is in "
                 f"{esc(cur['currency'])}, contract currency is "
-                f"{esc(contract['currency'])}: not converted and not compared; "
-                "no standing Contract exchange rate is recorded.)</p>"
-                f"<p>التكلفة الفعلية Actual cost: <span class='num'>{fmt_exact(cost['actual_cost'])}</span> | "
-                f"تكلفة الإتمام Cost to complete: <span class='num'>{fmt_exact(cost['cost_to_complete'])}</span> | "
-                f"التكلفة النهائية المتوقعة Forecast final cost: <span class='num'>{fmt_exact(cost['forecast_final_cost'])}</span> | "
-                f"الالتزامات Commitments: <span class='num'>{fmt_exact(cost['commitments_total'])}</span></p>"
+                f"{esc(contract['currency'])}: not converted and not compared — "
+                "no standing Contract exchange rate is recorded for this pair "
+                "and no rate is invented.</p>"
+                f"<p>Actual cost: <span class='num'>{fmt_exact(cost['actual_cost'])}</span> | "
+                f"Cost to complete: <span class='num'>{fmt_exact(cost['cost_to_complete'])}</span> | "
+                f"Forecast final cost: <span class='num'>{fmt_exact(cost['forecast_final_cost'])}</span> | "
+                f"Commitments: <span class='num'>{fmt_exact(cost['commitments_total'])}</span></p>"
             )
         else:
             headroom = cost["commitments_headroom"]
             over = (
-                " <strong>الالتزامات عدّت الباقي من قيمة العقد — over-committed "
+                " <strong>Commitments exceed the remaining contract value — over-committed "
                 "against the remaining contract value.</strong>"
                 if headroom < 0
                 else ""
@@ -200,25 +180,22 @@ none is invented.)</p></div>"""
             conversion_note = ""
             if cost["conversion_reference"]:
                 conversion_note = (
-                    f"<p>الجدول بعملة العقد {esc(contract['currency'])}: موقف التكلفة "
-                    f"المسجل بعملة {esc(cur['currency'])} اتحوّل بسعر صرف العقد "
-                    f"المسجل {esc(cost['conversion_reference'])} حسب GCC 43.1. "
-                    f"(Table in contract currency {esc(contract['currency'])}: the cost "
+                    f"<p>Table in contract currency {esc(contract['currency'])}: the cost "
                     f"position recorded in {esc(cur['currency'])} was converted at the "
                     f"recorded Contract exchange rate {esc(cost['conversion_reference'])} "
-                    "under GCC 43.1.)</p>"
+                    "under GCC 43.1.</p>"
                 )
             cost_html = f"""{conversion_note}
 <table>
-<tr><th>قيمة العقد المعدّلة Revised contract value</th><td class='num'>{fmt_exact(cost["revised_value"])}</td></tr>
-<tr><th>المعتمد تراكميًا Certified gross cumulative</th><td class='num'>{fmt_exact(cost["certified_gross"])}</td></tr>
-<tr><th>الباقي من قيمة العقد Remaining contract value</th><td class='num'>{fmt_exact(cost["remaining_value"])}</td></tr>
-<tr><th>التكلفة الفعلية Actual cost to date</th><td class='num'>{fmt_exact(cost["actual_cost"])}</td></tr>
-<tr><th>تكلفة الإتمام Cost to complete</th><td class='num'>{fmt_exact(cost["cost_to_complete"])}</td></tr>
-<tr><th>التكلفة النهائية المتوقعة Forecast final cost</th><td class='num total'>{fmt_exact(cost["forecast_final_cost"])}</td></tr>
-<tr><th>الهامش قصاد القيمة المعدّلة Margin vs revised value</th><td class='num total'>{fmt_exact(cost["margin"])}</td></tr>
-<tr><th>الالتزامات Commitments (باطن/شراء/أخرى)</th><td class='num total'>{fmt_exact(cost["commitments_total"])}</td></tr>
-<tr><th>مساحة الالتزامات قصاد الباقي Commitments headroom</th><td class='num total'>{fmt_exact(headroom)}</td></tr>
+<tr><th>Revised contract value</th><td class='num'>{fmt_exact(cost["revised_value"])}</td></tr>
+<tr><th>Certified gross cumulative</th><td class='num'>{fmt_exact(cost["certified_gross"])}</td></tr>
+<tr><th>Remaining contract value</th><td class='num'>{fmt_exact(cost["remaining_value"])}</td></tr>
+<tr><th>Actual cost to date</th><td class='num'>{fmt_exact(cost["actual_cost"])}</td></tr>
+<tr><th>Cost to complete</th><td class='num'>{fmt_exact(cost["cost_to_complete"])}</td></tr>
+<tr><th>Forecast final cost</th><td class='num total'>{fmt_exact(cost["forecast_final_cost"])}</td></tr>
+<tr><th>Margin vs revised value</th><td class='num total'>{fmt_exact(cost["margin"])}</td></tr>
+<tr><th>Commitments (subcontract/purchase/other)</th><td class='num total'>{fmt_exact(cost["commitments_total"])}</td></tr>
+<tr><th>Commitments headroom</th><td class='num total'>{fmt_exact(headroom)}</td></tr>
 </table>{over}"""
         shown_cost = filter_rows(
             cost_rows,
@@ -237,84 +214,80 @@ none is invented.)</p></div>"""
             action_name = "cancel" if r["status"] == "standing" else "restore"
             cost_blocks.append(f"""
 <p>{esc(r["reference"])} | {esc(r["as_of_date"])} | {esc(r["currency"])} |
-{esc(r["status"])} | فعلي Actual <span class='num'>{fmt(r["actual_cost"])}</span> |
-إتمام To complete <span class='num'>{fmt(r["cost_to_complete"])}</span></p>
+{esc(r["status"])} | Actual <span class='num'>{fmt(r["actual_cost"])}</span> |
+To complete <span class='num'>{fmt(r["cost_to_complete"])}</span></p>
 <form method='post' action='/cost-positions/{r["id"]}/{action_name}'>
 {hidden_search(q)}
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_name}</button></form>
 <p><small>{esc(r["history"])}</small></p>""")
         cost_section = f"""
-<div class='card'><h2>موقف التكلفة — Cost position</h2>
-<p>التكلفة الفعلية وتكلفة الإتمام والالتزامات أرقام بيكتبها المهندس
-زي ما هي، من غير نسبة أو هامش مخترع. الالتزامات شغل متعاقد عليه
-أصلًا داخل تكلفة الإتمام زي ما اتكتبت، فبتتقارن بالباقي من قيمة
-العقد ومش بتتزود على تكلفة الإتمام مرة تانية. الباقي = القيمة
-المعدّلة − المعتمد تراكميًا. النهائية المتوقعة = الفعلية + تكلفة الإتمام،
-والهامش = القيمة المعدّلة − النهائية المتوقعة،
-ومساحة الالتزامات = الباقي − الالتزامات.
-(forecast final = actual + cost to complete; margin =
-revised value - forecast final; headroom = remaining
-value - commitments.) (Actual cost, cost to complete and
-commitments are entered as known; commitments already sit inside
-cost to complete as entered, are compared with the remaining
-contract value, and are never added twice.)</p>
+<div class='card'><h2>Cost position</h2>
+<p>Actual cost, cost to complete and commitments are figures the
+engineer enters as they are, with no invented percentage or margin.
+Commitments are work already contracted for, sitting inside cost to
+complete as entered, so they are compared with the remaining
+contract value and are never added to cost to complete a second
+time. Remaining = revised value − certified cumulative.
+Forecast final = actual + cost to complete; margin =
+revised value − forecast final; commitments headroom =
+remaining value − commitments.</p>
 {cost_html}
 {cost_search}
 {"".join(cost_blocks)}
-<h3 class='noprint'>موقف تكلفة جديد — New cost position</h3>
+<h3 class='noprint'>New cost position</h3>
 <form method='post' action='/contracts/{contract_id}/cost-positions'>
 {hidden_search(q)}
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
-<div><label>بتاريخ As of date *</label><input name='as_of_date' placeholder='YYYY-MM-DD' required dir='ltr'></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
-<div><label>التكلفة الفعلية Actual cost *</label><input name='actual_cost' required inputmode='decimal' dir='ltr'></div>
-<div><label>تكلفة الإتمام Cost to complete *</label><input name='cost_to_complete' required inputmode='decimal' dir='ltr'></div>
-<div><label>التزامات باطن Subcontract commitments *</label><input name='commitments_subcontract' required inputmode='decimal' dir='ltr'></div>
-<div><label>التزامات شراء Purchase commitments *</label><input name='commitments_purchase' required inputmode='decimal' dir='ltr'></div>
-<div><label>التزامات أخرى Other commitments *</label><input name='commitments_other' required inputmode='decimal' dir='ltr'></div>
+<div><label>Reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
+<div><label>As of date *</label><input name='as_of_date' placeholder='YYYY-MM-DD' required dir='ltr'></div>
+<div><label>Currency *</label><input name='currency' required></div>
+<div><label>Actual cost *</label><input name='actual_cost' required inputmode='decimal' dir='ltr'></div>
+<div><label>Cost to complete *</label><input name='cost_to_complete' required inputmode='decimal' dir='ltr'></div>
+<div><label>Subcontract commitments *</label><input name='commitments_subcontract' required inputmode='decimal' dir='ltr'></div>
+<div><label>Purchase commitments *</label><input name='commitments_purchase' required inputmode='decimal' dir='ltr'></div>
+<div><label>Other commitments *</label><input name='commitments_other' required inputmode='decimal' dir='ltr'></div>
 </div>
-<button>سجل موقف التكلفة — Record cost position</button></form></div>"""
+<button>Record cost position</button></form></div>"""
         nav = five_nav(
             contract_id,
             "cash-flow-forecasts",
-            "تنقل شاشة تكلفة الإتمام — Cost to complete screen navigation",
+            "Cost to complete screen navigation",
             (
                 f"/contracts/{contract_id}/cost-position.csv",
-                "تصدير موقف التكلفة CSV — Export cost position CSV",
+                "Export cost position CSV",
             ),
         )
         body = f"""
-<h1>تكلفة الإتمام وتوقعات التدفق النقدي — Cost to complete &amp; cash flow forecasts</h1>
+<h1>Cost to complete &amp; cash flow forecasts</h1>
 {nav}
-<p>لما البرنامج الزمني يتحدّث، المقاول بيقدم لمدير المشروع توقع
-تدفق نقدي محدّث (GCC 43.1)، بعملات العقد المختلفة محولة بأسعار
-صرف العقد. سجّل كل نسخة بمرجعها وتاريخها وعملتها مكتوبة صراحة
-وسطور شهورها؛ النسخة الواقفة الأحدث تاريخًا هي الحالية والقديمة
-بتفضل ظاهرة متبدلة ومش بتتمسح، والإلغاء والاسترجاع بسبب مكتوب.
-المصدر: World Bank SPD Small Works GCC 43.1
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Updated forecast when the Program is updated; latest standing
-version is current, older ones superseded, never deleted.)</p>
+<p>When the Program is updated, the Contractor submits an updated
+cash flow forecast to the Project Manager (GCC 43.1), with the
+different contract currencies converted at the Contract exchange
+rates. Record each version with its reference, date, currency
+written explicitly, and its month lines; the latest standing
+version by date is current and older ones stay visible, superseded
+and never deleted, and cancelling and restoring need a written
+reason. Source: World Bank SPD Small Works GCC 43.1
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
 {comparison}
 {receipts_section}
 {cost_section}
-{"".join(blocks) or "<p>لسه مفيش توقعات مسجلة — no forecasts recorded yet.</p>"}
-<div class='card noprint'><h2>توقع جديد — New forecast</h2>
+{"".join(blocks) or "<p>no forecasts recorded yet.</p>"}
+<div class='card noprint'><h2>New forecast</h2>
 <form method='post' action='/contracts/{contract_id}/cash-flow-forecasts'>
 {hidden_search(q)}
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
-<div><label>تاريخ التوقع Forecast date *</label>
-<input name='forecast_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required dir='ltr'></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
+<div><label>Reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
+<div><label>Forecast date *</label>
+<input name='forecast_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required dir='ltr'></div>
+<div><label>Currency *</label><input name='currency' required></div>
 </div>
-<label>سطور الشهور Month lines * (سطر لكل شهر: YYYY-MM = amount)</label>
+<label>Month lines * (one line per month: YYYY-MM = amount)</label>
 <textarea name='lines' rows='6' required></textarea>
-<button>سجل التوقع — Record forecast</button></form></div>"""
+<button>Record forecast</button></form></div>"""
         return page(
-            f"تكلفة الإتمام وتوقعات التدفق النقدي — Cost to complete & cash flow forecasts — {contract['name']}",
+            f"Cost to complete & cash flow forecasts — {contract['name']}",
             body,
         )
 

@@ -1,13 +1,13 @@
 # Claimward — subcontractors and their claims (design)
 
 This document covers **subcontractors and their claims**
-(مستخلصات مقاولين الباطن), with a hand-computed fixture in
+with a hand-computed fixture in
 `fixtures/subcontractors/` (2 subcontractors × 3 months) whose figures
 the program must reproduce exactly.
 
 The user moment: the technical-office engineer who produces the main
 monthly claim also certifies each subcontractor's monthly claim
-(مستخلص مقاول باطن), deducts what was not executed or was defective,
+deducts what was not executed or was defective,
 back-charges what the subcontractor owes (materials, equipment, damage,
 cleaning), and must answer the manager: what did we certify to each
 subcontractor, what did we actually pay, what is overdue, and how much
@@ -186,7 +186,7 @@ ambiguity.
 
 ## 3. Deductions vs back-charges — two different things, kept apart
 
-- **Certification deduction** (خصم اعتماد): work measured but not
+- **Certification deduction**: work measured but not
   certified — defective, out of line, not yet complete. Recorded as
   item + quantity deducted + amount (quantity × subcontract rate,
   cross-checked; a qty+amount pair that does not reconcile is refused,
@@ -195,7 +195,7 @@ ambiguity.
   linked back to the deduction it closes, exactly as the consultant
   deduction flow works on the main claim; the deduction record shows
   open / partly rectified / closed with quantities.
-- **Back-charge** (خصم مستحقات / تحميل): money the subcontractor owes
+- **Back-charge**: money the subcontractor owes
   back — materials supplied, equipment share, damage, cleaning,
   third-party repair. Recorded as amount + written reason + notice
   date + remedial action or dispute path. A back-charge with no reason
@@ -273,7 +273,7 @@ a cost allocation under it. The program enforces and displays:
 
 ## 6. Screen path
 
-Main contract → Subcontractors (مقاولين الباطن) → subcontract (settings
+Main contract → Subcontractors → subcontract (settings
 shown back, items, claims in sequence, totals) → sub-claim pack
 (claimed/certified, deductions and back-charges with reasons, link
 table to main items, payment status) → payment recording. Contract

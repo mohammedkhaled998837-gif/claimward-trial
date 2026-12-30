@@ -33,46 +33,46 @@ Response = tuple[int, str, bytes, dict[str, str]]
 # names and lists it had, not raw field names and text boxes: the
 # labels and options below are the subcontractor form's own.
 _FIELD_LABELS = {
-    "code": "كود مقاول الباطن Subcontract code",
-    "name_ar": "الاسم عربي",
+    "code": "Subcontract code",
+    "name_ar": "Name Arabic",
     "name_en": "Name English",
-    "scope_ar": "النطاق عربي",
+    "scope_ar": "Scope Arabic",
     "scope_en": "Scope English",
-    "currency": "العملة Currency",
-    "due_days": "أيام الاستحقاق Due days",
-    "retention_pct": "المحتجز % Retention %",
-    "retention_release": "صرف المحتجز Retention release",
-    "advance_amount": "الدفعة المقدمة Advance amount (0.00 = none)",
-    "advance_recovery_pct": "استرداد الدفعة % Advance recovery %",
-    "interest_basis": "أساس فائدة التأخير Interest basis / not agreed",
-    "delay_damages": "غرامة التأخير Delay damages / none",
-    "tax_withholding": "استقطاع ضريبي Tax withholding / none",
-    "tax_pct": "استقطاع % من المعتمد Tax % of certified (0 = none)",
-    "delay_damages_amount": "غرامة تأخير بالمستخلص Delay damages per claim (0 = none)",
-    "stated_price": "قيمة التعاقد Stated price",
-    "completion_date": "تاريخ الإتمام Completion date",
-    "defects_end_date": "نهاية الضمان Defects end date",
-    "due_rule": "قاعدة الاستحقاق Due rule",
-    "rounding_rule": "قاعدة التقريب Rounding",
-    "negative_net_rule": "الصافي السالب Negative net",
-    "overpayment_rule": "المدفوع زيادة Overpayment rule",
+    "currency": "Currency",
+    "due_days": "Due days",
+    "retention_pct": "Retention %",
+    "retention_release": "Retention release",
+    "advance_amount": "Advance amount (0.00 = none)",
+    "advance_recovery_pct": "Advance recovery %",
+    "interest_basis": "Interest basis / not agreed",
+    "delay_damages": "Delay damages / none",
+    "tax_withholding": "Tax withholding / none",
+    "tax_pct": "Tax % of certified (0 = none)",
+    "delay_damages_amount": "Delay damages per claim (0 = none)",
+    "stated_price": "Stated price",
+    "completion_date": "Completion date",
+    "defects_end_date": "Defects end date",
+    "due_rule": "Due rule",
+    "rounding_rule": "Rounding",
+    "negative_net_rule": "Negative net",
+    "overpayment_rule": "Overpayment rule",
 }
 _FIELD_OPTIONS: dict[str, list[tuple[str, str]]] = {
     "due_rule": [
-        ("after_certification", "بعد اعتماد مستخلص الباطن — days after sub-claim certification"),
-        ("after_main_receipt", "بعد استلام دفعة العقد الرئيسي — days after main payment received"),
+        ("after_certification", "days after sub-claim certification"),
+        ("after_main_receipt", "days after main payment received"),
     ],
     "rounding_rule": list(ROUNDING_RULES.items()),
     "negative_net_rule": [
-        ("carry_forward_excess", "ترحيل الزيادة — carry forward excess"),
-        ("negative_payable", "صافي سالب مستحق الرد — negative payable"),
-        ("refuse_certification", "رفض الاعتماد — refuse certification"),
+        ("carry_forward_excess", "carry forward excess"),
+        ("negative_payable", "negative payable"),
+        ("refuse_certification", "refuse certification"),
     ],
     "overpayment_rule": [
         ("", "— not chosen —"),
-        ("offset_next_claim", "خصم من المستخلص الجاي — offset next claim"),
-        ("recoverable_due", "مبلغ مستحق الرد — recoverable due"),
-        ("refuse_below_paid", "رفض اعتماد أقل من المدفوع — refuse below paid"),
+        ("offset_next_claim", "offset next claim"),
+        ("recoverable_due", "recoverable due"),
+        ("refuse_below_paid", "refuse below paid"),
     ],
 }
 
@@ -116,7 +116,7 @@ def with_retry_form(
                 )
                 if text and text not in {value for value, _label in options}:
                     rendered += f"<option value='{_esc(text)}' selected>{_esc(text)}</option>"
-                control = f"<select name='{_esc(name)}'><option value=''>— اختر / choose —</option>{rendered}</select>"
+                control = f"<select name='{_esc(name)}'><option value=''>— choose —</option>{rendered}</select>"
             elif "\n" in text:
                 control = f"<textarea name='{_esc(name)}' rows='4'>{_esc(text)}</textarea>"
             else:
@@ -127,19 +127,18 @@ def with_retry_form(
     file_note = ""
     if files:
         names = ", ".join(files[name][0] for name in sorted(files))
-        file_note = f"<p>اختار الملف تاني — choose the file again: {_esc(names)}</p>" + "".join(
+        file_note = f"<p>choose the file again: {_esc(names)}</p>" + "".join(
             f"<div><label>{_esc(name)} ({_esc(files[name][0])})</label><input type='file' name='{_esc(name)}'></div>"
             for name in sorted(files)
         )
     retry = (
-        "<h2>اللي كتبته لسه هنا — Your entry is kept</h2>"
-        "<p>صلّح الغلط وابعت تاني من غير ما تعيد الكتابة — "
-        "fix the named field and send again without retyping.</p>"
+        "<h2>Your entry is kept</h2>"
+        "<p>fix the named field and send again without retyping.</p>"
         f"<form method='post' action='{_esc(path)}' "
         "enctype='multipart/form-data'>"
         + "".join(fields)
         + file_note
-        + "<button type='submit'>ابعت تاني — Send again</button></form>"
+        + "<button type='submit'>Send again</button></form>"
     )
     text = payload.decode("utf-8")
     if "</main>" in text:

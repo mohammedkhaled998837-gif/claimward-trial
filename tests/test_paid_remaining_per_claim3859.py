@@ -67,14 +67,14 @@ class PaidRemainingPerClaim3859Test(ReviewBlockerBase):
 
         # Contract page unchanged: whole-contract paid and remaining.
         contract_text = self.text(self.app.handle("GET", f"/contracts/{contract_id}"))
-        self.assertIn("المدفوع فعلًا — Actually paid: <span class='num'>6,750.00</span>", contract_text)
-        self.assertIn("الباقي — Remaining: <span class='num'>0.00</span>", contract_text)
+        self.assertIn("Actually paid: <span class='num'>6,750.00</span>", contract_text)
+        self.assertIn("Remaining: <span class='num'>0.00</span>", contract_text)
 
         # Claim 1 page and print: only allocations up to claim 1.
         for path in (f"/claims/{claim1}", f"/claims/{claim1}/print", f"/claims/{claim1}/certified"):
             text = self.text(self.app.handle("GET", path))
-            self.assertIn("المدفوع فعلًا — Actually paid: <span class='num'>4,500.00</span>", text, path)
-            self.assertIn("الباقي — Remaining: <span class='num'>0.00</span>", text, path)
+            self.assertIn("Actually paid: <span class='num'>4,500.00</span>", text, path)
+            self.assertIn("Remaining: <span class='num'>0.00</span>", text, path)
             self.assertNotIn("-2,250.00", text, path)
         csv1 = self.text(self.app.handle("GET", f"/claims/{claim1}/certified.csv"))
         self.assertIn("net_certified_cum,4500", csv1)
@@ -84,8 +84,8 @@ class PaidRemainingPerClaim3859Test(ReviewBlockerBase):
 
         # Claim 2 page and CSV: allocations up to claim 2.
         claim2_text = self.text(self.app.handle("GET", f"/claims/{claim2}"))
-        self.assertIn("المدفوع فعلًا — Actually paid: <span class='num'>6,750.00</span>", claim2_text)
-        self.assertIn("الباقي — Remaining: <span class='num'>0.00</span>", claim2_text)
+        self.assertIn("Actually paid: <span class='num'>6,750.00</span>", claim2_text)
+        self.assertIn("Remaining: <span class='num'>0.00</span>", claim2_text)
         csv2 = self.text(self.app.handle("GET", f"/claims/{claim2}/certified.csv"))
         self.assertIn("net_certified_cum,6750", csv2)
         self.assertIn("paid_actually,6750", csv2)

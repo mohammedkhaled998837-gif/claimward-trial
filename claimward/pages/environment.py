@@ -20,49 +20,47 @@ class EnvironmentMixin(PageHost):
         totals = self.store.environment_totals(contract_id, as_of.isoformat() if as_of else None)
         if as_of is None:
             as_of_note = (
-                "<p>اختار تاريخ عرض as_of عشان العلاج المتفق عليه والمتأخر "
-                "يتحكم عليه؛ من غيره مفيش حكم بالتأخير. "
-                "(Choose an as_of date to judge overdue agreed remedies; "
-                "without one no overdue judgement is made.)</p>"
+                "<p>Choose an as_of date to judge overdue agreed remedies; "
+                "without one no overdue judgement is made.</p>"
             )
             overdue = "—"
         else:
-            as_of_note = f"<p>الحكم عند {as_of.isoformat()} — judged at {as_of.isoformat()}.</p>"
+            as_of_note = f"<p>judged at {as_of.isoformat()}.</p>"
             overdue = str(totals["overdue"])
         blocks = [self._environment_block(row) for row in rows]
         body = f"""
-<h1>حماية البيئة — Environment protection</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول بياخد كل الإجراءات اللازمة لحماية البيئة في الموقع
-وبرّه، ويحدّ من الضرر والإزعاج للناس والممتلكات من التلوث
-والضوضاء ونتائج شغله؛ والانبعاثات والتصريف السطحي والصرف
-السائل وأي ملوثات تانية ماينفعش تتجاوز قيم المواصفات ولا
-قيم القوانين المطبقة. ولو حصل ضرر للبيئة أو الممتلكات أو
-إزعاج للناس في الموقع أو برّه، المقاول بيتفق مع مدير
-المشروع على الإجراءات المناسبة والمدة لعلاج البيئة المتضررة
-لرجوعها لحالتها الأولى على قد ما ينفع، وينفّذ العلاج على
-حسابه لرضا مدير المشروع (GCC 18.3). سجّل كل واقعة بنوعها
-ومكانها مختارين صراحة من غير افتراضي؛ والقياس بيتسجل كامل
-(المقاس والحد والوحدة وأساس الحد) أو فاضي كله بمعنى مش
-متقاس، ومفيش حد بيتخترع.
-المصدر: World Bank SPD Small Works GCC 18.3
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Protect the environment on and off Site; pollutants shall
-exceed neither Specification nor applicable-law values;
-damage/nuisance remedies are agreed with the PM and
-implemented at the Contractor's cost to PM satisfaction.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
+<h1>Environment protection</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor takes all necessary measures to protect the
+environment on and off the Site, and to limit damage and
+nuisance to people and property from pollution, noise and the
+results of its work; emissions, surface discharge, effluent and
+any other pollutants must not exceed the values in the
+Specification or the values in the applicable laws. If damage to
+the environment or property or nuisance to people occurs on or
+off the Site, the Contractor agrees with the Project Manager the
+appropriate measures and the period to remedy the affected
+environment to restore it to its former condition as far as
+possible, and implements the remedy at its own cost to the
+satisfaction of the Project Manager (GCC 18.3). Record each
+entry with its kind and location chosen explicitly with no
+default; a measurement is recorded in full (the measured value,
+the limit, the unit and the basis of the limit) or left entirely
+empty meaning not measured, and no limit is invented.
+Source: World Bank SPD Small Works GCC 18.3
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
 {as_of_note}
 <form method='get' action='/contracts/{contract_id}/environment'>
-<label>تاريخ العرض As of</label>
-<input name='as_of' placeholder='YYYY-MM-DD أو DD/MM/YYYY'>
-<button class='secondary'>اعرض عند التاريخ — Judge at date</button></form>
-<table><tr><th>واقفة Standing</th><th>في الموقع On Site</th>
-<th>بره الموقع Off Site</th><th>تجاوزات Exceedances</th>
-<th>داخل الحد Within limit</th><th>مش متقاسة Not measured</th>
-<th>مستنية اتفاق Awaiting agreement</th>
-<th>علاج متفق عليه Remedy agreed</th><th>علاج خلص Remedy done</th>
-<th>متأخر Overdue</th></tr>
+<label>As of</label>
+<input name='as_of' placeholder='YYYY-MM-DD or DD/MM/YYYY'>
+<button class='secondary'>Judge at date</button></form>
+<table><tr><th>Standing</th><th>On Site</th>
+<th>Off Site</th><th>Exceedances</th>
+<th>Within limit</th><th>Not measured</th>
+<th>Awaiting agreement</th>
+<th>Remedy agreed</th><th>Remedy done</th>
+<th>Overdue</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["on_site"]}</td>
 <td class='num'>{totals["off_site"]}</td>
@@ -73,111 +71,111 @@ implemented at the Contractor's cost to PM satisfaction.)</p>
 <td class='num'>{totals["remedy_agreed"]}</td>
 <td class='num'>{totals["remedy_done"]}</td>
 <td class='num'>{overdue}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش وقائع — no entries yet.</p>"}
-<div class='card'><h2>واقعة جديدة — New entry</h2>
+{"".join(blocks) or "<p>no entries yet.</p>"}
+<div class='card'><h2>New entry</h2>
 <form method='post' action='/contracts/{contract_id}/environment'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
 <select name='kind' required>
-<option value=''>اختر — choose</option>
-<option value='emission'>انبعاث — emission</option>
-<option value='surface_discharge'>تصريف سطحي — surface discharge</option>
-<option value='effluent'>صرف سائل — effluent</option>
-<option value='other_pollutant'>ملوث آخر — other pollutant</option>
-<option value='damage_nuisance'>ضرر أو إزعاج — damage or nuisance</option>
+<option value=''>choose</option>
+<option value='emission'>emission</option>
+<option value='surface_discharge'>surface discharge</option>
+<option value='effluent'>effluent</option>
+<option value='other_pollutant'>other pollutant</option>
+<option value='damage_nuisance'>damage or nuisance</option>
 </select></div>
-<div><label>المكان Location *</label>
+<div><label>Location *</label>
 <select name='location' required>
-<option value=''>اختر — choose</option>
-<option value='on_site'>في الموقع — on Site</option>
-<option value='off_site'>بره الموقع — off Site</option>
+<option value=''>choose</option>
+<option value='on_site'>on Site</option>
+<option value='off_site'>off Site</option>
 </select></div>
-<div><label>تاريخ الملاحظة Observed *</label>
-<input name='observed_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>القيمة المقاسة Measured value</label><input name='measured_value'></div>
-<div><label>قيمة الحد Limit value</label><input name='limit_value'></div>
-<div><label>الوحدة Unit</label><input name='unit'></div>
-<div><label>أساس الحد Limit basis</label>
+<div><label>Observed *</label>
+<input name='observed_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Measured value</label><input name='measured_value'></div>
+<div><label>Limit value</label><input name='limit_value'></div>
+<div><label>Unit</label><input name='unit'></div>
+<div><label>Limit basis</label>
 <select name='limit_basis'>
-<option value=''>اختر — choose</option>
-<option value='specification'>قيمة المواصفات — Specification</option>
-<option value='applicable_law'>قيمة القانون المطبق — applicable law</option>
+<option value=''>choose</option>
+<option value='specification'>Specification</option>
+<option value='applicable_law'>applicable law</option>
 </select></div>
 </div>
-<label>الوصف Description *</label>
+<label>Description *</label>
 <textarea name='description' rows='3' required></textarea>
-<button>سجل الواقعة — Record entry</button></form></div>"""
-        return page("حماية البيئة", body)
+<button>Record entry</button></form></div>"""
+        return page("Environment protection", body)
 
     def _environment_block(self, row: dict[str, Any]) -> str:
         forms = []
         if row["remedy_date"]:
             forms.append(f"""
 <form method='post' action='/environment/{row["id"]}/withdraw-completion'>
-<input name='reason' placeholder='سبب سحب إتمام العلاج Reason' required>
-<button class='secondary'>اسحب إتمام العلاج بسبب — Withdraw completion</button></form>""")
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw completion</button></form>""")
         elif row["agreed_actions"]:
             forms.append(f"""
 <form method='post' action='/environment/{row["id"]}/complete-remedy'>
 <div class='grid'>
-<div><label>تاريخ تنفيذ العلاج Remedy date *</label>
-<input name='remedy_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>مدير المشروع راضي؟ PM satisfied *</label>
+<div><label>Remedy date *</label>
+<input name='remedy_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>PM satisfied *</label>
 <select name='pm_satisfied' required>
-<option value=''>اختر — choose</option>
-<option value='yes'>أيوه، لرضاه — yes, to PM satisfaction</option>
-<option value='no'>لأ — no</option>
+<option value=''>choose</option>
+<option value='yes'>yes, to PM satisfaction</option>
+<option value='no'>no</option>
 </select></div></div>
-<button class='secondary'>سجل تنفيذ العلاج — Record remedy implemented</button></form>
+<button class='secondary'>Record remedy implemented</button></form>
 <form method='post' action='/environment/{row["id"]}/withdraw-agreement'>
-<input name='reason' placeholder='سبب سحب الاتفاق Reason' required>
-<button class='secondary'>اسحب اتفاق العلاج بسبب — Withdraw agreement</button></form>""")
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw agreement</button></form>""")
         else:
             forms.append(f"""
 <form method='post' action='/environment/{row["id"]}/agree-remedy'>
 <div class='grid'>
-<div><label>الإجراءات المتفق عليها مع مدير المشروع Agreed actions *</label>
+<div><label>Agreed actions *</label>
 <input name='agreed_actions' required></div>
-<div><label>ميعاد العلاج Remedy due *</label>
-<input name='remedy_due_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
+<div><label>Remedy due *</label>
+<input name='remedy_due_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
 </div>
-<button class='secondary'>سجل اتفاق العلاج — Record remedy agreement</button></form>
+<button class='secondary'>Record remedy agreement</button></form>
 <form method='post' action='/environment/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>الوصف Description *</label>
+<div><label>Description *</label>
 <input name='description' value='{esc(row["description"])}' required></div>
-<div><label>المقاس Measured</label>
+<div><label>Measured</label>
 <input name='measured_value' value='{esc(row["measured_value"] or "")}'></div>
-<div><label>الحد Limit</label>
+<div><label>Limit</label>
 <input name='limit_value' value='{esc(row["limit_value"] or "")}'></div>
-<div><label>الوحدة Unit</label>
+<div><label>Unit</label>
 <input name='unit' value='{esc(row["unit"] or "")}'></div>
-<div><label>أساس الحد Limit basis</label>
+<div><label>Limit basis</label>
 <select name='limit_basis'>
-<option value=''>اختر — choose</option>
-<option value='specification'>المواصفات — Specification</option>
-<option value='applicable_law'>القانون المطبق — applicable law</option>
+<option value=''>choose</option>
+<option value='specification'>Specification</option>
+<option value='applicable_law'>applicable law</option>
 </select></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الواقعة — Correct entry</button></form>""")
+<button class='secondary'>Correct entry</button></form>""")
         measurement = (
             f"{esc(row['measured_value'])} {esc(row['unit'])} / limit "
             f"{esc(row['limit_value'])} {esc(row['unit'])} "
             f"({esc(LIMIT_BASES[row['limit_basis']])})"
             if row["measured_value"] is not None
-            else "not measured — مش متقاسة"
+            else "not measured"
         )
         return f"""
-<div class='card'><h2>واقعة Entry {esc(row["reference"])}</h2>
+<div class='card'><h2>Entry {esc(row["reference"])}</h2>
 <p>{esc(KINDS[row["kind"]])} | {esc(LOCATIONS[row["location"]])} |
 observed {esc(row["observed_date"])}<br>
 {esc(row["description"])}<br>
-القياس Measurement: <strong>{measurement}</strong><br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(environment_standing(row))}</strong></p>
-{entry_card_tail("environment", row, forms, "الغِ الواقعة بسبب — Cancel entry", "استرجع الواقعة بسبب — Restore entry")}"""
+Measurement: <strong>{measurement}</strong><br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(environment_standing(row))}</strong></p>
+{entry_card_tail("environment", row, forms, "Cancel entry", "Restore entry")}"""
 
     def create_environment(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

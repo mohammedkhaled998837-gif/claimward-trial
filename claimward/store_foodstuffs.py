@@ -33,8 +33,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 SUPPLY_STATES = {
-    "arranged": "Arranged — اترتبت",
-    "not_yet": "Not yet arranged — لسه ما اترتبتش",
+    "arranged": "Arranged",
+    "not_yet": "Not yet arranged",
 }
 
 

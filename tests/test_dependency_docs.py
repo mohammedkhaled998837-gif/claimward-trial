@@ -11,12 +11,12 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HEADING = "### الاعتماديات وتدقيقها وتحديثها — Dependencies, audit and updates"
+HEADING = "## Dependencies, audit and updates"
 
 
 def docs_text() -> str:
     parts = []
-    for name in ("README.md", "docs/setup-and-running.md", "docs/README.ar.md"):
+    for name in ("README.md", "docs/setup-and-running.md"):
         parts.append((ROOT / name).read_text(encoding="utf-8"))
     return "\n".join(parts)
 
@@ -24,7 +24,8 @@ def docs_text() -> str:
 class DependencyDocsTest(unittest.TestCase):
     def test_readme_documents_pins_locks_and_audit(self) -> None:
         text = docs_text()
-        self.assertEqual(text.count(HEADING), 1)
+        setup = (ROOT / "docs" / "setup-and-running.md").read_text(encoding="utf-8")
+        self.assertEqual(setup.count(HEADING), 1)
         for needle in (
             "openpyxl==3.1.5",
             "structlog==26.1.0",
@@ -54,9 +55,7 @@ class DependencyDocsTest(unittest.TestCase):
         english = (ROOT / "docs" / "setup-and-running.md").read_text(encoding="utf-8")
         section = english.split("## Dependencies, audit and updates", 1)[1].split("\n## ", 1)[0]
         self.assertIn("not applied automatically", section)
-        arabic = (ROOT / "docs" / "README.ar.md").read_text(encoding="utf-8")
-        arabic_section = arabic.split(HEADING, 1)[1].split("\n## ", 1)[0]
-        self.assertIn("لا تُطبَّق تلقائيًا", arabic_section)
+        self.assertIn("must pass CI first", section)
 
 
 if __name__ == "__main__":

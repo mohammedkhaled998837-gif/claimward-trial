@@ -1,7 +1,7 @@
 """A missing non-date field is not refused as a missing date.
 
-The bilingual required-field refusals added for dates must not
-label a missing text, count, or money field as a date in Arabic.
+The required-field refusals added for dates must not label a
+missing text, count, or money field as a date.
 """
 
 import unittest
@@ -16,9 +16,9 @@ class RequiredFieldLabelTest(unittest.TestCase):
                 fn({}, name)
             message = str(ctx.exception)
             self.assertIn(name, message)
-            self.assertNotIn("التاريخ", message)
+            self.assertNotIn("date", message)
 
     def test_date_field_still_says_date(self):
         with self.assertRaises(ValueError) as ctx:
             date_field({}, "period_from")
-        self.assertIn("التاريخ", str(ctx.exception))
+        self.assertIn("period_from date is required", str(ctx.exception))

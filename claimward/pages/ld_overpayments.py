@@ -13,21 +13,21 @@ _CORRECTION_FIELDS = ENTRY_FIELDS[6:]
 
 def _correction_inputs() -> str:
     return """
-<div><label>حالة التصحيح Correction state *</label>
+<div><label>Correction state *</label>
 <select name='correction_state' required>
-<option value=''>اختر — choose</option>
-<option value='corrected'>اتصححت في الشهادة الجاية — corrected in next certificate</option>
-<option value='not_yet'>لسه ما اتصححتش — not yet corrected</option>
+<option value=''>choose</option>
+<option value='corrected'>corrected in next certificate</option>
+<option value='not_yet'>not yet corrected</option>
 </select></div>
-<div><label>مرجع الشهادة Certificate reference</label>
+<div><label>Certificate reference</label>
 <input name='certificate_reference'></div>
-<div><label>تاريخ الرد Repayment date</label>
+<div><label>Repayment date</label>
 <input name='repayment_date' type='date'></div>
-<div><label>فايدة % سنويًا Interest rate % per year (GCC 45.1, as typed)</label>
+<div><label>Interest rate % per year (GCC 45.1, as typed)</label>
 <input name='interest_rate_percent'></div>
-<div><label>أساس الأيام Day basis *</label>
+<div><label>Day basis *</label>
 <select name='day_basis'>
-<option value=''>اختر — choose</option>
+<option value=''>choose</option>
 <option value='365'>365</option>
 <option value='360'>360</option>
 </select></div>"""
@@ -49,72 +49,73 @@ class LdOverpaymentsMixin(PageHost):
             for currency, bucket in sorted(totals["currencies"].items())
         )
         body = f"""
-<h1>تصحيح غرامات التأخير المدفوعة زيادة — Liquidated damages overpayments</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>لو تاريخ الإتمام المقصود اتمد بعد ما غرامات التأخير اتدفعت،
-مدير المشروع بيصحح أي مبلغ مدفوع زيادة بتعديل شهادة الدفع
-الجاية، والمقاول بياخد فايدة على المبلغ الزيادة من تاريخ الدفع
-لتاريخ الرد بأسعار البند 45.1. كل سجل مبلغ زيادة واحد: مرجع
-المد وتاريخه وتاريخ دفع الغرامات والمبلغ والعملة بيتكتبوا زي
-ما هما ومفيش حاجة بتتخترع. حالة التصحيح صريحة من غير
-افتراضي: اتصححت بمرجع الشهادة وتاريخ الرد ونسبة الفايدة زي
-ما اتكتبت (الصفر بيتكتب صفر) وأساس الأيام مختار صراحة 365
-أو 360، والفايدة = المبلغ × النسبة/100 × أيام من الدفع للرد /
-الأساس، Decimal وبتتقرب نص لفوق لخانتين؛ أو لسه ما اتصححتش
-من غير أي خانات وبتتمسّى مستنية التصحيح في شهادة الدفع
-الجاية مع الفايدة ضد البند. الإجماليات لكل عملة لوحدها
-والعملات مش بتتخلط.
-المصدر: World Bank SPD Small Works GCC 51.2
+<h1>Liquidated damages overpayments</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>If the Intended Completion Date is extended after liquidated
+damages have been paid, the Project Manager corrects any
+overpayment by adjusting the next payment certificate, and the
+contractor receives interest on the overpaid amount from the
+payment date to the repayment date at the rates in clause 45.1.
+Each record is one overpayment: the extension reference and date,
+the damages paid date, the amount and the currency are written as
+they are and nothing is invented. The correction state is explicit
+with no default: corrected, with the certificate reference,
+repayment date and interest rate as typed (zero is written as
+zero) and the day basis explicitly chosen as 365 or 360, and
+interest = amount × rate/100 × days from payment to repayment /
+basis, Decimal, rounded half up to two places; or not yet
+corrected, with no fields, and it is named as awaiting correction
+in the next payment certificate with interest against the clause.
+Totals are per currency separately and currencies are not mixed.
+Source: World Bank SPD Small Works GCC 51.2
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Extension after liquidated damages paid: overpayment corrected
 in the next certificate, interest from payment to repayment at
 GCC 45.1 rates, GCC 51.2.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتصححت Corrected</th>
-<th>لسه Not yet corrected</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Corrected</th>
+<th>Not yet corrected</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["corrected"]}</td>
 <td class='num'>{totals["not_yet"]}</td></tr></table>
-<table><tr><th>العملة Currency</th><th>المدفوع زيادة Overpayment</th>
-<th>الفايدة Interest</th><th>المستحق المصحح Corrected due</th></tr>
+<table><tr><th>Currency</th><th>Overpayment</th>
+<th>Interest</th><th>Corrected due</th></tr>
 {currency_rows}</table></div>
-{"".join(blocks) or "<p>لسه مفيش غرامات مدفوعة زيادة مسجلة — no liquidated damages overpayments recorded yet.</p>"}
-<div class='card'><h2>مبلغ زيادة جديد — New overpayment</h2>
+{"".join(blocks) or "<p>no liquidated damages overpayments recorded yet.</p>"}
+<div class='card'><h2>New overpayment</h2>
 <form method='post' action='/contracts/{contract_id}/ld-overpayments'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>مرجع المد Extension reference *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Extension reference *</label>
 <input name='extension_reference' required></div>
-<div><label>تاريخ دفع الغرامات Damages paid date *</label>
+<div><label>Damages paid date *</label>
 <input name='damages_paid_date' type='date' required></div>
-<div><label>تاريخ المد Extension date *</label>
+<div><label>Extension date *</label>
 <input name='extension_date' type='date' required></div>
-<div><label>المبلغ الزيادة Overpayment amount *</label>
+<div><label>Overpayment amount *</label>
 <input name='amount' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
 {_correction_inputs()}
 </div>
-<button>سجل — Record overpayment</button></form></div>"""
-        return page("تصحيح غرامات التأخير المدفوعة زيادة", body)
+<button>Record overpayment</button></form></div>"""
+        return page("Liquidated damages overpayments", body)
 
     def _ld_overpayment_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["extension_reference"])}</h2>
-<p>المبلغ الزيادة Overpayment: {esc(row["amount"])} {esc(row["currency"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(ld_overpayment_standing(row))}</strong></p>
+<p>Overpayment: {esc(row["amount"])} {esc(row["currency"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(ld_overpayment_standing(row))}</strong></p>
 <form method='post' action='/ld-overpayments/{row["id"]}/correct'>
 <div class='grid'>
 {_correction_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الحالة — Correct correction state</button></form>
+<button class='secondary'>Correct correction state</button></form>
 <form method='post' action='/ld-overpayments/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

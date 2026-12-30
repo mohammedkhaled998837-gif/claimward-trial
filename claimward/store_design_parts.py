@@ -37,12 +37,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 DESIGN_BASES = {
-    "contractor_design": (
-        "Contract specifies Contractor designs this part (GCC 15.2) — العقد بيحدد إن المقاول يصمم الجزء ده"
-    ),
-    "construct_only": (
-        "construct and install per Specification and Drawings (GCC 15.1) — تنفيذ وتركيب حسب المواصفات والرسومات بس"
-    ),
+    "contractor_design": ("Contract specifies Contractor designs this part (GCC 15.2)"),
+    "construct_only": ("construct and install per Specification and Drawings (GCC 15.1)"),
 }
 
 CONSIDERATIONS = {

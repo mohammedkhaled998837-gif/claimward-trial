@@ -15,10 +15,51 @@ stay out of the certified totals and are named with their claimed
 amount, superseded versions are excluded so nothing counts twice,
 CSV one row per claim. A returned version is
 named returned and kept out of the pending total.)
-عليه. (Variation instruction aging: each VO carries the
+(Variation instruction aging: each VO carries the
 instruction date the engineer records, blank named undated; at a
 declared as-of the unapproved orders age from that date with value
 at risk from their lines, an unpriced new-item line is named and
 kept out of the sum, approved orders show approval lag, withdrawn
 are excluded and counted, CSV requires the as-of. Variations are
 GCC 42 in the SPD above; no approval deadline is invented.)
+From the home screen: **All contracts** and **Workload**, as of a
+date you choose — the field is blank and no "today" is assumed.
+Each currency sits in its own block with its own subtotal, and
+there is never a total across currencies. Each contract shows the
+original and revised values, the certified amount and its
+percentage of the revised value with the denominator printed, the
+claimed-but-uncertified amount on its own (it enters neither the
+amount due nor the overdue), retention, the remaining advance,
+damages, net, paid, remaining, overdue, and not yet due; under each
+contract its tranches: the claim, its certificate date, its due
+date (the certificate plus that contract's own payment days), its
+net, the amount allocated, the remaining, and the days late — the
+due date itself is not late. Text cells in the all-contracts CSV
+are protected from spreadsheet formulas as in the claim CSV: any
+cell beginning with `-`, `=`, `+`, or `@` is written with a quote
+before it so it is never calculated as a formula.
+
+Owner payments are recorded from the contract page with a unique
+reference and an explicit allocation to certified claims summing to
+exactly the payment amount, with no automatic FIFO; the same
+reference twice is refused and the totals do not change, and a
+reversal or an allocation correction takes a written reason with
+the history kept. Archiving a contract and unarchiving it take a
+reason, and the filter state is printed on the screen and in the
+CSV. An archived contract accepts no new work and no change to
+existing work — no claim, payment, variation order, BOQ import,
+subcontractor, claim event, settings change, quantity edit,
+submission, or certification — a refusal named as archiving, with
+nothing recorded, until it is unarchived from the contract page, so
+work never lands hidden outside all contracts. Reading, reports,
+backup, and unarchiving itself keep working.
+
+Workload shows, for each engineer and consultant, their contracts,
+drafts, claims awaiting certification, the oldest wait, the overdue
+tranches, and the deadlines falling within 90 days. The
+hand-calculated figures are in `fixtures/multi-contract/` (EGP
+overdue 223,750.00 as of 2027-05-15, and USD on its own) and the
+design in `docs/multi-contract-design.md`. Source of the payment
+rule: the payment-days setting from your contract (SPD GCC 45:
+28 days in the template, and FAR 52.232-27: 14 days — the program
+uses the number you entered, not the template number).

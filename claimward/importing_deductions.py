@@ -120,9 +120,7 @@ def parse_deductions(
         ]
         reason = " — ".join(reason_parts)
         if not reason:
-            row_errors.append(
-                "missing reason (سبب الخصم) — empty cell; a deduction without a written reason is not recorded"
-            )
+            row_errors.append("missing reason — empty cell; a deduction without a written reason is not recorded")
         if qty == 0 and amount == 0 and not row_errors:
             row_errors.append("deduction has neither quantity nor amount")
         if row_errors:

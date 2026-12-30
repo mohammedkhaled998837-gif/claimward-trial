@@ -30,7 +30,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import choice_field, reason_field, required_field
-from .store_identity import field_date, identity_key, name_too_long, reason_too_long
+from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import get_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
@@ -74,7 +74,7 @@ def _create_adjudicator_appointment(self: Store, contract_id: int, fields: dict[
             raise ValueError(too_long)
         occasion = _choice(fields, "occasion", OCCASIONS)
         occasion_date = field_date(fields, "occasion_date", required=True)
-        assert occasion_date is not None
+        occasion_date = present(occasion_date, "occasion_date")
         dup = next(
             (
                 a
@@ -125,7 +125,7 @@ def _record_adjudicator_request(self: Store, appointment_id: int, fields: dict[s
         if too_long:
             raise ValueError(too_long)
         received = field_date(fields, "request_received_date", required=True)
-        assert received is not None
+        received = present(received, "received")
         if received < date.fromisoformat(row["occasion_date"]):
             raise ValueError(
                 f"request received {received.isoformat()} is before the occasion"
@@ -184,7 +184,7 @@ def _record_adjudicator_appointment(self: Store, appointment_id: int, fields: di
             raise ValueError(too_long)
         appointed_by = _choice(fields, "appointed_by", APPOINTED_BY)
         appointed = field_date(fields, "appointed_date", required=True)
-        assert appointed is not None
+        appointed = present(appointed, "appointed")
         if appointed < date.fromisoformat(row["occasion_date"]):
             raise ValueError(
                 f"appointed {appointed.isoformat()} is before the occasion"

@@ -32,23 +32,23 @@ def _options(choices: dict[str, str]) -> str:
 
 def _response_inputs() -> str:
     return f"""
-<div><label>حالة الرد Response state *</label>
+<div><label>Response state *</label>
 <select name='response_state' required>
-<option value=''>اختر — choose</option>{_options(RESPONSE_STATES)}
+<option value=''>Choose</option>{_options(RESPONSE_STATES)}
 </select></div>
-<div><label>تاريخ الرد Response date</label>
+<div><label>Response date</label>
 <input name='response_date' type='date'></div>
-<div><label>مرجع شهادة فترة العيوب Defects Liability Certificate reference</label>
+<div><label>Defects Liability Certificate reference</label>
 <input name='dlc_reference'></div>
-<div><label>المبلغ النهائي Final amount</label>
+<div><label>Final amount</label>
 <input name='final_amount'></div>
-<div><label>مرجع جدول التصحيحات Schedule reference</label>
+<div><label>Schedule reference</label>
 <input name='schedule_reference'></div>
-<div><label>نطاق التصحيحات أو الإضافات Schedule scope</label>
+<div><label>Schedule scope</label>
 <input name='schedule_scope'></div>
-<div><label>تاريخ إعادة التقديم Resubmitted date</label>
+<div><label>Resubmitted date</label>
 <input name='resubmitted_date' type='date'></div>
-<div><label>مرجع شهادة الدفع Payment certificate reference</label>
+<div><label>Payment certificate reference</label>
 <input name='payment_certificate_reference'></div>"""
 
 
@@ -67,35 +67,30 @@ class FinalAccountsMixin(PageHost):
             f"{esc(currency)} {esc(str(amount))}" for currency, amount in sorted(totals["final_by_currency"].items())
         )
         body = f"""
-<h1>الحساب الختامي — Final account submissions</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول بيقدم لمدير المشروع حساب مفصّل بإجمالي المبلغ اللي
-شايفه مستحق تحت العقد قبل نهاية فترة ضمان العيوب. ومدير
-المشروع بيصدر شهادة فترة العيوب ويعتمد أي دفع نهائي مستحق
-خلال 56 يوم من استلام حساب المقاول لو الحساب صح وكامل؛ ولو
-مش كده بيصدر خلال 56 يوم جدول بيحدد نطاق التصحيحات أو
-الإضافات اللازمة. ولو الحساب الختامي لسه مش مرضي بعد إعادة
-تقديمه، مدير المشروع بيقرر المبلغ المستحق ويصدر شهادة دفع
-(GCC 59.1). حالة الرد بتتختار صراحة من غير افتراضي،
-والتقديم بعد نهاية الفترة والرد بعد مهلة الـ56 يوم بيتمسّوا
-ضد البند بالأيام بالظبط.
-المصدر: World Bank SPD Small Works GCC 59.1
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The Contractor supplies a detailed account of the total
-amount he considers payable before the end of the Defects
-Liability Period; the Project Manager issues a Defects
-Liability Certificate and certifies any final payment due
-within 56 days if the account is correct and complete, or
-issues within 56 days a schedule of the corrections or
-additions necessary; if still unsatisfactory after
+<h1>Final account submissions</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor supplies the Project Manager with a detailed
+account of the total amount he considers payable under the
+Contract before the end of the Defects Liability Period. The
+Project Manager issues a Defects Liability Certificate and
+certifies any final payment due within 56 days of receiving
+the Contractor's account if the account is correct and
+complete; otherwise he issues within 56 days a schedule
+specifying the scope of the corrections or additions
+necessary. If the final account is still unsatisfactory after
 resubmission, the Project Manager decides the amount payable
-and issues a payment certificate, GCC 59.1.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>منتظرة Awaiting</th>
-<th>اتعتمدت Certified</th><th>جدول تصحيحات Corrections</th>
-<th>قرار مدير المشروع PM decided</th>
-<th>تقديم متأخر Submitted late</th>
-<th>رد متأخر Response late</th></tr>
+and issues a payment certificate (GCC 59.1). The response
+state is chosen explicitly with no default, and submission
+after the end of the period and response after the 56-day
+deadline are named against the clause with the exact days.
+Source: World Bank SPD Small Works GCC 59.1
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Awaiting</th>
+<th>Certified</th><th>Corrections</th>
+<th>PM decided</th>
+<th>Submitted late</th>
+<th>Response late</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["awaiting"]}</td>
 <td class='num'>{totals["certified"]}</td>
@@ -103,60 +98,58 @@ and issues a payment certificate, GCC 59.1.)</p>
 <td class='num'>{totals["pm_decided"]}</td>
 <td class='num'>{totals["submitted_late"]}</td>
 <td class='num'>{totals["response_late"]}</td></tr></table>
-<p>المطالب بيه بالعملة Claimed by currency: {claimed or "—"}<br>
-النهائي بالعملة Final by currency: {final or "—"}</p></div>
-{"".join(blocks) or "<p>لسه مفيش حسابات ختامية — no final account submissions yet.</p>"}
-<div class='card'><h2>حساب ختامي جديد — New final account submission</h2>
+<p>Claimed by currency: {claimed or "—"}<br>
+Final by currency: {final or "—"}</p></div>
+{"".join(blocks) or "<p>No final account submissions yet.</p>"}
+<div class='card'><h2>New final account submission</h2>
 <form method='post' action='/contracts/{contract_id}/final-accounts'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>تاريخ التقديم Submitted date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Submitted date *</label>
 <input name='submitted_date' type='date' required></div>
-<div><label>نهاية فترة ضمان العيوب Defects Liability Period end *</label>
+<div><label>Defects Liability Period end *</label>
 <input name='dlp_end_date' type='date' required></div>
-<div><label>إجمالي المطالب بيه Claimed total *</label>
+<div><label>Claimed total *</label>
 <input name='claimed_amount' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
 {_response_inputs()}
 </div>
-<button>سجل — Record submission</button></form></div>"""
-        return page("الحساب الختامي", body)
+<button>Record submission</button></form></div>"""
+        return page("Final account submissions", body)
 
     def _account_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>اتقدم Submitted: {esc(row["submitted_date"])} — نهاية فترة
-العيوب Defects Liability Period end: {esc(row["dlp_end_date"])}<br>
-المطالب بيه Claimed: {esc(row["claimed_amount"])}
+<p>Submitted: {esc(row["submitted_date"])} — Defects Liability
+Period end: {esc(row["dlp_end_date"])}<br>
+Claimed: {esc(row["claimed_amount"])}
 {esc(row["currency"])}<br>
-مهلة الرد 56 يوم Response deadline:
+Response deadline (56 days):
 {esc(response_deadline(row["submitted_date"]))}<br>
-حالة الرد Response:
+Response:
 {esc(RESPONSE_STATES.get(row["response_state"], row["response_state"]))}
 {esc(row["response_date"])}<br>
-شهادة فترة العيوب Defects Liability Certificate:
+Defects Liability Certificate:
 {esc(row["dlc_reference"])}<br>
-المبلغ النهائي Final amount: {esc(row["final_amount"])}
+Final amount: {esc(row["final_amount"])}
 {esc(row["currency"])}<br>
-جدول التصحيحات Schedule: {esc(row["schedule_reference"])}
+Schedule: {esc(row["schedule_reference"])}
 — {esc(row["schedule_scope"])}<br>
-إعادة التقديم Resubmitted: {esc(row["resubmitted_date"])} —
-شهادة الدفع Payment certificate:
+Resubmitted: {esc(row["resubmitted_date"])} —
+Payment certificate:
 {esc(row["payment_certificate_reference"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(final_account_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(final_account_standing(row))}</strong></p>
 <form method='post' action='/final-accounts/{row["id"]}/correct'>
 <div class='grid'>
 {_response_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح حالة الرد — Correct response state</button></form>
+<button class='secondary'>Correct response state</button></form>
 <form method='post' action='/final-accounts/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

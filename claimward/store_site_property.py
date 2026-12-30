@@ -30,17 +30,17 @@ if TYPE_CHECKING:
     from .store import Store
 
 PROPERTY_KINDS = {
-    "materials": "Materials on the Site — خامات في الموقع",
-    "plant": "Plant — معدات رئيسية",
-    "equipment": "Equipment — معدات",
-    "temporary_works": "Temporary Works — أعمال مؤقتة",
-    "works": "Works — الأعمال",
+    "materials": "Materials on the Site",
+    "plant": "Plant",
+    "equipment": "Equipment",
+    "temporary_works": "Temporary Works",
+    "works": "Works",
 }
 
 OUTCOMES = {
-    "no_termination": "no termination yet — لسه مفيش إنهاء",
-    "contractor_default": ("terminated because of the Contractor's default — إنهاء بسبب إخلال المقاول"),
-    "other_termination": "terminated for another reason — إنهاء لسبب تاني",
+    "no_termination": "no termination yet",
+    "contractor_default": "terminated because of the Contractor's default",
+    "other_termination": "terminated for another reason",
 }
 
 

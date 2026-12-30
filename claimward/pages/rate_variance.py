@@ -24,86 +24,85 @@ class RateVarianceMixin(PageHost):
         losing = ""
         if totals["losing"]:
             losing = (
-                "<p class='warn'>بنود خسرانة — التكلفة الفعلية فوق سعر "
-                "المقايسة — losing items: " + esc(", ".join(totals["losing"])) + "</p>"
+                "<p class='warn'>Losing items — actual cost above the tender rate: "
+                + esc(", ".join(totals["losing"]))
+                + "</p>"
             )
         blocks = []
         for r in rows:
             if r["actual_unit_cost"] is None:
-                actual = "لسه ما اتسجلتش — not recorded"
+                actual = "not recorded"
                 variance = "—"
                 forms = (
                     f"""
 <form method='post' action='/rate-variance/{r["record_id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع التكلفة الملغية بسبب — Restore cancelled</button></form>"""
+<input name='reason' placeholder='Restore reason' required>
+<button class='secondary'>Restore cancelled cost with a reason</button></form>"""
                     if r["record_id"]
                     else ""
                 )
             else:
-                actual = f"{r['actual_unit_cost']:,.2f} (حتى as of {esc(r['as_of'])})"
+                actual = f"{r['actual_unit_cost']:,.2f} (as of {esc(r['as_of'])})"
                 variance = f"{r['variance_per_unit']:+,.2f}" + (
                     f" ({r['margin_percent']:+}%)" if r["margin_percent"] is not None else ""
                 )
                 forms = f"""
 <form method='post' action='/rate-variance/{r["record_id"]}/correct'>
-<input name='actual_unit_cost' placeholder='تكلفة فعلية مصححة — corrected actual' required>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+<input name='actual_unit_cost' placeholder='Corrected actual cost' required>
+<input name='reason' placeholder='Correction reason' required>
+<button class='secondary'>Correct with a reason</button></form>
 <form method='post' action='/rate-variance/{r["record_id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
-            measured = (
-                "لسه مفيش حصر — no claim line yet"
-                if r["measured_qty"] is None
-                else f"{r['measured_qty']} {esc(r['unit'])}"
-            )
+<input name='reason' placeholder='Cancellation reason' required>
+<button class='secondary'>Cancel with a reason</button></form>"""
+            measured = "no claim line yet" if r["measured_qty"] is None else f"{r['measured_qty']} {esc(r['unit'])}"
             blocks.append(f"""
 <div class='card'><h2>{esc(r["code"])} — {esc(r["description"])}</h2>
-<p>سعر المقايسة Tender rate: {r["tender_rate"]:,.2f} {currency} / {esc(r["unit"])}<br>
-التكلفة الفعلية Actual unit cost: {actual}<br>
-الفرق لكل وحدة Variance per unit: {variance}<br>
-الكمية المحصورة Measured qty (latest claim): {measured}<br>
-قيمة المقايسة للمحصور Tender value measured: {_money(r["tender_value_measured"])} |
-التكلفة الفعلية للمحصور Actual cost measured: {_money(r["actual_cost_measured"])} |
-الهامش على المحصور Margin measured: {_money(r["margin_measured"])}</p>
+<p>Tender rate: {r["tender_rate"]:,.2f} {currency} / {esc(r["unit"])}<br>
+Actual unit cost: {actual}<br>
+Variance per unit: {variance}<br>
+Measured qty (latest claim): {measured}<br>
+Tender value measured: {_money(r["tender_value_measured"])} |
+Actual cost measured: {_money(r["actual_cost_measured"])} |
+Margin measured: {_money(r["margin_measured"])}</p>
 {forms}
 {f"<p><small>{esc(r['history'])}</small></p>" if r["history"] else ""}</div>""")
         body = f"""
-<h1>فرق سعر المقايسة عن التكلفة الفعلية — Rate variance</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/rate-variance.csv'>تصدير CSV — Export</a></p>
-<p>المهندس بيسجل التكلفة الفعلية لكل وحدة من بند المقايسة من
-سجلات التكلفة بتاعته، بتاريخها — البرنامج ما بيخترعش تكلفة،
-والخانة الفاضية بتترفض باسمها، والبند اللي لسه مالوش تكلفة
-مسجلة بيتمسّى not recorded ومش بيتحسب صفر. الفرق لكل وحدة =
-سعر المقايسة ناقص التكلفة الفعلية، ونسبة الهامش من سعر
-المقايسة، والكمية المحصورة هي آخر كمية تراكمية في المستخلصات،
-والهامش على المحصور = الفرق × الكمية المحصورة. البند اللي
-تكلفته فوق سعره بيتمسّى خسران باسمه.
+<h1>Tender rate against actual cost — Rate variance</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/rate-variance.csv'>Export CSV</a></p>
+<p>The engineer records the actual unit cost for each BOQ
+item from his cost records, with its date — the program does
+not invent a cost, an empty field is refused by name, and an
+item with no recorded cost yet is named not recorded and is
+not counted as zero. Variance per unit = tender rate minus
+actual unit cost, margin percent is from the tender rate,
+the measured quantity is the latest cumulative quantity in
+the claims, and margin on measured work = variance ×
+measured quantity. An item whose cost is above its rate is
+named a losing item by name.
 (Tender rate against the actual unit cost the engineer writes from
 his cost records; variance and margin percent per unit, measured
 quantity from the latest claim, margin on measured work, losing
 items named, unrecorded items never zero.)</p>
-<p>مسجلة Recorded: {totals["recorded"]} |
-لسه ما اتسجلتش Not recorded: {totals["not_recorded"]}<br>
-قيمة المقايسة للمحصور Tender value measured: {_money(totals["tender_value_measured"])} {currency} |
-التكلفة الفعلية للمحصور Actual cost measured: {_money(totals["actual_cost_measured"])} |
-الهامش على المحصور Margin measured: {_money(totals["margin_measured"])}</p>
+<p>Recorded: {totals["recorded"]} |
+Not recorded: {totals["not_recorded"]}<br>
+Tender value measured: {_money(totals["tender_value_measured"])} {currency} |
+Actual cost measured: {_money(totals["actual_cost_measured"])} |
+Margin measured: {_money(totals["margin_measured"])}</p>
 {losing}
-{"".join(blocks) or "<p>لسه مفيش بنود مقايسة.</p>"}
-<div class='card'><h2>تكلفة فعلية جديدة — New actual unit cost</h2>
+{"".join(blocks) or "<p>No BOQ items yet.</p>"}
+<div class='card'><h2>New actual unit cost</h2>
 <form method='post' action='/contracts/{contract_id}/rate-variance'>
 <div class='grid'>
-<div><label>بند المقايسة BOQ item *</label><input name='boq_code' required></div>
-<div><label>التكلفة الفعلية للوحدة Actual unit cost *</label>
+<div><label>BOQ item *</label><input name='boq_code' required></div>
+<div><label>Actual unit cost *</label>
 <input name='actual_unit_cost' required></div>
-<div><label>حتى تاريخ As of *</label>
+<div><label>As of *</label>
 <input name='as_of' placeholder='YYYY-MM-DD' required></div>
-<div><label>ملحوظة Note</label>
-<input name='note' placeholder='من سجلات التكلفة — cost records'></div>
-</div><button>سجل التكلفة — Record actual cost</button></form></div>"""
-        return page("فرق سعر المقايسة", body)
+<div><label>Note</label>
+<input name='note' placeholder='From cost records'></div>
+</div><button>Record actual cost</button></form></div>"""
+        return page("Rate variance", body)
 
     def create_rate_variance(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

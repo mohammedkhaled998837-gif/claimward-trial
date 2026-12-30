@@ -15,14 +15,9 @@ from typing import Any
 from .money import ZERO, Rounding, parse_decimal
 
 PRICE_ADJUSTMENT_BASES = {
-    "off": "مفيش فروق أسعار في العقد — no price adjustment in this contract",
-    "spd-gcc49-formula": (
-        "معادلة GCC 49: Pc = A + Σ B·Im/Io (World Bank SPD) — SPD GCC 49 formula Pc = A + sum B*Im/Io"
-    ),
-    "far-negotiated": (
-        "مبلغ متفاوض عليه ببند FAR 52.216-2/-4 يدخله المستخدم بسبب — "
-        "FAR 52.216-2/-4 negotiated amount entered by the user"
-    ),
+    "off": "no price adjustment in this contract",
+    "spd-gcc49-formula": "SPD GCC 49 formula Pc = A + sum B*Im/Io (World Bank SPD)",
+    "far-negotiated": "FAR 52.216-2/-4 negotiated amount entered by the user with a reason",
 }
 
 
@@ -120,9 +115,7 @@ def price_adjustment(
             "pc": None,
             "adjusted": rnd.money(gross_before),
             "adjustment": Decimal("0.00"),
-            "label": "أساس فروق الأسعار مش مسجل في إعدادات العقد — "
-            "price adjustment basis not recorded; correct "
-            "the contract settings, nothing was adjusted",
+            "label": "price adjustment basis not recorded; correct the contract settings, nothing was adjusted",
         }
     raise ValueError(f"unknown price adjustment basis: {basis!r}")
 
@@ -199,23 +192,18 @@ def stale_price_index_errors(contract: dict[str, Any] | None, period_from: objec
         month = index_month(row["period"])
         if month is None:
             errors.append(
-                f"فترة مؤشر {name} مكتوبة «{row['period']}» ومش مفهومة "
-                f"كشهر — اكتبها YYYY-MM (مثل {to_month}) في إعدادات "
-                f"العقد؛ فترة المستخلص {period_from} ← {period_to}. "
-                f"Index period for {name} is {row['period']!r}, not a "
-                f"YYYY-MM month; claim period is {period_from} to "
+                f"Index period for {name} is written {row['period']!r} and is not "
+                f"understood as a month — write it as YYYY-MM (for example {to_month}) "
+                f"in the contract settings; claim period is {period_from} to "
                 f"{period_to}. Nothing was applied."
             )
         elif not from_month <= month <= to_month:
             errors.append(
-                f"مؤشر {name} فترته {month} مش فترة المستخلص "
-                f"{from_month} ← {to_month} ({period_from} ← "
-                f"{period_to}) — مؤشر شهر تاني (stale index month) "
-                f"مش هيتطبّق في السر؛ حدّث المؤشرات لفترة المستخلص "
-                f"في إعدادات العقد. Index {name} period {month} is "
-                f"outside the claim period {from_month} to {to_month} "
-                f"({period_from} to {period_to}); update the index "
-                f"inputs for the claim month. Nothing was applied."
+                f"Index {name} period {month} is outside the claim period "
+                f"{from_month} to {to_month} ({period_from} to {period_to}) — "
+                f"an index for another month (stale index month) will not be "
+                f"applied silently; update the index inputs for the claim period "
+                f"in the contract settings. Nothing was applied."
             )
     return errors
 
@@ -255,9 +243,7 @@ def far_epa_check(
     if agg > cap:
         ok = False
         messages.append(
-            f"{clause}: aggregate increases {agg} exceed the 10% cap "
-            f"{cap} of original unit price {unit} by {agg - cap} — "
-            "الزيادة المجمعة عدّت حد 10% من سعر الوحدة الأصلي"
+            f"{clause}: aggregate increases {agg} exceed the 10% cap {cap} of original unit price {unit} by {agg - cap}"
         )
     else:
         messages.append(f"{clause}: aggregate increases {agg} within the 10% cap {cap} of original unit price {unit}")
@@ -267,8 +253,7 @@ def far_epa_check(
             ok = False
             messages.append(
                 f"far-52.216-4: net change {net} is below the 3% floor "
-                f"{floor} of total contract price {total} — no adjustment; "
-                "صافي التغيير أقل من حد 3% من إجمالي قيمة العقد"
+                f"{floor} of total contract price {total} — no adjustment"
             )
         else:
             messages.append(

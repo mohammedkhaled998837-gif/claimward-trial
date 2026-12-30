@@ -4,8 +4,9 @@ Numbered fields (``current_1``, ``alloc_1``, ``qty_1``, ``sheet_1``,
 ``line_qty_1``, ``line_rate_1``)
 are read back by their canonical ASCII name only.  A typed value
 under any other spelling of the same number -- Arabic-Indic digits
-(``current_١``), superscript digits, a leading zero (``qty_01``), a
-sign or separator (``alloc_+1``), or a numeric character that is not
+(``current_`` followed by an Arabic-Indic digit), superscript digits,
+a leading zero (``qty_01``), a sign or separator (``alloc_+1``), or a
+numeric character that is not
 a digit at all, such as a Chinese or Roman numeral (``current_一``,
 ``cum_Ⅻ``) or a vulgar fraction (``alloc_½``) -- would otherwise be dropped
 unnamed while the canonical value saves, so it is refused naming the
@@ -69,9 +70,7 @@ def noncanonical_numbered_field_error(
         return None
     canonical = f"{prefix}_{canonical_digits}" if canonical_digits is not None else f"{prefix}_<id>"
     return (
-        f"خانة {field} فيها قيمة {entered}، والصيغة دي مش اللي "
-        f"البرنامج بيقراها ({canonical}) فالقيمة كانت هتختفي من "
-        f"غير اسم — {noun} field {field}={entered} is not the "
+        f"{noun} field {field}={entered} is not the "
         f"canonical spelling {canonical}; only the canonical field "
         f"is read, so the value would vanish unnamed. "
         f"{nothing_saved}."

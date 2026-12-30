@@ -2,11 +2,10 @@
 
 Hand figures: main item 03.01 certified cumulative = 80 (claim 1).
 Subcontractor measured/certified quantity = 110 on the same main item.
-110 > 80, excess = 30. Certifying must warn with both quantities in
-Arabic and English and proceed only with the confirm checkbox AND a
-written reason, saved (migration 184) and shown on the sub-claim page
-and in the contract audit history; otherwise it is refused in Arabic
-and English and nothing is saved.
+110 > 80, excess = 30. Certifying must warn with both quantities and
+proceed only with the confirm checkbox AND a written reason, saved
+(migration 184) and shown on the sub-claim page and in the contract
+audit history; otherwise it is refused and nothing is saved.
 """
 
 import sqlite3
@@ -67,18 +66,23 @@ class SubOverAllocation4097Test(unittest.TestCase):
         form.update(extra or {})
         return self.h.post(f"/subclaims/{claim_id}/certify", form)
 
-    def test_page_warns_both_quantities_arabic_english_with_confirm_and_reason(self):
+    def test_page_warns_both_quantities_with_confirm_and_reason(self):
         _, claim_id = self.submitted_sub_claim_above_owner()
         status, text = self.h.get(f"/subclaims/{claim_id}")
         self.assertEqual(status, 200)
         self.assertIn("110", text)
         self.assertIn("80", text)
-        self.assertIn("تحذير", text)
+        self.assertIn(
+            "warning: main item 03.01 subcontractor cumulative quantity "
+            "would be 110.000, above the owner certified cumulative "
+            "quantity 80.000, excess 30.000",
+            text,
+        )
         self.assertIn("warning", text.lower())
         self.assertIn("confirm_over_allocation", text)
         self.assertIn("over_allocation_reason", text)
 
-    def test_refused_without_confirm_or_reason_arabic_english_nothing_saved(self):
+    def test_refused_without_confirm_or_reason_nothing_saved(self):
         _, claim_id = self.submitted_sub_claim_above_owner()
         for extra in (
             {},
@@ -91,7 +95,12 @@ class SubOverAllocation4097Test(unittest.TestCase):
             self.assertEqual(status, 400, text)
             self.assertIn("110", text)
             self.assertIn("80", text)
-            self.assertIn("رفض", text)
+            self.assertIn(
+                "refused: certifying above the owner quantity needs the "
+                "confirm_over_allocation checkbox and a written "
+                "over_allocation_reason; nothing was saved",
+                text,
+            )
             self.assertIn("refused", text.lower())
             claim = self.store.get_sub_claim(claim_id)
             self.assertEqual(claim["status"], "submitted")

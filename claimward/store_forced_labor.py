@@ -34,13 +34,13 @@ if TYPE_CHECKING:
     from .store import Store
 
 EMPLOYERS = {
-    "contractor": "contractor — المقاول",
-    "subcontractor": "subcontractor — مقاول باطن",
+    "contractor": "contractor",
+    "subcontractor": "subcontractor",
 }
 
 INCIDENT_FORMS = {
-    "forced_labor": "forced labor — عمالة قسرية",
-    "trafficking": "trafficking in persons — اتجار بالأشخاص",
+    "forced_labor": "forced labor",
+    "trafficking": "trafficking in persons",
 }
 
 

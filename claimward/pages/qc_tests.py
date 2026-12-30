@@ -9,9 +9,9 @@ from .common import Form, PageHost, Response, _first, _safe_csv_cell, error_page
 from .register import csv_open
 
 _VERDICT_AR = {
-    "pass": "ناجح — pass",
-    "fail": "راسب — fail",
-    "pending": "النتيجة لسه ما جتش — pending",
+    "pass": "pass",
+    "fail": "fail",
+    "pending": "pending",
 }
 
 
@@ -22,104 +22,104 @@ class QcTestsMixin(PageHost):
             return error_page(["contract not found"], status=404)
         tests = self.store.list_qc_tests(contract_id)
         totals = self.store.qc_test_totals(contract_id)
-        by_item = "، ".join(
-            f"{esc(code)}: {v['standing']} (راسب {v['failed']})" for code, v in sorted(totals["by_item"].items())
+        by_item = ", ".join(
+            f"{esc(code)}: {v['standing']} (failed {v['failed']})" for code, v in sorted(totals["by_item"].items())
         )
         failed = ""
         if totals["failed_refs"]:
-            failed = "<p class='warn'>اختبارات راسبة واقفة — failed: " + esc(", ".join(totals["failed_refs"])) + "</p>"
+            failed = "<p class='warn'>failed: " + esc(", ".join(totals["failed_refs"])) + "</p>"
         blocks = []
         for t in tests:
             forms = ""
             if t["status"] == "standing" and t["verdict"] == "pending":
                 forms = f"""
 <form method='post' action='/qc-tests/{t["id"]}/result'>
-<input name='measured_value' placeholder='القيمة المقاسة — measured' required>
-<input name='test_date' placeholder='تاريخ الاختبار YYYY-MM-DD' required>
-<button>سجل النتيجة — Record result</button></form>"""
+<input name='measured_value' placeholder='measured' required>
+<input name='test_date' placeholder='Test date YYYY-MM-DD' required>
+<button>Record result</button></form>"""
             if t["status"] == "standing":
                 forms += f"""
 <form method='post' action='/qc-tests/{t["id"]}/correct'>
-<input name='measured_value' placeholder='قيمة مصححة — corrected measured' required>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+<input name='measured_value' placeholder='corrected measured' required>
+<input name='reason' placeholder='correction reason' required>
+<button class='secondary'>Correct</button></form>
 <form method='post' action='/qc-tests/{t["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='cancellation reason' required>
+<button class='secondary'>Cancel</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/qc-tests/{t["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
-            comparison = "على الأقل at least" if t["comparison"] == "at_least" else "على الأكثر at most"
+<input name='reason' placeholder='restoration reason' required>
+<button class='secondary'>Restore</button></form>"""
+            comparison = "at least" if t["comparison"] == "at_least" else "at most"
             measured = (
                 f"{esc(t['measured_value'])} {esc(t['unit'])}"
-                f" (فرق margin {t['margin']:+}"
-                + (
-                    f"، {t['percent_of_required']}% من المطلوب of required)"
-                    if t["percent_of_required"] is not None
-                    else ")"
-                )
+                f" (margin {t['margin']:+}"
+                + (f", {t['percent_of_required']}% of required)" if t["percent_of_required"] is not None else ")")
                 if t["measured_value"]
-                else "لسه — not recorded yet"
+                else "not recorded yet"
             )
             blocks.append(f"""
 <div class='card'><h2>{esc(t["reference"])} — {esc(t["material"])}</h2>
-<p>الحكم Verdict: <strong>{_VERDICT_AR[t["verdict"]]}</strong>
-{f" (ملغي — {esc(t['status'])})" if t["status"] != "standing" else ""}<br>
-بند المقايسة BOQ item: {esc(t["boq_code"])} | المكان Location: {esc(t["location"])}<br>
-المطلوب من المواصفات Required: {comparison} {esc(t["required_value"])} {esc(t["unit"])}<br>
-المقاس Measured: {measured}<br>
-العينة Sample: {esc(t["sample_date"])}
-{f" | الاختبار Test: {esc(t['test_date'])}" if t["test_date"] else ""}</p>
+<p>Verdict: <strong>{_VERDICT_AR[t["verdict"]]}</strong>
+{f" ({esc(t['status'])})" if t["status"] != "standing" else ""}<br>
+BOQ item: {esc(t["boq_code"])} | Location: {esc(t["location"])}<br>
+Required: {comparison} {esc(t["required_value"])} {esc(t["unit"])}<br>
+Measured: {measured}<br>
+Sample: {esc(t["sample_date"])}
+{f" | Test: {esc(t['test_date'])}" if t["test_date"] else ""}</p>
 {forms}
 <p><small>{esc(t["history"])}</small></p></div>""")
         body = f"""
-<h1>اختبارات الجودة — مكعبات خرسانة ومواد — QC tests</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/qc-tests.csv'>تصدير CSV — Export</a></p>
-<p>المهندس بيسجل اختبارات الجودة الروتينية (مكعبات خرسانة، هبوط،
-حديد، طوب) مربوطة ببند المقايسة، والقيمة المطلوبة ووحدتها بيكتبهم
-من المواصفات بنفسه — البرنامج ما بيخترعش مقاومة ولا حد، والخانة
-الفاضية بتترفض باسمها. المقارنة بتتختار صراحة: على الأقل لحد أدنى
-زي مقاومة المكعبات، أو على الأكثر لحد أقصى زي الهبوط. المقاس
-الفاضي يعني النتيجة لسه ما جتش والاختبار pending، ولما تتسجل
-الحكم والفرق بيتحسبوا من القيم المكتوبة. دي اختبارات جودة روتينية،
-مش تعليمات كشف عيوب GCC 37.1 اللي مدير المشروع بيصدرها.
-(Routine QC tests linked to a BOQ item; the required value and unit
-are written from the specification, the comparison is chosen
-explicitly, a blank measured value is pending, and pass/fail with
-the margin follows the written values.)</p>
-<p>واقفة Standing: {totals["standing"]} | ناجحة Passed: {totals["passed"]} |
-راسبة Failed: {totals["failed"]} | منتظرة Pending: {totals["pending"]} |
-ملغية Cancelled: {totals["cancelled"]}<br>
-حسب البند By BOQ item: {by_item or "—"}</p>
+<h1>QC tests</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/qc-tests.csv'>CSV — Export</a></p>
+<p>The engineer records routine QC tests (concrete cubes,
+slump, steel, bricks) linked to a BOQ item, and writes the
+required value and its unit from the specification himself —
+the program invents no strength and no limit, and a blank
+field is rejected by name. The comparison is chosen
+explicitly: at least for a minimum such as cube strength, or
+at most for a maximum such as slump. A blank measured value
+means the result has not yet come in and the test is pending,
+and when it is recorded the verdict and the margin are
+calculated from the written values. These are routine QC
+tests, not the GCC 37.1 defect-discovery instructions that
+the Project Manager issues. (Routine QC tests linked to a BOQ
+item; the required value and unit are written from the
+specification, the comparison is chosen explicitly, a blank
+measured value is pending, and pass/fail with the margin
+follows the written values.)</p>
+<p>Standing: {totals["standing"]} | Passed: {totals["passed"]} |
+Failed: {totals["failed"]} | Pending: {totals["pending"]} |
+Cancelled: {totals["cancelled"]}<br>
+By BOQ item: {by_item or "—"}</p>
 {failed}
-{"".join(blocks) or "<p>لسه مفيش اختبارات جودة مسجلة.</p>"}
-<div class='card'><h2>اختبار جديد — New QC test</h2>
+{"".join(blocks) or "<p>No QC tests recorded yet.</p>"}
+<div class='card'><h2>New QC test</h2>
 <form method='post' action='/contracts/{contract_id}/qc-tests'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>المادة Material *</label>
-<input name='material' placeholder='مكعبات خرسانة — concrete cubes' required></div>
-<div><label>بند المقايسة BOQ item *</label><input name='boq_code' required></div>
-<div><label>المكان Location *</label><input name='location' required></div>
-<div><label>تاريخ العينة Sample date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Material *</label>
+<input name='material' placeholder='concrete cubes' required></div>
+<div><label>BOQ item *</label><input name='boq_code' required></div>
+<div><label>Location *</label><input name='location' required></div>
+<div><label>Sample date *</label>
 <input name='sample_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>تاريخ الاختبار Test date</label>
+<div><label>Test date</label>
 <input name='test_date' placeholder='YYYY-MM-DD'></div>
-<div><label>المطلوب من المواصفات Required value *</label>
+<div><label>Required value *</label>
 <input name='required_value' required></div>
-<div><label>الوحدة Unit *</label><input name='unit' placeholder='MPa' required></div>
-<div><label>المقارنة Comparison *</label>
+<div><label>Unit *</label><input name='unit' placeholder='MPa' required></div>
+<div><label>Comparison *</label>
 <select name='comparison' required>
-<option value=''>اختار — choose</option>
-<option value='at_least'>على الأقل — at least (minimum)</option>
-<option value='at_most'>على الأكثر — at most (maximum)</option></select></div>
-<div><label>المقاس Measured (فاضي = النتيجة لسه)</label>
+<option value=''>choose</option>
+<option value='at_least'>at least (minimum)</option>
+<option value='at_most'>at most (maximum)</option></select></div>
+<div><label>Measured (blank = result not yet in)</label>
 <input name='measured_value'></div>
-</div><button>سجل الاختبار — Record test</button></form></div>"""
-        return page("اختبارات الجودة", body)
+</div><button>Record test</button></form></div>"""
+        return page("QC tests", body)
 
     def create_qc_test(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

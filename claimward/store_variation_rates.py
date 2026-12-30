@@ -35,10 +35,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 CAUSES = {
-    "unit_cost_changes": "cost per unit of quantity changes — تكلفة الوحدة بتتغير",
-    "nature_timing_not_correspond": (
-        "nature or timing does not correspond with BOQ items — طبيعة أو توقيت الشغل مش مطابق لبنود المقايسة"
-    ),
+    "unit_cost_changes": "cost per unit of quantity changes",
+    "nature_timing_not_correspond": ("nature or timing does not correspond with BOQ items"),
 }
 
 

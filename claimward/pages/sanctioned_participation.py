@@ -13,38 +13,30 @@ _CORRECT_FIELDS = ENTRY_FIELDS[2:]
 
 def _check_inputs() -> str:
     return """
-<div><label>اسم الطرف Party name *</label>
+<div><label>Party name *</label>
 <input name='party_name' required></div>
-<div><label>المشاركة Participation *</label>
+<div><label>Participation *</label>
 <select name='participation' required>
-<option value=''>اختر — choose</option>
-<option value='prequalification'>تقديم للتأهيل المسبق —
-applying for pre-qualification</option>
-<option value='expression_of_interest'>إبداء اهتمام باستشارة —
-expressing interest in a consultancy</option>
-<option value='bidding_direct'>عطاء مباشر — bidding directly</option>
-<option value='bidding_nominated_subcontractor'>عطاء كمقاول باطن مرشح —
-bidding as nominated sub-contractor</option>
-<option value='bidding_nominated_consultant'>عطاء كاستشاري مرشح —
-bidding as nominated consultant</option>
-<option value='bidding_nominated_manufacturer'>عطاء كمصنّع مرشح —
-bidding as nominated manufacturer</option>
-<option value='bidding_nominated_supplier'>عطاء كمورّد مرشح —
-bidding as nominated supplier</option>
-<option value='bidding_nominated_service_provider'>عطاء كمقدم خدمة مرشح —
-bidding as nominated service provider</option>
-<option value='addendum_material_modification'>ملحق/تعديل بيغيّر العقد جوهريًا —
-addendum/amendment introducing a material modification</option>
+<option value=''>choose</option>
+<option value='prequalification'>applying for pre-qualification</option>
+<option value='expression_of_interest'>expressing interest in a consultancy</option>
+<option value='bidding_direct'>bidding directly</option>
+<option value='bidding_nominated_subcontractor'>bidding as nominated sub-contractor</option>
+<option value='bidding_nominated_consultant'>bidding as nominated consultant</option>
+<option value='bidding_nominated_manufacturer'>bidding as nominated manufacturer</option>
+<option value='bidding_nominated_supplier'>bidding as nominated supplier</option>
+<option value='bidding_nominated_service_provider'>bidding as nominated service provider</option>
+<option value='addendum_material_modification'>addendum/amendment introducing a material modification</option>
 </select></div>
-<div><label>النتيجة Outcome *</label>
+<div><label>Outcome *</label>
 <select name='outcome' required>
-<option value=''>اختر — choose</option>
-<option value='barred'>ممنوع — barred</option>
-<option value='cleared'>مسموح — cleared</option>
+<option value=''>choose</option>
+<option value='barred'>barred</option>
+<option value='cleared'>cleared</option>
 </select></div>
-<div><label>تفاصيل المنع زي ما اتكتبت Bar details as typed</label>
+<div><label>Bar details as typed</label>
 <input name='bar_details'></div>
-<div><label>أساس السماح زي ما اتكتب Clearance basis as typed</label>
+<div><label>Clearance basis as typed</label>
 <input name='clearance_basis'></div>"""
 
 
@@ -57,67 +49,60 @@ class SanctionedParticipationMixin(PageHost):
         totals = self.store.sanctioned_participation_totals(contract_id)
         blocks = [self._sanctioned_participation_block(row) for row in rows]
         body = f"""
-<h1>مشاركة الطرف المعاقَب — Sanctioned-party participation</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>عدم أهلية الطرف المعاقَب للإرساء بتشمل، من غير حصر:
-(i) التقديم للتأهيل المسبق، وإبداء الاهتمام باستشارة،
-والعطاء مباشرة أو كمقاول باطن أو استشاري أو مصنّع أو
-مورّد أو مقدم خدمة مرشح، بخصوص العقد ده، و(ii) الدخول
-في ملحق أو تعديل بيغيّر أي عقد موجود تغيير جوهري
-(Appendix A 2.2(d) footnote 1). كل سجل فحص مشاركة واحد:
-المرجع وتاريخ الفحص واسم الطرف زي ما اتكتبوا. المشاركة
-والنتيجة صريحين من غير افتراضي؛ الممنوع بتفاصيل المنع
-ومن غير أساس سماح، والمسموح بأساس السماح زي ما اتكتب
-وبيتمسّى كده ضد البند ومن غير تفاصيل منع.
-المصدر: World Bank SPD Small Works Appendix A 2.2(d)
+<h1>Sanctioned-party participation</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>A sanctioned party's ineligibility to be awarded a contract
+includes, without limitation, (i) applying for pre-qualification,
+expressing interest in a consultancy, and bidding, either
+directly or as a nominated sub-contractor, nominated consultant,
+nominated manufacturer or supplier, or nominated service
+provider, in respect of this contract, and (ii) entering into an
+addendum or amendment introducing a material modification to any
+existing contract (Appendix A 2.2(d) footnote 1). Each record is
+one participation check: the reference, the date checked and the
+party name as written. The participation and the outcome are
+explicit with no default; a barred party is recorded with the
+bar details and without a clearance basis, and a cleared party
+with the clearance basis as written, named as such against the
+clause, and without bar details.
+Source: World Bank SPD Small Works Appendix A 2.2(d)
 footnote 1
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(A sanctioned party's ineligibility to be awarded a
-contract includes, without limitation, (i) applying for
-pre-qualification, expressing interest in a consultancy,
-and bidding, either directly or as a nominated
-sub-contractor, nominated consultant, nominated
-manufacturer or supplier, or nominated service provider,
-and (ii) entering into an addendum or amendment
-introducing a material modification to any existing
-contract, Appendix A 2.2(d) footnote 1.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th>
-<th>ممنوع Barred</th>
-<th>مسموح Cleared</th></tr>
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th>
+<th>Barred</th>
+<th>Cleared</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["barred"]}</td>
 <td class='num'>{totals["cleared"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش فحوص مشاركة — no participation checks yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no participation checks yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/sanctioned-participation'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>تاريخ الفحص Checked on *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Checked on *</label>
 <input name='checked_on' required></div>
 {_check_inputs()}
 </div>
-<button>سجل — Record participation check</button></form></div>"""
-        return page("مشاركة الطرف المعاقَب", body)
+<button>Record participation check</button></form></div>"""
+        return page("Sanctioned-party participation", body)
 
     def _sanctioned_participation_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>تاريخ الفحص Checked on: {esc(row["checked_on"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(sanctioned_participation_standing(row))}</strong></p>
+<p>Checked on: {esc(row["checked_on"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(sanctioned_participation_standing(row))}</strong></p>
 <form method='post' action='/sanctioned-participation/{row["id"]}/correct'>
 <div class='grid'>
 {_check_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الفحص — Correct participation check</button></form>
+<button class='secondary'>Correct participation check</button></form>
 <form method='post' action='/sanctioned-participation/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

@@ -12,11 +12,11 @@ from ..money import ZERO, fmt
 from .common import Form, PageHost, Response, _first, _safe_csv_cell, error_page, esc, page, redirect
 
 EVENT_LABELS = {
-    "works": "أعمال ومعدات ثابتة ومواد — Works, Plant and Materials",
-    "equipment": "معدات — Equipment",
-    "property": "ممتلكات أخرى — other property",
-    "injury": "إصابة شخصية أو وفاة — personal injury or death",
-    "other": "حدث آخر مسمى — other named event",
+    "works": "Works, Plant and Materials",
+    "equipment": "Equipment",
+    "property": "other property",
+    "injury": "personal injury or death",
+    "other": "other named event",
 }
 
 
@@ -47,88 +47,86 @@ class InsuranceMixin(PageHost):
         )
         if defects_end is None:
             defects_note = (
-                "نهاية فترة ضمان العيوب مش محسوبة: no completion certificate "
+                "Defects Liability Period end is not calculated: no completion certificate "
                 "date is recorded on a certified final claim, so nothing is assumed."
             )
         else:
             defects_note = (
-                f"نهاية فترة ضمان العيوب Defects Liability Period ends {defects_end.isoformat()} "
+                f"Defects Liability Period ends {defects_end.isoformat()} "
                 "(completion certificate + recorded defects period); GCC 13.1 cover runs to that date."
             )
         blocks = []
         for r in rows:
             notes = []
             if r["joint_names"] != "yes":
-                notes.append("مش بأسماء مشتركة — not in joint names of Employer and Contractor")
+                notes.append("not in joint names of Employer and Contractor")
             if r["delivered_date"] < r["start_date"]:
-                notes.append("اتسلمت قبل تاريخ البدء — delivered before the Start Date")
+                notes.append("delivered before the Start Date")
             else:
                 notes.append(
-                    f"اتسلمت {r['delivered_date']} وتاريخ البدء {r['start_date']} — "
+                    f"delivered {r['delivered_date']} and Start Date {r['start_date']} — "
                     "delivered not before the Start Date (GCC 13.1: before the Start Date)"
                 )
             if not r["approval_date"]:
-                notes.append("لسه مش معتمدة من مدير المشروع — not yet approved by the Project Manager")
+                notes.append("not yet approved by the Project Manager")
             elif r["approval_date"] < r["start_date"]:
-                notes.append("اعتمدت قبل تاريخ البدء — approved before the Start Date")
+                notes.append("approved before the Start Date")
             else:
                 notes.append(
-                    f"اعتمدت {r['approval_date']} وتاريخ البدء {r['start_date']} — approved not before the Start Date"
+                    f"approved {r['approval_date']} and Start Date {r['start_date']} — approved not before the Start Date"
                 )
             if defects_end is not None:
                 cover_to = date.fromisoformat(r["cover_to"])
                 if cover_to < defects_end:
                     notes.append(
-                        f"التغطية تنتهي {r['cover_to']} قبل نهاية فترة العيوب {defects_end.isoformat()} "
-                        f"بـ{(defects_end - cover_to).days} يوم — {(defects_end - cover_to).days} days short"
+                        f"cover ends {r['cover_to']} before the defects period end {defects_end.isoformat()} "
+                        f"by {(defects_end - cover_to).days} days — {(defects_end - cover_to).days} days short"
                     )
                 else:
-                    notes.append("التغطية واصلة لنهاية فترة العيوب — cover reaches the defects period end")
+                    notes.append("cover reaches the defects period end")
             if as_of is not None and r["status"] == "standing" and date.fromisoformat(r["cover_to"]) < as_of:
-                notes.append(f"منتهية في {as_of.isoformat()} — expired as of {as_of.isoformat()}")
-            status = "واقفة — standing" if r["status"] == "standing" else "ملغية بسبب — cancelled with reason"
+                notes.append(f"expired as of {as_of.isoformat()}")
+            status = "standing" if r["status"] == "standing" else "cancelled with reason"
             action = "cancel" if r["status"] == "standing" else "restore"
-            action_label = "الغِ بسبب — Cancel" if action == "cancel" else "استرجع بسبب — Restore"
+            action_label = "Cancel" if action == "cancel" else "Restore"
             event_label = EVENT_LABELS[r["event_kind"]]
             if r["other_event"]:
                 event_label += f": {r['other_event']}"
             blocks.append(f"""
 <div class='card'><h2>{esc(r["reference"])}</h2>
-<p>{esc(event_label)} | شركة التأمين Insurer: {esc(r["insurer"])} |
-الحالة Status: <strong>{status}</strong></p>
-<p>مبلغ التأمين Amount: <span class='num'>{fmt(r["amount"])}</span> {esc(r["currency"])} |
-التحمل Deductible: <span class='num'>{fmt(r["deductible"])}</span> |
-التغطية Cover: {esc(r["cover_from"])} ← {esc(r["cover_to"])} |
-التسليم Delivered: {esc(r["delivered_date"])} |
-اعتماد مدير المشروع PM approval: {esc(r["approval_date"] or "—")} |
-تاريخ البدء Start Date: {esc(r["start_date"])}</p>
+<p>{esc(event_label)} | Insurer: {esc(r["insurer"])} |
+Status: <strong>{status}</strong></p>
+<p>Amount: <span class='num'>{fmt(r["amount"])}</span> {esc(r["currency"])} |
+Deductible: <span class='num'>{fmt(r["deductible"])}</span> |
+Cover: {esc(r["cover_from"])} ← {esc(r["cover_to"])} |
+Delivered: {esc(r["delivered_date"])} |
+PM approval: {esc(r["approval_date"] or "—")} |
+Start Date: {esc(r["start_date"])}</p>
 <p>{"<br>".join(esc(n) for n in notes)}</p>
 <form method='post' action='/insurance/{r["id"]}/correct'>
 <div class='grid'>
-<div><label>المبلغ Amount *</label><input name='amount' value='{esc(r["amount"])}' required></div>
-<div><label>التحمل Deductible *</label><input name='deductible' value='{esc(r["deductible"])}' required></div>
-<div><label>نهاية التغطية Cover to *</label><input name='cover_to' value='{esc(r["cover_to"])}' required></div>
-<div><label>تاريخ الاعتماد Approval date</label><input name='approval_date' value='{esc(r["approval_date"])}'></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
-</div><button class='secondary'>صحّح — Correct</button></form>
+<div><label>Amount *</label><input name='amount' value='{esc(r["amount"])}' required></div>
+<div><label>Deductible *</label><input name='deductible' value='{esc(r["deductible"])}' required></div>
+<div><label>Cover to *</label><input name='cover_to' value='{esc(r["cover_to"])}' required></div>
+<div><label>Approval date</label><input name='approval_date' value='{esc(r["approval_date"])}'></div>
+<div><label>Reason *</label><input name='reason' required></div>
+</div><button class='secondary'>Correct</button></form>
 <form method='post' action='/insurance/{r["id"]}/{action}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(r["history"])}</small></p></div>""")
         missing_html = (
-            "<p>أحداث GCC 13.1 من غير بوليصة واقفة — events with no standing policy: "
-            + "؛ ".join(esc(m) for m in missing)
-            + "</p>"
+            "<p>GCC 13.1 events with no standing policy: " + "; ".join(esc(m) for m in missing) + "</p>"
             if missing
-            else "<p>الأحداث الأربعة في GCC 13.1 لها بوالص واقفة — all four GCC 13.1 events have standing policies.</p>"
+            else "<p>all four GCC 13.1 events have standing policies.</p>"
         )
         claims = self.store.list_insurance_claims(contract_id)
         claim_totals = self.store.insurance_claim_totals(contract_id)
         policy_by_ref = {r["reference"]: r for r in rows}
         state_labels = {
-            "open": "مفتوحة — open",
-            "fully recovered": "مستردة بالكامل — fully recovered",
-            "cancelled": "ملغية بسبب — cancelled with reason",
+            "open": "open",
+            "fully recovered": "fully recovered",
+            "cancelled": "cancelled with reason",
         }
         claim_blocks = []
         for c in claims:
@@ -136,33 +134,33 @@ class InsuranceMixin(PageHost):
             if c["status"] == "standing":
                 forms = f"""
 <form method='post' action='/insurance-claims/{c["id"]}/recovery'>
-<input name='amount' placeholder='مبلغ الاسترداد Recovery amount' required>
+<input name='amount' placeholder='Recovery amount' required>
 <input name='recovery_date' placeholder='YYYY-MM-DD' required>
-<button class='secondary'>سجل استرداد — Record recovery</button></form>
+<button class='secondary'>Record recovery</button></form>
 <form method='post' action='/insurance-claims/{c["id"]}/correct'>
-<input name='claimed_amount' placeholder='مبلغ مطالبة مصحح' required>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+<input name='claimed_amount' placeholder='Corrected claimed amount' required>
+<input name='reason' placeholder='Reason for correction' required>
+<button class='secondary'>Correct</button></form>
 <form method='post' action='/insurance-claims/{c["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغِ بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='Reason for cancellation' required>
+<button class='secondary'>Cancel</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/insurance-claims/{c["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
+<input name='reason' placeholder='Reason for restore' required>
+<button class='secondary'>Restore</button></form>"""
             claim_blocks.append(f"""
 <div class='card'><h3>{esc(c["reference"])}</h3>
-<p>البوليصة Policy: {esc(c["policy_reference"])} |
-الحادث Incident: {esc(c["incident_date"])} |
-الإخطار Notified: {esc(c["notified_date"])} |
-الحالة State: <strong>{esc(state_labels[c["state"]])}</strong></p>
+<p>Policy: {esc(c["policy_reference"])} |
+Incident: {esc(c["incident_date"])} |
+Notified: {esc(c["notified_date"])} |
+State: <strong>{esc(state_labels[c["state"]])}</strong></p>
 <p>{esc(c["description"])}</p>
-<p>المطالبة Claimed: <span class='num'>{fmt(c["claimed_amount"])}</span> {esc(c["currency"])} |
-المسترد Recovered: <span class='num'>{fmt(c["recovered_amount"])}</span> |
-المتبقي Outstanding: <span class='num'>{fmt(c["outstanding"])}</span> |
-مبلغ البوليصة Policy amount: <span class='num'>{fmt(policy.get("amount", "0"))}</span> |
-التحمل Deductible: <span class='num'>{fmt(policy.get("deductible", "0"))}</span></p>
+<p>Claimed: <span class='num'>{fmt(c["claimed_amount"])}</span> {esc(c["currency"])} |
+Recovered: <span class='num'>{fmt(c["recovered_amount"])}</span> |
+Outstanding: <span class='num'>{fmt(c["outstanding"])}</span> |
+Policy amount: <span class='num'>{fmt(policy.get("amount", "0"))}</span> |
+Deductible: <span class='num'>{fmt(policy.get("deductible", "0"))}</span></p>
 {forms}
 <p><small>{esc(c["history"])}</small></p></div>""")
         totals_rows = "".join(
@@ -172,77 +170,79 @@ class InsuranceMixin(PageHost):
             for cur, v in sorted(claim_totals.items())
         )
         claims_html = f"""
-<div class='card'><h2>مطالبات التأمين — Insurance claims</h2>
-<p>كل مطالبة بتتسجل على بوليصة واقفة مسجلة، بعملة البوليصة،
-والمسترد بيتسجل على دفعات كما وصل، والمتبقي = المطالبة −
-المسترد. مفيش ميعاد إخطار ولا تطبيق تحمل ولا قاعدة تسوية
-مخترعة: مبلغ البوليصة والتحمل باينين جنب المطالبة، واللي
-الشركة تدفعه بيتسجل كما وصل. استرداد فوق المتبقي بيترفض
-باسمه عشان الفلوس ما تتحسبش مرتين، وتصحيح المطالبة تحت
-المسترد بيترفض باسمه. (Claims notified under a standing policy;
-recoveries in parts; outstanding is claimed minus recovered.)</p>
-<table><tr><th>العملة Currency</th><th>المطالبة Claimed</th><th>المسترد Recovered</th>
-<th>المتبقي Outstanding</th><th>مفتوحة Open</th></tr>
-{totals_rows or "<tr><td colspan='5'>لسه مفيش مطالبات واقفة — no standing claims yet</td></tr>"}</table>
-<p><a href='/contracts/{contract_id}/insurance-claims.csv'>تصدير CSV — Export CSV</a></p>
-{"".join(claim_blocks) or "<p>لسه مفيش مطالبات مسجلة — no claims recorded yet.</p>"}
-<h3>مطالبة جديدة — New claim</h3>
+<div class='card'><h2>Insurance claims</h2>
+<p>Each claim is recorded against a recorded standing policy, in
+the policy currency, and recoveries are recorded in parts as
+received, and outstanding = claimed − recovered. No notification
+deadline, deductible application or settlement rule is invented:
+the policy amount and deductible are shown beside the claim, and
+what the insurer pays is recorded as received. A recovery above
+the outstanding amount is rejected by name so money is not
+counted twice, and correcting the claim below the recovered
+amount is rejected by name.</p>
+<table><tr><th>Currency</th><th>Claimed</th><th>Recovered</th>
+<th>Outstanding</th><th>Open</th></tr>
+{totals_rows or "<tr><td colspan='5'>no standing claims yet</td></tr>"}</table>
+<p><a href='/contracts/{contract_id}/insurance-claims.csv'>Export CSV</a></p>
+{"".join(claim_blocks) or "<p>no claims recorded yet.</p>"}
+<h3>New claim</h3>
 <form method='post' action='/contracts/{contract_id}/insurance-claims'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>مرجع البوليصة Policy reference *</label><input name='policy_reference' required></div>
-<div><label>تاريخ الحادث Incident date *</label><input name='incident_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>تاريخ الإخطار Notified date *</label><input name='notified_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>الوصف Description *</label><input name='description' required></div>
-<div><label>مبلغ المطالبة Claimed amount *</label><input name='claimed_amount' required></div>
-</div><button>سجل المطالبة — Record claim</button></form></div>"""
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Policy reference *</label><input name='policy_reference' required></div>
+<div><label>Incident date *</label><input name='incident_date' placeholder='YYYY-MM-DD' required></div>
+<div><label>Notified date *</label><input name='notified_date' placeholder='YYYY-MM-DD' required></div>
+<div><label>Description *</label><input name='description' required></div>
+<div><label>Claimed amount *</label><input name='claimed_amount' required></div>
+</div><button>Record claim</button></form></div>"""
         options = "".join(f"<option value='{k}'>{esc(v)}</option>" for k, v in EVENT_LABELS.items())
         body = f"""
-<h1>التأمين — Insurance</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>التأمين بأسماء مشتركة للمالك والمقاول من تاريخ البدء لنهاية فترة
-ضمان العيوب، بالمبالغ والتحملات اللي في الشروط الخاصة، لأحداث
-GCC 13.1 الأربعة، والبواليص والشهادات تتسلم لمدير المشروع لاعتمادها
-قبل تاريخ البدء. سجّل كل بوليصة كما صدرت؛ التسليم أو الاعتماد في
-تاريخ البدء أو بعده واقعة مسجلة بتتسمى، مش بتترفض ولا بتتأرخ
-لورا. تعديل شروط التأمين من غير اعتماد مدير المشروع ممنوع
-(GCC 13.3) — التصحيح هنا بسبب مكتوب والسجل محفوظ. المصدر: World
-Bank SPD Small Works GCC 13.1-13.4
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Joint-names cover Start Date to defects period end, PCC amounts
-and deductibles, delivered for PM approval before the Start Date.)</p>
+<h1>Insurance</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Insurance in the joint names of the Employer and Contractor
+from the Start Date to the end of the Defects Liability Period,
+in the amounts and deductibles in the Particular Conditions, for
+the four GCC 13.1 events, and the policies and certificates are
+delivered to the Project Manager for approval before the Start
+Date. Record each policy as issued; delivery or approval on or
+after the Start Date is a recorded fact that is named, not
+rejected or backdated. Changing the terms of insurance without
+the Project Manager's approval is prohibited (GCC 13.3) —
+correction here is with a written reason and the record is kept.
+Source: World Bank SPD Small Works GCC 13.1-13.4
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
 <p>{esc(defects_note)}</p>
 {missing_html}
-<div class='card'><h2>إجمالي الواقف — Standing totals</h2>
-<table><tr><th>الحدث Event</th><th>العملة Currency</th><th>المبلغ Amount</th></tr>
-{totals_html or "<tr><td colspan='3'>لسه مفيش بوالص واقفة — no standing policies yet</td></tr>"}</table>
+<div class='card'><h2>Standing totals</h2>
+<table><tr><th>Event</th><th>Currency</th><th>Amount</th></tr>
+{totals_html or "<tr><td colspan='3'>no standing policies yet</td></tr>"}</table>
 <form method='get' action='/contracts/{contract_id}/insurance'>
-<label>الانتهاء كما في تاريخ As of</label>
+<label>As of</label>
 <input name='as_of' placeholder='YYYY-MM-DD' value='{esc(as_of_raw)}'>
-<button class='secondary'>اعرض — Show</button></form></div>
-{"".join(blocks) or "<p>لسه مفيش بوالص مسجلة — no policies recorded yet.</p>"}
+<button class='secondary'>Show</button></form></div>
+{"".join(blocks) or "<p>no policies recorded yet.</p>"}
 {claims_html}
-<div class='card'><h2>بوليصة جديدة — New policy</h2>
+<div class='card'><h2>New policy</h2>
 <form method='post' action='/contracts/{contract_id}/insurance'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>الحدث المؤمن Event *</label><select name='event_kind' required>
-<option value=''>اختر — choose</option>{options}</select></div>
-<div><label>حدث آخر Other event</label><input name='other_event'></div>
-<div><label>شركة التأمين Insurer *</label><input name='insurer' required></div>
-<div><label>أسماء مشتركة Joint names *</label><select name='joint_names' required>
-<option value=''>اختر — choose</option><option value='yes'>أيوه — yes</option>
-<option value='no'>لأ — no</option></select></div>
-<div><label>مبلغ التأمين Amount *</label><input name='amount' required></div>
-<div><label>التحمل Deductible * (اكتب 0 لو مفيش)</label><input name='deductible' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
-<div><label>التغطية من Cover from *</label><input name='cover_from' placeholder='YYYY-MM-DD' required></div>
-<div><label>التغطية إلى Cover to *</label><input name='cover_to' placeholder='YYYY-MM-DD' required></div>
-<div><label>تاريخ التسليم Delivered *</label><input name='delivered_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>تاريخ اعتماد مدير المشروع PM approval</label><input name='approval_date' placeholder='YYYY-MM-DD'></div>
-<div><label>تاريخ البدء Start Date *</label><input name='start_date' placeholder='YYYY-MM-DD' required></div>
-</div><button>سجل البوليصة — Record policy</button></form></div>"""
-        return page("التأمين", body)
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Event *</label><select name='event_kind' required>
+<option value=''>choose</option>{options}</select></div>
+<div><label>Other event</label><input name='other_event'></div>
+<div><label>Insurer *</label><input name='insurer' required></div>
+<div><label>Joint names *</label><select name='joint_names' required>
+<option value=''>choose</option><option value='yes'>yes</option>
+<option value='no'>no</option></select></div>
+<div><label>Amount *</label><input name='amount' required></div>
+<div><label>Deductible * (write 0 if none)</label><input name='deductible' required></div>
+<div><label>Currency *</label><input name='currency' required></div>
+<div><label>Cover from *</label><input name='cover_from' placeholder='YYYY-MM-DD' required></div>
+<div><label>Cover to *</label><input name='cover_to' placeholder='YYYY-MM-DD' required></div>
+<div><label>Delivered *</label><input name='delivered_date' placeholder='YYYY-MM-DD' required></div>
+<div><label>PM approval</label><input name='approval_date' placeholder='YYYY-MM-DD'></div>
+<div><label>Start Date *</label><input name='start_date' placeholder='YYYY-MM-DD' required></div>
+</div><button>Record policy</button></form></div>"""
+        return page("Insurance", body)
 
     def create_insurance_policy(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

@@ -22,26 +22,11 @@ ZERO = Decimal("0")
 # Named rounding rules.  The key is stored on the contract; the label is
 # what the user sees and what is printed on every claim.
 ROUNDING_RULES = {
-    "line_half_up_2": (
-        "تقريب كل بند على حدة لأقرب قرش/سنت (نصف لأعلى)، "
-        "والإجمالي مجموع البنود المقرّبة — "
-        "Each line rounded half-up to 2 decimals; totals are the sum of rounded lines"
-    ),
-    "total_half_up_2": (
-        "تقريب الإجمالي فقط لأقرب قرش/سنت (نصف لأعلى) — Only totals rounded half-up to 2 decimals; lines kept unrounded"
-    ),
-    "line_half_even_2": (
-        "تقريب كل بند على حدة لأقرب قرش/سنت (نصف للزوجي)، "
-        "والإجمالي مجموع البنود المقرّبة — "
-        "Each line rounded half-even to 2 decimals; totals are the sum of rounded lines"
-    ),
-    "total_half_even_2": (
-        "تقريب الإجمالي فقط لأقرب قرش/سنت (نصف للزوجي) — "
-        "Only totals rounded half-even to 2 decimals; lines kept unrounded"
-    ),
-    "total_half_up_0": (
-        "تقريب الإجمالي لأقرب وحدة عملة كاملة (نصف لأعلى) — Totals rounded half-up to whole currency units"
-    ),
+    "line_half_up_2": ("Each line rounded half-up to 2 decimals; totals are the sum of rounded lines"),
+    "total_half_up_2": ("Only totals rounded half-up to 2 decimals; lines kept unrounded"),
+    "line_half_even_2": ("Each line rounded half-even to 2 decimals; totals are the sum of rounded lines"),
+    "total_half_even_2": ("Only totals rounded half-even to 2 decimals; lines kept unrounded"),
+    "total_half_up_0": ("Totals rounded half-up to whole currency units"),
 }
 
 _RULE_PARAMS = {
@@ -52,6 +37,8 @@ _RULE_PARAMS = {
     "total_half_up_0": (Decimal("1"), ROUND_HALF_UP, False),
 }
 
+# Arabic-Indic and Eastern Arabic digits are user input data, not
+# program text: typed amounts in those digits must keep parsing.
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 
 

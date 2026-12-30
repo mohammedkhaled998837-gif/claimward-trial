@@ -37,10 +37,8 @@ def compute_sub_claim(
         ded_qty = sum((Decimal(d["qty"]) for d in deductions if d.get("item_code") == line["code"]), ZERO)
         if ded_qty > measured_qty:
             raise ValueError(
-                f"رفض — كمية الخصم {ded_qty} بتعدّي الكمية المقاسة {measured_qty} على البند {line['code']} "
-                "ومفيش حاجة اتحفظت. "
-                f"deduction quantity {ded_qty} exceeds measured quantity {measured_qty} on item {line['code']}; "
-                "nothing was saved"
+                f"Refused — deduction quantity {ded_qty} exceeds measured quantity {measured_qty} "
+                f"on item {line['code']}; nothing was saved"
             )
         out.append(
             {
@@ -68,16 +66,11 @@ def compute_sub_claim(
     carried_prev = Decimal(previous["carried_forward_cum"])
     rule = sub["negative_net_rule"]
     if rule not in ("negative_payable", "refuse_certification", "carry_forward_excess"):
-        raise ValueError(
-            "رفض — قاعدة الصافي السالب negative-net rule لازم صاحب الشغل يختارها ومفيش حاجة اتحفظت. "
-            "negative-net rule must be chosen by the owner; nothing was saved"
-        )
+        raise ValueError("Refused — negative-net rule must be chosen by the owner; nothing was saved")
     if computed_net < 0 and rule == "refuse_certification":
         raise ValueError(
-            f"رفض — الصافي المستحق هيبقى {computed_net}؛ قاعدة تعاقد الباطن ده بترفض اعتماد صافي سالب "
-            "ومفيش حاجة اتحفظت. "
-            f"net payable would be {computed_net}; this subcontract's rule refuses certification of a negative net; "
-            "nothing was saved"
+            f"Refused — net payable would be {computed_net}; this subcontract's rule "
+            "refuses certification of a negative net; nothing was saved"
         )
     if rule == "carry_forward_excess":
         payable = max(ZERO, computed_net - carried_prev)

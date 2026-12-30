@@ -36,8 +36,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 NUISANCE_TYPES = {
-    "insect": "insect nuisance — إزعاج الحشرات",
-    "pest": "pest nuisance — إزعاج الآفات",
+    "insect": "insect nuisance",
+    "pest": "pest nuisance",
 }
 
 

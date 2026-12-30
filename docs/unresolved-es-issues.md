@@ -5,3 +5,19 @@
 Progress reports give, under compliance, other unresolved
 issues from previous reporting periods related to
 environmental and social, Appendix B(n)(v); kind is
+
+## Record rules
+
+The issues include continuing violations, continuing equipment
+breakdown, continuing shortage of vehicle covers, unremediated spills,
+continuing compensation or blasting issues, and others, with
+cross-reference to other sections as needed. Each record is one
+carried-over issue: the reference, the reporting period, the issue and
+the cross-reference are written as they are and nothing is invented. The
+kind is a kind named in the clause, or other, with its details as
+written and named as such against the clause, and details on a named
+kind are refused. Correction, cancellation and restoration take a
+written reason and the history is kept; an archived contract refuses
+creation, correction and cancellation. Source: World Bank SPD Small
+Works September 2025 Appendix B(n)(v).
+The contract-page screen is named **Unresolved issues**.

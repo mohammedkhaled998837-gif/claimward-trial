@@ -1,4 +1,4 @@
-"""Importing the bill of quantities (المقايسة), measurements, consultant
+"""Importing the bill of quantities, measurements, consultant
 deductions and variation orders.
 
 Rules that matter to the engineer checking a file at month end:

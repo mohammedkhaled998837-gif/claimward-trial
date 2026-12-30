@@ -40,11 +40,11 @@ def _kept_context(form: Form) -> str:
 
 
 KIND_LABELS = {
-    "temporary_works": "أعمال مؤقتة — temporary works (GCC 17.1)",
-    "contractor_drawing": "رسم مقاول — contractor drawing (GCC 17.5)",
-    "rfi": "استفسار — RFI",
-    "submittal": "تقديم — submittal",
-    "drawing_revision": "مراجعة رسم — drawing revision",
+    "temporary_works": "temporary works (GCC 17.1)",
+    "contractor_drawing": "contractor drawing (GCC 17.5)",
+    "rfi": "RFI",
+    "submittal": "submittal",
+    "drawing_revision": "drawing revision",
 }
 
 
@@ -85,102 +85,97 @@ class TemporaryWorksMixin(PageHost):
         for row in shown:
             standing = temporary_works_standing(row)
             if row["decision"]:
-                decision_text = (
-                    f"قرار مدير المشروع PM decision: <strong>{esc(row['decision'])}</strong> "
-                    f"{esc(row['decision_date'])}"
-                )
+                decision_text = f"PM decision: <strong>{esc(row['decision'])}</strong> {esc(row['decision_date'])}"
                 decision_form = f"""
 <form method='post' action='/temporary-works/{row["id"]}/withdraw-decision'>
 <input type='hidden' name='as_of' value='{esc(as_of)}'>
 {hidden_search(q)}
-<input name='reason' placeholder='سبب سحب القرار Reason' required>
-<button class='secondary'>اسحب القرار بسبب — Withdraw decision</button></form>"""
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw decision</button></form>"""
             else:
-                decision_text = "لسه مفيش قرار — awaiting PM approval"
+                decision_text = "awaiting PM approval"
                 decision_form = f"""
 <form method='post' action='/temporary-works/{row["id"]}/decision'>
 <input type='hidden' name='as_of' value='{esc(as_of)}'>
 {hidden_search(q)}
 <div class='grid'>
-<div><label>القرار Decision *</label>
+<div><label>Decision *</label>
 <select name='decision' required>
-<option value=''>اختر — choose</option>
-<option value='approved'>اعتماد — approved</option>
-<option value='rejected'>رفض — rejected</option>
+<option value=''>choose</option>
+<option value='approved'>approved</option>
+<option value='rejected'>rejected</option>
 </select></div>
-<div><label>تاريخ القرار Decision date *</label>
-<input name='decision_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required dir='ltr'></div>
+<div><label>Decision date *</label>
+<input name='decision_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required dir='ltr'></div>
 </div>
-<button class='secondary'>سجل القرار — Record decision</button></form>"""
+<button class='secondary'>Record decision</button></form>"""
             if row["third_party"] == "required" and not row["third_party_date"]:
-                third_text = (
-                    "اعتماد طرف تالت مطلوب ولسه ما اتسجلش — third-party approval required, not recorded (GCC 17.4)"
-                )
+                third_text = "third-party approval required, not recorded (GCC 17.4)"
                 third_form = f"""
 <form method='post' action='/temporary-works/{row["id"]}/third-party'>
 <input type='hidden' name='as_of' value='{esc(as_of)}'>
 {hidden_search(q)}
-<label>تاريخ اعتماد الطرف التالت Third-party approval date *</label>
-<input name='third_party_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required dir='ltr'>
-<button class='secondary'>سجل اعتماد الطرف التالت — Record third-party approval</button></form>"""
+<label>Third-party approval date *</label>
+<input name='third_party_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required dir='ltr'>
+<button class='secondary'>Record third-party approval</button></form>"""
             elif row["third_party_date"]:
-                third_text = f"اعتماد طرف تالت Third-party approval: {esc(row['third_party_date'])}"
+                third_text = f"Third-party approval: {esc(row['third_party_date'])}"
                 third_form = f"""
 <form method='post' action='/temporary-works/{row["id"]}/withdraw-third-party'>
 <input type='hidden' name='as_of' value='{esc(as_of)}'>
 {hidden_search(q)}
-<input name='reason' placeholder='سبب سحب الاعتماد Reason' required>
-<button class='secondary'>اسحب اعتماد الطرف التالت بسبب — Withdraw third-party approval</button></form>"""
+<input name='reason' placeholder='Reason' required>
+<button class='secondary'>Withdraw third-party approval</button></form>"""
             else:
-                third_text = "اعتماد طرف تالت مش مطلوب — third-party approval not required"
+                third_text = "third-party approval not required"
                 third_form = ""
             action_name = "cancel" if row["status"] == "standing" else "restore"
-            action_label = (
-                "الغِ التقديم بسبب — Cancel submittal"
-                if action_name == "cancel"
-                else "استرجع التقديم بسبب — Restore submittal"
-            )
+            action_label = "Cancel submittal" if action_name == "cancel" else "Restore submittal"
             blocks.append(f"""
-<div class='card'><h2>تقديم Submittal {esc(row["reference"])}</h2>
+<div class='card'><h2>Submittal {esc(row["reference"])}</h2>
 <p>{esc(KIND_LABELS.get(row["kind"], row["kind"]))} |
-تاريخ التقديم Submitted: {esc(row["submitted_date"])} |
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
+Submitted: {esc(row["submitted_date"])} |
+Status: <strong>{esc(row["status"])}</strong><br>
 {esc(row["description"])}<br>
-{f"تاريخ الاستحقاق Due: {esc(row['due_date'])}" + (" <span class='over'>overdue — متأخر</span>" if row.get("due_date") and not row["decision"] and row["status"] == "standing" and row["due_date"] < as_of else "") + "<br>" if row.get("due_date") else ""}
+{f"Due: {esc(row['due_date'])}" + (" <span class='over'>overdue</span>" if row.get("due_date") and not row["decision"] and row["status"] == "standing" and row["due_date"] < as_of else "") + "<br>" if row.get("due_date") else ""}
 {f"revision {esc(row['revision'])}<br>" if row.get("revision") else ""}
-{f"بنود واقفة Blocked BOQ items: {esc(row['blocked_items'])}<br>" if row.get("blocked_items") else ""}
+{f"Blocked BOQ items: {esc(row['blocked_items'])}<br>" if row.get("blocked_items") else ""}
 {decision_text}<br>
 {third_text}<br>
-الوضع Standing: <strong>{esc(standing)}</strong></p>
+Standing: <strong>{esc(standing)}</strong></p>
 {decision_form}
 {third_form}
 <form method='post' action='/temporary-works/{row["id"]}/{action_name}'>
 <input type='hidden' name='as_of' value='{esc(as_of)}'>
 {hidden_search(q)}
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>""")
         nav = five_nav(
             contract_id,
             "temporary-works",
-            "تنقل شاشة RFI والتقديمات — RFI and submittals screen navigation",
+            "RFI and submittals screen navigation",
             (f"/contracts/{contract_id}/temporary-works.csv", "CSV export"),
         )
         body = f"""
-<h1>RFI وsubmittals ومراجعات الرسومات واعتماد الأعمال المؤقتة — RFI, submittals, drawing revisions &amp; temporary works</h1>
+<h1>RFI, submittals, drawing revisions &amp; temporary works</h1>
 {nav}
-<p>المقاول بيقدم المواصفات والرسومات اللي بتوضح الأعمال المؤقتة
-المقترحة لمدير المشروع للاعتماد (GCC 17.1)، وبيجيب اعتماد طرف
-تالت لتصميم الأعمال المؤقتة لو مطلوب (GCC 17.4)، وأي رسم المقاول
-بيجهزه لتنفيذ الأعمال المؤقتة أو الدائمة لازم اعتماد مدير المشروع
-قبل استخدامه (GCC 17.5). اعتماد مدير المشروع مش بيغيّر مسؤولية
-المقاول عن تصميم الأعمال المؤقتة (GCC 17.2-17.3). سجّل كل تقديم
-وقراره واعتماد الطرف التالت هنا؛ واللي لسه مالوش قرار بيظهر
-awaiting PM approval وماينفعش يستخدم لسه. بنود المقايسة
-الواقفة بتتعدّ بس طول ما التقديم واقفة من غير قرار،
-والقرار أو الإلغاء بيحرّر البنود من قايمة الواقف.
+<p>The Contractor submits the specifications and drawings that
+show the proposed temporary works to the Project Manager for
+approval (GCC 17.1), obtains third-party approval of the
+temporary works design where required (GCC 17.4), and any
+drawing the Contractor prepares for carrying out the temporary
+or permanent works needs the Project Manager's approval before
+it is used (GCC 17.5). The Project Manager's approval does not
+change the Contractor's responsibility for the design of the
+temporary works (GCC 17.2-17.3). Record each submittal, its
+decision and the third-party approval here; one that still has
+no decision shows as awaiting PM approval and must not be used
+yet. Blocked BOQ items are counted only while the submittal is
+standing with no decision, and a decision or cancellation
+frees the items from the blocked list.
 (Blocked BOQ items count only while standing with no decision;
-a decision or cancellation frees them.) المصدر: World Bank SPD
+a decision or cancellation frees them.) Source: World Bank SPD
 Small Works GCC 17
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Contractor submits Temporary Works Specification and
@@ -188,68 +183,67 @@ Drawings for the Project Manager's approval, obtains third-party
 approval where required, and no Contractor Drawing is used
 before prior PM approval; approval does not alter the
 Contractor's design responsibility.)</p>
-<div class='card'><h2>الإجماليات — Totals (standing)</h2>
-<table><tr><th>تقديمات واقفة Standing</th>
-<th>معتمدة Approved</th>
-<th>مرفوضة Rejected</th>
-<th>مستنية مدير المشروع Awaiting PM</th>
-<th>مستنية طرف تالت Awaiting third party</th><th>متأخرة Overdue</th></tr>
+<div class='card'><h2>Totals (standing)</h2>
+<table><tr><th>Standing</th>
+<th>Approved</th>
+<th>Rejected</th>
+<th>Awaiting PM</th>
+<th>Awaiting third party</th><th>Overdue</th></tr>
 <tr><td class='num total'>{totals["standing"]}</td>
 <td class='num total'>{totals["approved"]}</td>
 <td class='num total'>{totals["rejected"]}</td>
 <td class='num total'>{totals["awaiting_pm"]}</td>
 <td class='num total'>{totals["awaiting_third_party"]}</td><td class='num total'>{totals["overdue"]}</td></tr>
 </table>
-<p>بنود المقايسة الواقفة دلوقتي Blocked BOQ items now: <strong class='num'>{esc(", ".join(blocked) or "none")}</strong>
+<p>Blocked BOQ items now: <strong class='num'>{esc(", ".join(blocked) or "none")}</strong>
 (as of {esc(as_of)})</p></div>
 {search}
-{"".join(blocks) or ("<p>لسه مفيش تقديمات — no submittals yet.</p>" if not rows else "")}
-<div class='card noprint'><h2>تقديم جديد — New submittal</h2>
+{"".join(blocks) or ("<p>no submittals yet.</p>" if not rows else "")}
+<div class='card noprint'><h2>New submittal</h2>
 <form method='post' action='/contracts/{contract_id}/temporary-works'>
 <input type='hidden' name='as_of' value='{esc(as_of)}'>
 {hidden_search(q)}
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
-<div><label>النوع Kind *</label>
+<div><label>Reference *</label><input name='reference' required autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
+<div><label>Kind *</label>
 <select name='kind' required>
-<option value=''>اختر — choose</option>
-<option value='temporary_works'>أعمال مؤقتة — temporary works</option>
-<option value='contractor_drawing'>رسم مقاول — contractor drawing</option>
-<option value='rfi'>استفسار — RFI</option>
-<option value='submittal'>تقديم — submittal</option>
-<option value='drawing_revision'>مراجعة رسم — drawing revision</option>
+<option value=''>choose</option>
+<option value='temporary_works'>temporary works</option>
+<option value='contractor_drawing'>contractor drawing</option>
+<option value='rfi'>RFI</option>
+<option value='submittal'>submittal</option>
+<option value='drawing_revision'>drawing revision</option>
 </select></div>
-<div><label>تاريخ التقديم Submitted date *</label>
-<input name='submitted_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required dir='ltr'></div>
-<div><label>اعتماد طرف تالت Third-party approval *</label>
+<div><label>Submitted date *</label>
+<input name='submitted_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required dir='ltr'></div>
+<div><label>Third-party approval *</label>
 <select name='third_party' required>
-<option value=''>اختر — choose</option>
-<option value='required'>مطلوب — required</option>
-<option value='not_required'>مش مطلوب — not required</option>
+<option value=''>choose</option>
+<option value='required'>required</option>
+<option value='not_required'>not required</option>
 </select></div>
 </div>
-<div><label>تاريخ الاستحقاق Due date (يكتبه المهندس)</label>
-<input name='due_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' dir='ltr'></div>
-<div><label>المراجعة Revision</label><input name='revision' autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
-<div><label>بنود مقايسة واقفة Blocked BOQ items (A,B)</label>
+<div><label>Due date (entered by the engineer)</label>
+<input name='due_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' dir='ltr'></div>
+<div><label>Revision</label><input name='revision' autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
+<div><label>Blocked BOQ items (A,B)</label>
 <input name='blocked_items' autocapitalize='off' spellcheck='false' autocorrect='off' dir='ltr'></div>
-<label>الوصف Description *</label>
+<label>Description *</label>
 <textarea name='description' rows='3' required></textarea>
-<button>سجل — Record</button></form></div>
-<div class='card noprint'><h2>استيراد CSV — Import register CSV</h2>
-<p>الأعمدة Columns: {esc(",".join(IMPORT_COLUMNS))}. أي غلطة في أي سطر:
-0 imported ومفيش حاجة بتتسجل.</p>
+<button>Record</button></form></div>
+<div class='card noprint'><h2>Import register CSV</h2>
+<p>Columns: {esc(",".join(IMPORT_COLUMNS))}. Any error on any line:
+0 imported and nothing is recorded.</p>
 <form method='post' enctype='multipart/form-data' action='/contracts/{contract_id}/temporary-works/import'>
 <input type='hidden' name='as_of' value='{esc(as_of)}'>
 {hidden_search(q)}
-<label>الترميز Encoding *</label>
-<select name='encoding' required><option value=''>اختر — choose</option>
+<label>Encoding *</label>
+<select name='encoding' required><option value=''>choose</option>
 <option value='utf-8'>UTF-8</option><option value='windows-1256'>Windows-1256</option></select>
 <input type='file' name='register_file' accept='.csv,text/csv' required>
-<button>استورد — Import</button></form></div>"""
+<button>Import</button></form></div>"""
         return page(
-            "RFI وsubmittals ومراجعات الرسومات واعتماد الأعمال المؤقتة"
-            f" — RFI, submittals, drawing revisions & temporary works — {contract['name']}",
+            f"RFI, submittals, drawing revisions & temporary works — {contract['name']}",
             body,
         )
 

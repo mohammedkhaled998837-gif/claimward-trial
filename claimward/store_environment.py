@@ -47,21 +47,21 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "emission": "emission — انبعاث",
-    "surface_discharge": "surface discharge — تصريف سطحي",
-    "effluent": "effluent — صرف سائل",
-    "other_pollutant": "other pollutant — ملوث آخر",
-    "damage_nuisance": "damage or nuisance — ضرر أو إزعاج",
+    "emission": "emission",
+    "surface_discharge": "surface discharge",
+    "effluent": "effluent",
+    "other_pollutant": "other pollutant",
+    "damage_nuisance": "damage or nuisance",
 }
 
 LOCATIONS = {
-    "on_site": "on Site — في الموقع",
-    "off_site": "off Site — بره الموقع",
+    "on_site": "on Site",
+    "off_site": "off Site",
 }
 
 LIMIT_BASES = {
-    "specification": "Specification value — قيمة المواصفات",
-    "applicable_law": "applicable law value — قيمة القانون المطبق",
+    "specification": "Specification value",
+    "applicable_law": "applicable law value",
 }
 
 

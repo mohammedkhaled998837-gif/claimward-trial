@@ -12,3 +12,23 @@ follow-up; worker grievances and community grievances,
 Appendix B(k); category, allegation, resolution and
 follow-up states are explicit with no default and no
 date is invented.)
+
+## Record rules
+
+Each record is one grievance: the reference, the reporting period, the
+date received, the complainant's sex, how it was received and to whom it
+was referred are written as they are, the category is explicitly worker
+or community and the allegation is explicitly SEA/SH or not SEA/SH with
+no default, and the complainant's age is a whole number as written (zero
+is allowed; a negative or non-whole number is refused by name). Resolved
+is recorded with the resolution as written, a valid resolution date not
+before the date received, and the date the complainant was informed of
+the resolution not before the resolution date; not yet resolved is
+recorded with no resolution, no resolution date and no informed date, is
+named not yet resolved against the clause, and no date is invented.
+Follow-up is explicit: required, with its text as written, or no
+follow-up required, with no text. The complainant's name is not
+requested and is not recorded. Correction, cancellation and restoration
+take a written reason and the history is kept; an archived contract
+refuses creation, correction and cancellation. Source: World Bank SPD
+Small Works September 2025 Appendix B(k).

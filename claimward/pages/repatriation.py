@@ -34,26 +34,26 @@ def _options(choices: dict[str, str]) -> str:
 
 def _provision_inputs() -> str:
     return f"""
-<div><label>مين وفر النقل Provider *</label>
+<div><label>Provider *</label>
 <select name='provider' required>
-<option value=''>اختر — choose</option>{_options(PROVIDERS)}
+<option value=''>choose</option>{_options(PROVIDERS)}
 </select></div>
-<div><label>وسيلة النقل Transport means</label>
+<div><label>Transport means</label>
 <input name='transport_means'></div>
-<div><label>الإقامة المؤقتة Temporary maintenance *</label>
+<div><label>Temporary maintenance *</label>
 <select name='maintenance' required>
-<option value=''>اختر — choose</option>{_options(MAINTENANCE_STATES)}
+<option value=''>choose</option>{_options(MAINTENANCE_STATES)}
 </select></div>
-<div><label>وصف الإقامة Maintenance description</label>
+<div><label>Maintenance description</label>
 <input name='maintenance_description'></div>
-<div><label>حالة السفر Departure *</label>
+<div><label>Departure *</label>
 <select name='departure_state' required>
-<option value=''>اختر — choose</option>{_options(DEPARTURE_STATES)}
+<option value=''>choose</option>{_options(DEPARTURE_STATES)}
 </select></div>
-<div><label>تاريخ السفر الفعلي Departure date</label>
+<div><label>Departure date</label>
 <input name='departure_date' type='date'></div>
-<div><label>التكلفة Cost amount</label><input name='cost_amount'></div>
-<div><label>عملة التكلفة Cost currency</label>
+<div><label>Cost amount</label><input name='cost_amount'></div>
+<div><label>Cost currency</label>
 <input name='cost_currency'></div>"""
 
 
@@ -69,26 +69,23 @@ class RepatriationMixin(PageHost):
         )
         blocks = [self._repatriation_block(row) for row in rows]
         body = f"""
-<h1>إعادة العمالة لبلادها — Repatriation</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول على حسابه يوفر وسيلة إعادة عماله اللي اشتغلوا في
-الموقع لبلادهم، ويوفر إقامة مؤقتة مناسبة من انتهاء شغلهم
-لحد تاريخ السفر المبرمج. لو قصّر في النقل أو الإقامة، صاحب
-العمل يقدر يوفرهم ويسترد التكلفة من المقاول (GCC 9.4.4).
-التكلفة القابلة للاسترداد بتتسجل بعملتها ومابتتخلطش بعملة
-تانية.
-المصدر: World Bank SPD Small Works GCC 9.4.4
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The Contractor shall at its own expense provide the means of
+<h1>Repatriation</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor shall at its own expense provide the means of
 repatriation to its Personnel at the Site to their home
 countries, and suitable temporary maintenance from cessation of
-employment to the programmed departure; on default the Employer
-may provide the same and recover the cost.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>سافر Departed</th>
-<th>مستني Awaiting</th><th>المقاول Contractor</th>
-<th>صاحب العمل Employer on default</th><th>لسه Not yet</th>
-<th>إقامة ناقصة Maintenance missing</th></tr>
+employment to the programmed departure date. If the Contractor
+defaults on the transport or the maintenance, the Employer may
+provide the same and recover the cost from the Contractor
+(GCC 9.4.4). The recoverable cost is recorded in its own
+currency and is not mixed with another currency.
+Source: World Bank SPD Small Works GCC 9.4.4
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Departed</th>
+<th>Awaiting</th><th>Contractor</th>
+<th>Employer on default</th><th>Not yet</th>
+<th>Maintenance missing</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["departed"]}</td>
 <td class='num'>{totals["awaiting_departure"]}</td>
@@ -96,49 +93,47 @@ may provide the same and recover the cost.)</p>
 <td class='num'>{totals["employer_on_default"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
 <td class='num'>{totals["maintenance_missing"]}</td></tr></table>
-<p>قابلة للاسترداد من المقاول Recoverable from contractor:
+<p>Recoverable from contractor:
 <strong>{esc(recoverable or "none recorded")}</strong></p></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات إعادة — no repatriation entries yet.</p>"}
-<div class='card'><h2>سجل جديد — New entry</h2>
+{"".join(blocks) or "<p>no repatriation entries yet.</p>"}
+<div class='card'><h2>New entry</h2>
 <form method='post' action='/contracts/{contract_id}/repatriation'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>الاسم Person name *</label><input name='person_name' required></div>
-<div><label>بلد الأصل Home country *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Person name *</label><input name='person_name' required></div>
+<div><label>Home country *</label>
 <input name='home_country' required></div>
-<div><label>انتهاء الشغل Cessation date *</label>
+<div><label>Cessation date *</label>
 <input name='cessation_date' type='date' required></div>
-<div><label>السفر المبرمج Programmed departure *</label>
+<div><label>Programmed departure *</label>
 <input name='programmed_departure_date' type='date' required></div>
 {_provision_inputs()}
 </div>
-<button>سجل — Record entry</button></form></div>"""
-        return page("إعادة العمالة لبلادها", body)
+<button>Record entry</button></form></div>"""
+        return page("Repatriation", body)
 
     def _repatriation_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["person_name"])}</h2>
-<p>بلد الأصل Home country: {esc(row["home_country"])} |
-انتهاء الشغل Cessation: {esc(row["cessation_date"])} |
-السفر المبرمج Programmed: {esc(row["programmed_departure_date"])}<br>
-النقل Provider: {esc(PROVIDERS[row["provider"]])}<br>
-الإقامة Maintenance: {esc(MAINTENANCE_STATES[row["maintenance"]])}<br>
-السفر Departure: {esc(DEPARTURE_STATES[row["departure_state"]])}
+<p>Home country: {esc(row["home_country"])} |
+Cessation: {esc(row["cessation_date"])} |
+Programmed: {esc(row["programmed_departure_date"])}<br>
+Provider: {esc(PROVIDERS[row["provider"]])}<br>
+Maintenance: {esc(MAINTENANCE_STATES[row["maintenance"]])}<br>
+Departure: {esc(DEPARTURE_STATES[row["departure_state"]])}
 {esc(row["departure_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(repatriation_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(repatriation_standing(row))}</strong></p>
 <form method='post' action='/repatriation/{row["id"]}/correct'>
 <div class='grid'>
 {_provision_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح التوفير — Correct provision</button></form>
+<button class='secondary'>Correct provision</button></form>
 <form method='post' action='/repatriation/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

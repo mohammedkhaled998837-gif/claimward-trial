@@ -46,19 +46,17 @@ def _set_archived(self: Store, contract_id: int, archived: bool, reason: str) ->
         raise ValueError(too_long)
     contract = self.get_contract(contract_id)
     if not contract:
-        raise ValueError(f"العقد {contract_id} غير موجود — contract {contract_id} not found; nothing was archived")
+        raise ValueError(f"contract {contract_id} not found; nothing was archived")
     if bool(contract.get("archived")) == archived:
         state = "archived" if archived else "not archived"
-        raise ValueError(
-            f"العقد {contract_id} حالته أصلًا {state} — contract {contract_id} is already {state}; nothing was changed"
-        )
+        raise ValueError(f"contract {contract_id} is already {state}; nothing was changed")
     with self.conn:
         cur = self.conn.execute(
             "UPDATE contracts SET archived=?, archive_reason=? WHERE id=? AND archived!=?",
             (1 if archived else 0, reason.strip(), contract_id, 1 if archived else 0),
         )
         if cur.rowcount != 1:
-            raise ValueError(f"العقد {contract_id} غير موجود — contract {contract_id} not found; nothing was archived")
+            raise ValueError(f"contract {contract_id} not found; nothing was archived")
     self.audit(contract_id, "contract archived" if archived else "contract unarchived", reason.strip())
 
 

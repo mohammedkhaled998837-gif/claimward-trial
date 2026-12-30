@@ -29,11 +29,7 @@ class ClaimDeductionsMixin(PageHost):
     def _overqty_message(code: str, already: Decimal, attempted: Decimal, claimed_cum: Decimal) -> str:
         total = already + attempted
         return (
-            f"خصم كمية بند {code}: اتخصم قبل كده "
-            f"{fmt_qty(already)} + الخصم ده {fmt_qty(attempted)} "
-            f"= {fmt_qty(total)}، والمطلوب التراكمي في المستخلص "
-            f"المقدّم {fmt_qty(claimed_cum)}، يعني زيادة "
-            f"{fmt_qty(total - claimed_cum)} — quantity deduction "
+            f"quantity deduction "
             f"for item {code} totals {fmt_qty(total)} "
             f"(already {fmt_qty(already)} + attempted "
             f"{fmt_qty(attempted)}), exceeding the claimed "
@@ -77,10 +73,7 @@ class ClaimDeductionsMixin(PageHost):
         claim = self.store.get_claim(claim_id)
         if not claim or claim["status"] != "submitted":
             return error_page(
-                [
-                    "خصم الاستشاري يتسجل على مستخلص مقدّم ولسه ما اعتمدش — "
-                    "deductions are recorded on a submitted, uncertified claim"
-                ],
+                ["deductions are recorded on a submitted, uncertified claim"],
                 f"/claims/{claim_id}",
             )
         items = self.store.list_items(claim["contract_id"])
@@ -90,15 +83,18 @@ class ClaimDeductionsMixin(PageHost):
             encoding = _first(form, "encoding")
             if not filename.lower().endswith(".xlsx") and encoding not in importing.ENCODINGS:
                 return error_page(
-                    ["اختر ترميز الملف صراحة: UTF-8 أو Windows-1256", "0 imported — ما دخلش حاجة"],
+                    [
+                        "choose the file encoding explicitly: UTF-8 or Windows-1256",
+                        "0 imported — nothing was imported",
+                    ],
                     f"/claims/{claim_id}",
                 )
             sha256 = importing.file_hash(data)
             if self.store.file_already_imported(claim["contract_id"], "deductions", sha256):
                 return error_page(
                     [
-                        "الملف ده اتستورد قبل كده — already imported; applying it again would deduct twice",
-                        "0 imported — ما دخلش حاجة جديدة",
+                        "already imported; applying it again would deduct twice",
+                        "0 imported — nothing new was imported",
                     ],
                     f"/claims/{claim_id}",
                 )
@@ -162,7 +158,7 @@ class ClaimDeductionsMixin(PageHost):
                         )
             if errors:
                 return error_page(
-                    [f"سطر {e['row']}: {e['message']}" for e in errors] + ["0 imported — ما اتسجلش أي خصم"],
+                    [f"row {e['row']}: {e['message']}" for e in errors] + ["0 imported — no deduction was recorded"],
                     f"/claims/{claim_id}",
                 )
             seen = {
@@ -178,7 +174,7 @@ class ClaimDeductionsMixin(PageHost):
                             "the same deduction (item, quantity, amount and "
                             "reason) is already recorded or duplicated in "
                             "the file; recording it again would deduct twice",
-                            "0 imported — ما اتسجلش خصم جديد",
+                            "0 imported — no new deduction was recorded",
                         ],
                         f"/claims/{claim_id}",
                     )
@@ -196,7 +192,7 @@ class ClaimDeductionsMixin(PageHost):
         form_errors: list[str] = []
         reason = _first(form, "reason").strip()
         if not reason:
-            form_errors.append("سبب الخصم لازم يتكتب — a deduction needs a written reason")
+            form_errors.append("a deduction needs a written reason")
         too_long = reason_too_long("deduction reason", reason)
         if too_long:
             form_errors.append(too_long)
@@ -207,22 +203,20 @@ class ClaimDeductionsMixin(PageHost):
             form_errors.append(str(exc))
             qty = amount = ZERO
         if qty < 0 or amount < 0:
-            form_errors.append("الخصم لا يكون سالبًا")
+            form_errors.append("a deduction cannot be negative")
         if qty == 0 and amount == 0:
-            form_errors.append("الخصم من غير كمية ولا مبلغ — deduction has neither quantity nor amount")
+            form_errors.append("deduction has neither quantity nor amount")
         item_raw = _first(form, "item_id")
         item_id = int(item_raw) if item_raw.isdigit() else None
         item = next((i for i in items if i["id"] == item_id), None)
         if item_id is not None and item is None:
-            form_errors.append("البند مش من بنود العقد ده — item does not belong to this contract")
+            form_errors.append("item does not belong to this contract")
         if qty > 0 and item_id is None:
-            form_errors.append("خصم الكمية لازم يتربط ببند — a quantity deduction must name its item")
+            form_errors.append("a quantity deduction must name its item")
         if qty > 0 and item is not None:
             claimed = self._snapshot(claim, "claimed")
             if claimed and item["code"] not in {line["code"] for line in claimed["lines"]}:
-                form_errors.append(
-                    f"بند {item['code']} مش في المستخلص المقدّم — quantity deduction item is not in the submitted claim"
-                )
+                form_errors.append(f"quantity deduction item {item['code']} is not in the submitted claim")
             claimed_cum = self._claimed_cum_by_code(claim)
             if item["code"] in claimed_cum:
                 already = self._deducted_qty_by_code(claim_id).get(item["code"], ZERO)
@@ -239,10 +233,10 @@ class ClaimDeductionsMixin(PageHost):
             )
             if amount != expected:
                 form_errors.append(
-                    f"خصم بند {item['code']}: الكمية {qty} قيمتها "
-                    f"من القيمة التراكمية {fmt(expected)} مش "
-                    f"{fmt(amount)} — الكمية والمبلغ لازم يتطابقوا، "
-                    f"وإلا هيتخصم رقم ويظهر رقم تاني. Quantity and "
+                    f"deduction for item {item['code']}: quantity {qty} is worth "
+                    f"{fmt(expected)} from the cumulative value, not "
+                    f"{fmt(amount)} — quantity and amount must reconcile, "
+                    f"otherwise one number is deducted and another is shown. Quantity and "
                     f"amount deduction do not reconcile; nothing was "
                     f"recorded."
                 )

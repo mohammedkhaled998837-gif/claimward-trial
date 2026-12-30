@@ -32,18 +32,18 @@ if TYPE_CHECKING:
     from .store import Store
 
 ES_BASES = {
-    "appendix_b": "Appendix B ES metrics — مقاييس Appendix B",
-    "specification_otherwise": "Otherwise stated in the Specification — المواصفات قالت غير كده",
+    "appendix_b": "Appendix B ES metrics",
+    "specification_otherwise": "Otherwise stated in the Specification",
 }
 
 ES_STATES = {
-    "included": "Included — اتضمّنت",
-    "not_yet": "Not yet included — لسه ما اتضمّنتش",
+    "included": "Included",
+    "not_yet": "Not yet included",
 }
 
 CYBER_PCC_STATES = {
-    "stated_in_pcc": "Stated in the PCC — مذكور في PCC",
-    "not_stated_in_pcc": "Not stated in the PCC — مش مذكور في PCC",
+    "stated_in_pcc": "Stated in the PCC",
+    "not_stated_in_pcc": "Not stated in the PCC",
 }
 
 

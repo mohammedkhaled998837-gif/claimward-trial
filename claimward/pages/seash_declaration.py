@@ -33,49 +33,49 @@ _CORRECT_FIELDS = _FIELDS[1:]
 
 def _inputs() -> str:
     return """
-<div><label>اسم مقاول الباطن Subcontractor name *</label>
+<div><label>Subcontractor name *</label>
 <input name='subcontractor_name' required></div>
-<div><label>التاريخ Date *</label><input name='declaration_date' required></div>
-<div><label>مرجع العقد Contract reference *</label>
+<div><label>Date *</label><input name='declaration_date' required></div>
+<div><label>Contract reference *</label>
 <input name='contract_reference' required></div>
-<div><label>الصفحة Page *</label><input name='page_number' required></div>
-<div><label>الإقرار Declaration *</label>
+<div><label>Page *</label><input name='page_number' required></div>
+<div><label>Declaration *</label>
 <select name='declaration_kind' required>
-<option value=''>اختر — choose</option>
-<option value='not_disqualified'>(a) مش خاضع لاستبعاد — not disqualified</option>
-<option value='disqualified'>(b) خاضع لاستبعاد — disqualified</option>
-<option value='disqualified_award_favour'>(c) كان مستبعد وحكم تحكيم لصالحه — award in favour</option>
-<option value='disqualified_capacity_demonstrated'>(d) استبعد سنتين وأثبت قدرة والتزام — capacity demonstrated</option>
-<option value='disqualified_evidence_attached'>(e) استبعد سنتين وأرفق دليل — evidence attached</option>
+<option value=''>choose</option>
+<option value='not_disqualified'>(a) not disqualified</option>
+<option value='disqualified'>(b) disqualified</option>
+<option value='disqualified_award_favour'>(c) award in favour</option>
+<option value='disqualified_capacity_demonstrated'>(d) capacity demonstrated</option>
+<option value='disqualified_evidence_attached'>(e) evidence attached</option>
 </select></div>
-<div><label>دليل حكم التحكيم (c) Arbitral award evidence</label>
+<div><label>(c) Arbitral award evidence</label>
 <input name='award_evidence'></div>
-<div><label>فترة الاستبعاد من (d/e) Disqualification from</label>
+<div><label>(d/e) Disqualification from</label>
 <input name='disqualification_from'></div>
-<div><label>فترة الاستبعاد إلى (d/e) Disqualification to</label>
+<div><label>(d/e) Disqualification to</label>
 <input name='disqualification_to'></div>
-<div><label>اسم المالك (d/e) Employer name</label>
+<div><label>(d/e) Employer name</label>
 <input name='employer_name'></div>
-<div><label>اسم المشروع (d/e) Project name</label>
+<div><label>(d/e) Project name</label>
 <input name='project_name'></div>
-<div><label>وصف العقد (d/e) Contract description</label>
+<div><label>(d/e) Contract description</label>
 <input name='contract_description'></div>
-<div><label>ملخص الدليل (d/e) Evidence summary</label>
+<div><label>(d/e) Evidence summary</label>
 <input name='evidence_summary'></div>
-<div><label>بيانات الاتصال (d/e) Contact information</label>
+<div><label>(d/e) Contact information</label>
 <input name='contact_information'></div>
-<div><label>المخوّل بالتوقيع Authorized signer *</label>
+<div><label>Authorized signer *</label>
 <input name='signer_name' required></div>
-<div><label>لقبه Title *</label><input name='signer_title' required></div>
-<div><label>تاريخ التوقيع Date signed *</label>
+<div><label>Title *</label><input name='signer_title' required></div>
+<div><label>Date signed *</label>
 <input name='date_signed' required></div>
-<div><label>توقيع المقاول المقابل Countersignature *</label>
+<div><label>Countersignature *</label>
 <select name='countersignature' required>
-<option value=''>اختر — choose</option>
-<option value='signed'>اتوقّع — signed</option>
-<option value='not_signed'>لسه — not signed</option>
+<option value=''>choose</option>
+<option value='signed'>signed</option>
+<option value='not_signed'>not signed</option>
 </select></div>
-<div><label>اسم الموقّع المقابل Countersigner name</label>
+<div><label>Countersigner name</label>
 <input name='countersigner_name'></div>"""
 
 
@@ -88,61 +88,65 @@ class SeashDeclarationMixin(PageHost):
         totals = self.store.seash_declaration_totals(contract_id)
         blocks = [self._seash_declaration_block(row) for row in rows]
         body = f"""
-<h1>إقرار أداء SEA/SH — SEA/SH Performance Declaration</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>جدول Appendix C بيملاه كل مقاول باطن مقترح من المقاول
-ومش مسمّى في العقد: اسم مقاول الباطن والتاريخ ومرجع العقد
-والصفحة، وبعدين إقرار واحد: (a) مش خاضع لاستبعاد من البنك
-لعدم الالتزام بواجبات SEA/SH؛ (b) خاضع لاستبعاد؛ (c) كان
-خاضع لاستبعاد وحكم تحكيم في قضية الاستبعاد صدر لصالحه
-ودليل الحكم مرفق؛ (d) كان خاضع لاستبعاد سنتين وبعدها
-أثبت قدرة والتزام كافيين؛ أو (e) كان خاضع لاستبعاد سنتين
-وأرفق دليل محدد على القدرة والالتزام. في (d) و(e) النموذج
-بيطلب فترة الاستبعاد واسم المالك واسم المشروع ووصف العقد
-وملخص الدليل وبيانات الاتصال. المخوّل بالتوقيع ولقبه
-وتاريخ التوقيع وتوقيع المقاول المقابل بيقفلوا النموذج
-(Appendix C). كل سجل نموذج إقرار واحد زي ما اتكتب، ونوع
-الإقرار صريح من غير افتراضي، وخانات نوع تاني بتترفض
-بالاسم ضد البند.
-المصدر: World Bank SPD Small Works Appendix C
+<h1>SEA/SH Performance Declaration</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Appendix C table is filled in by each subcontractor
+proposed by the Contractor and not named in the Contract:
+the subcontractor name, date, contract reference and page,
+then one declaration: (a) not subject to disqualification
+by the Bank for non-compliance with SEA/SH obligations;
+(b) subject to disqualification; (c) had been subject to
+disqualification and an arbitral award in the disqualification
+case was made in their favour, with evidence of the award
+attached; (d) had been subject to disqualification for two
+years and subsequently demonstrated adequate capacity and
+commitment; or (e) had been subject to disqualification for
+two years and attached specific evidence of capacity and
+commitment. For (d) and (e) the form asks for the period of
+disqualification, employer name, project name, contract
+description, evidence summary and contact information. The
+person authorized to sign, their title, the date signed and
+the Contractor countersignature close the form (Appendix C).
+Each record is one declaration form as typed, the kind of
+declaration is explicit with no default, and fields belonging
+to another kind are refused by name against the clause.
+Source: World Bank SPD Small Works Appendix C
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Appendix C table is filled in by each subcontractor
 proposed by the Contractor that was not named in the
 Contract, Appendix C.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>مش مستبعد Not disqualified</th>
-<th>عيلة الاستبعاد Disqualified family</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Not disqualified</th>
+<th>Disqualified family</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["not_disqualified"]}</td>
 <td class='num'>{totals["disqualified_family"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش إقرارات — no SEA/SH declarations yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no SEA/SH declarations yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/seash-declarations'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
+<div><label>Reference *</label><input name='reference' required></div>
 {_inputs()}
 </div>
-<button>سجل — Record SEA/SH declaration</button></form></div>"""
-        return page("إقرار أداء SEA/SH", body)
+<button>Record SEA/SH declaration</button></form></div>"""
+        return page("SEA/SH Performance Declaration", body)
 
     def _seash_declaration_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>مقاول الباطن Subcontractor: {esc(row["subcontractor_name"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(seash_declaration_standing(row))}</strong></p>
+<p>Subcontractor: {esc(row["subcontractor_name"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(seash_declaration_standing(row))}</strong></p>
 <form method='post' action='/seash-declarations/{row["id"]}/correct'>
 <div class='grid'>
 {_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح السجل — Correct entry</button></form>
+<button class='secondary'>Correct entry</button></form>
 <form method='post' action='/seash-declarations/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

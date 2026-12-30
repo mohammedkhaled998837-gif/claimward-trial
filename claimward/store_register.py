@@ -18,6 +18,28 @@ from .store_fields import compliance_entry, reason_text, required_field
 from .store_identity import identity_key
 
 
+def _schema_columns(conn: sqlite3.Connection, table: str) -> frozenset[str]:
+    """The closed column list of a real table; any other name refused."""
+    known = {str(r[0]) for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if table not in known:
+        raise ValueError(f"register table {table} is not a table in the schema — refused, nothing changed")
+    return frozenset(str(r[1]) for r in conn.execute(f"PRAGMA table_info({table})"))
+
+
+def _checked_columns(conn: sqlite3.Connection, table: str, columns: Sequence[str]) -> tuple[str, ...]:
+    allowed = _schema_columns(conn, table)
+    unknown = [c for c in columns if c not in allowed]
+    if unknown:
+        raise ValueError(f"register column {unknown[0]} is not a column of {table} — refused, nothing changed")
+    return tuple(columns)
+
+
+def _checked_order(conn: sqlite3.Connection, table: str, order_by: str) -> str:
+    parts = [part.strip() for part in order_by.split(",")]
+    _checked_columns(conn, table, parts)
+    return ", ".join(parts)
+
+
 def standing_entry(row: dict[str, Any] | None, label: str) -> dict[str, Any]:
     """The entry if it exists and is standing; refused by name otherwise."""
     if not row:
@@ -29,6 +51,7 @@ def standing_entry(row: dict[str, Any] | None, label: str) -> dict[str, Any]:
 
 def list_entries(conn: sqlite3.Connection, table: str, contract_id: int, order_by: str) -> list[dict[str, Any]]:
     """Every entry of one register for a contract, in its own order."""
+    order_by = _checked_order(conn, table, order_by)
     return [
         dict(r)
         for r in conn.execute(
@@ -40,6 +63,7 @@ def list_entries(conn: sqlite3.Connection, table: str, contract_id: int, order_b
 
 def get_entry(conn: sqlite3.Connection, table: str, entry_id: int) -> dict[str, Any] | None:
     """One register entry by id, or None when there is no such entry."""
+    _schema_columns(conn, table)
     row = conn.execute(f"SELECT * FROM {table} WHERE id=?", (entry_id,)).fetchone()
     return dict(row) if row else None
 
@@ -67,6 +91,7 @@ def insert_metric_entry(
     history: str,
 ) -> int | None:
     """Insert one register entry and return its id."""
+    columns = _checked_columns(conn, table, columns)
     cur = conn.execute(
         f"INSERT INTO {table} (contract_id, reference, "
         "reporting_period, " + ", ".join(columns) + ", history) "
@@ -92,6 +117,7 @@ def update_metric_entry(
     entry_id: int,
 ) -> None:
     """Rewrite one register entry's fields and history."""
+    columns = _checked_columns(conn, table, columns)
     conn.execute(
         f"UPDATE {table} SET " + ", ".join(f"{c}=?" for c in columns) + ", history=? WHERE id=?",
         (*(metric[c] for c in columns), history, entry_id),
@@ -109,6 +135,7 @@ def set_entry_status(
     subject: str = "entry",
 ) -> None:
     """Cancel or restore one entry with a written reason; history kept."""
+    _checked_columns(conn, table, ("status", "history"))
     if not row:
         raise ValueError(f"{label} entry not found — nothing changed")
     reason = reason_text(reason)
@@ -132,6 +159,7 @@ def insert_entry(
     values: Sequence[Any],
 ) -> int | None:
     """Insert one register entry from its column values; return its id."""
+    columns = _checked_columns(conn, table, columns)
     cur = conn.execute(
         f"INSERT INTO {table} (" + ", ".join(columns) + ") VALUES (" + ", ".join("?" for _ in columns) + ")",
         tuple(values),
@@ -148,6 +176,7 @@ def correct_title_description(
     entry_id: int,
 ) -> None:
     """Correct an entry's title and description with a written reason."""
+    _checked_columns(conn, table, ("title", "description", "history"))
     title = required_field(dict(fields), "title")
     description = required_field(dict(fields), "description")
     reason = reason_text(str(fields.get("reason") or ""))
@@ -169,6 +198,7 @@ def update_entry(
     entry_id: int,
 ) -> None:
     """Rewrite one register entry's columns by id."""
+    columns = _checked_columns(conn, table, columns)
     conn.execute(
         f"UPDATE {table} SET " + ", ".join(f"{c}=?" for c in columns) + " WHERE id=?",
         (*values, entry_id),

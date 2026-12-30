@@ -13,47 +13,47 @@ _FIELDS = ("reference", "reporting_period", *_METRIC_FIELDS)
 
 def _metric_inputs() -> str:
     return """
-<div><label>الفئة Category *</label>
+<div><label>Category *</label>
 <select name='category' required>
-<option value=''>اختر — choose</option>
-<option value='worker'>شكوى عمال — worker grievance</option>
-<option value='community'>شكوى مجتمع — community grievance</option>
+<option value=''>Choose</option>
+<option value='worker'>Worker grievance</option>
+<option value='community'>Community grievance</option>
 </select></div>
-<div><label>ادعاء SEA/SH — SEA/SH allegation *</label>
+<div><label>SEA/SH allegation *</label>
 <select name='allegation_state' required>
-<option value=''>اختر — choose</option>
-<option value='sea_sh'>ادعاء SEA/SH — SEA/SH allegation</option>
-<option value='not_sea_sh'>مش ادعاء SEA/SH — not a SEA/SH allegation</option>
+<option value=''>Choose</option>
+<option value='sea_sh'>SEA/SH allegation</option>
+<option value='not_sea_sh'>Not a SEA/SH allegation</option>
 </select></div>
-<div><label>تاريخ الاستلام Date received *</label>
+<div><label>Date received *</label>
 <input name='date_received' placeholder='2027-02-03' required></div>
-<div><label>عمر المشتكي Complainant age *</label>
+<div><label>Complainant age *</label>
 <input name='complainant_age' required></div>
-<div><label>جنس المشتكي Complainant sex *</label>
+<div><label>Complainant sex *</label>
 <input name='complainant_sex' required></div>
-<div><label>اتستلمت إزاي How received *</label>
+<div><label>How received *</label>
 <input name='how_received' required></div>
-<div><label>اتحولت لمين Referred to for action *</label>
+<div><label>Referred to for action *</label>
 <input name='referred_to' required></div>
-<div><label>حالة الحل Resolution state *</label>
+<div><label>Resolution state *</label>
 <select name='resolution_state' required>
-<option value=''>اختر — choose</option>
-<option value='resolved'>اتحلت — resolved</option>
-<option value='unresolved'>لسه ما اتحلتش — unresolved</option>
+<option value=''>Choose</option>
+<option value='resolved'>Resolved</option>
+<option value='unresolved'>Unresolved</option>
 </select></div>
-<div><label>الحل Resolution</label>
+<div><label>Resolution</label>
 <input name='resolution'></div>
-<div><label>تاريخ الحل Resolution date</label>
+<div><label>Resolution date</label>
 <input name='resolution_date' placeholder='2027-02-17'></div>
-<div><label>تاريخ إبلاغ المشتكي بالحل Date resolution reported to complainant</label>
+<div><label>Date resolution reported to complainant</label>
 <input name='reported_to_complainant_date' placeholder='2027-02-18'></div>
-<div><label>متابعة مطلوبة Follow-up *</label>
+<div><label>Follow-up *</label>
 <select name='follow_up_state' required>
-<option value=''>اختر — choose</option>
-<option value='required'>متابعة مطلوبة — follow-up required</option>
-<option value='none'>مفيش متابعة مطلوبة — no follow-up required</option>
+<option value=''>Choose</option>
+<option value='required'>Follow-up required</option>
+<option value='none'>No follow-up required</option>
 </select></div>
-<div><label>المتابعة Follow-up</label>
+<div><label>Follow-up</label>
 <input name='follow_up'></div>"""
 
 
@@ -66,78 +66,73 @@ class GrievancesMetricMixin(PageHost):
         totals = self.store.grievances_metric_totals(contract_id)
         blocks = [self._grievances_metric_block(row) for row in rows]
         body = f"""
-<h1>قائمة الشكاوى — Grievances list</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>الشكاوى في تقارير التقدم: قائمة الشكاوى الجديدة
-(زي عدد ادعاءات SEA وSH) المستلمة في فترة التقرير وعدد
-الشكاوى القديمة اللي لسه ما اتحلتش، بتاريخ الاستلام وعمر
-وجنس المشتكي واتستلمت إزاي واتحولت لمين للإجراء والحل
-وتاريخه لو اكتمل وتاريخ إبلاغ المشتكي بالحل وأي متابعة
-مطلوبة؛ شكاوى عمال وشكاوى مجتمع (Appendix B(k)). كل سجل
-شكوى واحدة: المرجع وفترة التقرير وتاريخ الاستلام وجنس
-المشتكي وطريقة الاستلام والتحويل بيتكتبوا زي ما هما،
-والفئة صريحة عمال أو مجتمع والادعاء صريح SEA/SH أو مش
-SEA/SH من غير افتراضي، وعمر المشتكي عدد كامل زي ما اتكتب
-(الصفر مسموح، والسالب وغير الكامل بيترفض بالاسم). حالة
-الحل صريحة: اتحلت بالحل زي ما اتكتب وتاريخ حل سليم مش
-قبل تاريخ الاستلام وتاريخ إبلاغ المشتكي مش قبل تاريخ
-الحل؛ أو لسه ما اتحلتش من غير حل ولا تاريخ حل ولا تاريخ
-إبلاغ وبيتمسّى لسه ما اتحلتش ضد البند ومفيش تاريخ
-بيتخترع. المتابعة صريحة: مطلوبة بنصها زي ما اتكتب، أو
-مفيش متابعة مطلوبة من غير نص. اسم المشتكي ما بيتطلبش
-وما بيتسجلش.
-المصدر: World Bank SPD Small Works Appendix B(k)
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Grievances: list new grievances (e.g. number of
-allegations of SEA and SH) received in the reporting
-period and number of unresolved past grievances by date
-received, complainant's age and sex, how received, to whom
-referred to for action, resolution and date (if
-completed), data resolution reported to complainant, any
-required follow-up; worker grievances and community
-grievances, Appendix B(k).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>عمال Worker</th>
-<th>مجتمع Community</th><th>ادعاءات SEA/SH allegations</th>
-<th>اتحلت Resolved</th><th>لسه Unresolved</th></tr>
+<h1>Grievances list</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Grievances in progress reports: a list of new grievances
+(e.g. the number of SEA and SH allegations) received in the
+reporting period and the number of past grievances still
+unresolved, by date received, complainant age and sex, how
+received, to whom referred for action, the resolution and
+its date if completed, the date the resolution was reported
+to the complainant, and any follow-up required; worker
+grievances and community grievances (Appendix B(k)). Each
+record is one grievance: the reference, reporting period,
+date received, complainant sex, how received and referral
+are written as they are; the category is explicitly worker
+or community and the allegation explicitly SEA/SH or not
+SEA/SH with no default; and the complainant age is a whole
+number as written (zero is allowed, negative and non-whole
+are refused by name). The resolution state is explicit:
+resolved with the resolution as written, a valid resolution
+date not before the date received, and a date reported to
+the complainant not before the resolution date; or
+unresolved with no resolution, resolution date or reported
+date, named unresolved against the clause with no date
+invented. Follow-up is explicit: required with its text as
+written, or no follow-up required with no text. The
+complainant name is neither asked for nor recorded.
+Source: World Bank SPD Small Works Appendix B(k)
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Worker</th>
+<th>Community</th><th>SEA/SH allegations</th>
+<th>Resolved</th><th>Unresolved</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["worker"]}</td>
 <td class='num'>{totals["community"]}</td>
 <td class='num'>{totals["sea_sh"]}</td>
 <td class='num'>{totals["resolved"]}</td>
 <td class='num'>{totals["unresolved"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات شكاوى — no grievances list records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>No grievances list records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/grievances-metric'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_metric_inputs()}
 </div>
-<button>سجل — Record grievance</button></form></div>"""
-        return page("قائمة الشكاوى", body)
+<button>Record grievance</button></form></div>"""
+        return page("Grievances list", body)
 
     def _grievances_metric_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
-<p>الفئة Category: {esc(row["category"])}، الادعاء
-Allegation: {esc(row["allegation_state"])}، الاستلام
-Received: {esc(row["date_received"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(grievances_metric_standing(row))}</strong></p>
+<p>Category: {esc(row["category"])}, Allegation:
+{esc(row["allegation_state"])}, Received:
+{esc(row["date_received"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(grievances_metric_standing(row))}</strong></p>
 <form method='post' action='/grievances-metric/{row["id"]}/correct'>
 <div class='grid'>
 {_metric_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح السجل — Correct record</button></form>
+<button class='secondary'>Correct record</button></form>
 <form method='post' action='/grievances-metric/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

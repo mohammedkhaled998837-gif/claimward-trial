@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from ..domain import advance_due, cumulative_line_amount, defects_period_end, defects_period_label
 from ..money import ZERO, Rounding, fmt, pct_of
-from ..store_defects import assessed_cost, defect_cost_deduction_reason, defect_deduction_prefix
+from ..store_defects import assessed_cost, defect_cost_deduction_reason, is_defect_deduction_line
 from .common import PageHost, Row
 
 
@@ -26,10 +26,7 @@ class ClaimValidationMixin(PageHost):
             cum_qty = quantities.get(item["id"])
             if cum_qty is not None and cum_qty < prev_qty:
                 errors.append(
-                    f"بند {item['code']}: الكمية التراكمية {cum_qty} أقل "
-                    f"من السابق المعتمد {prev_qty} — ده تصحيح لعمل سبق "
-                    f"اعتماده ولازم له سبب مكتوب في خانة سبب تصحيح "
-                    f"الكمية السالبة (GCC 44.6). Item {item['code']} "
+                    f"Item {item['code']} "
                     f"cumulative quantity drops below the certified "
                     f"previous; a written correction reason is required. "
                     f"Nothing was saved."
@@ -52,11 +49,7 @@ class ClaimValidationMixin(PageHost):
                 and other["number"] not in certified_numbers
             ):
                 errors.append(
-                    f"مستخلص {other['number']} لسه "
-                    f"{'مسودة' if other['status'] == 'draft' else 'مرتجع للتصحيح' if other['status'] == 'returned' else 'مقدّم ومش معتمد'}"
-                    f" — المستخلصات بتتقدّم وتتعتمد بالترتيب، ومستخلص "
-                    f"{claim['number']} مش هيتحرك قبله عشان نفس الشغل "
-                    f"ما يتدفعش مرتين. Claim {other['number']} is not "
+                    f"Claim {other['number']} is not "
                     f"certified yet; claims are submitted and certified "
                     f"in order so the same work is never paid twice. "
                     f"Nothing was saved."
@@ -89,51 +82,26 @@ class ClaimValidationMixin(PageHost):
         finals = [c for c in others if c["is_final"] == 1]
         releases = [c for c in others if c["is_final"] == 2]
         if kind == 0 and finals:
-            errors.append(
-                f"فيه مستخلص ختامي رقم {finals[0]['number']} أصلًا — "
-                "مفيش مستخلص شهري بعد الختامي؛ اللي بعده صرف باقي "
-                "المحتجز بعد فترة الضمان بس. A final claim already "
-                "exists; no interim claim follows it."
-            )
+            errors.append("A final claim already exists; no interim claim follows it.")
         if kind == 1 and finals:
-            errors.append(
-                f"فيه مستخلص ختامي رقم {finals[0]['number']} أصلًا — "
-                "صحّحه بنسخة مصححة بدل ختامي تاني. A final claim "
-                "already exists; supersede it to correct it."
-            )
+            errors.append("A final claim already exists; supersede it to correct it.")
         if kind == 2:
             if releases:
-                errors.append(
-                    f"فيه مستخلص صرف محتجز رقم {releases[0]['number']} "
-                    "أصلًا — باقي المحتجز بيتصرف مرة واحدة. The "
-                    "remaining retention is released once."
-                )
+                errors.append("The remaining retention is released once.")
             certified_finals = [c for c in finals if c["status"] == "certified"]
             if not certified_finals:
-                errors.append(
-                    "صرف باقي المحتجز بعد المستخلص الختامي المعتمد بس — "
-                    "لسه مفيش ختامي معتمد. Retention release follows "
-                    "a certified final claim; none exists yet."
-                )
+                errors.append("Retention release follows a certified final claim; none exists yet.")
             else:
                 final = certified_finals[-1]
                 cert_date = final.get("completion_certificate_date") or ""
                 ready_date = defects_period_end(contract, cert_date)
                 if ready_date is None:
-                    errors.append(
-                        "تاريخ شهادة الإتمام وفترة ضمان العيوب لازم "
-                        "يتسجلوا قبل صرف باقي المحتجز — completion "
-                        "certificate date and defects period must be "
-                        "recorded first."
-                    )
+                    errors.append("completion certificate date and defects period must be recorded first.")
                 elif period_from:
                     ready = ready_date.isoformat()
                     if period_from <= ready:
                         errors.append(
-                            f"فترة ضمان العيوب بتخلص {ready} "
-                            f"({defects_period_label(contract)} من شهادة "
-                            f"الإتمام {cert_date}) — صرف باقي المحتجز "
-                            f"بعدها بس. Defects liability period ends "
+                            f"Defects liability period ends "
                             f"{ready} ({defects_period_label(contract)} "
                             f"from the completion certificate "
                             f"{cert_date}); retention release is after "
@@ -149,12 +117,7 @@ class ClaimValidationMixin(PageHost):
                 cost = assessed_cost(defect)
                 if cost is None:
                     errors.append(
-                        f"عيب مُبلَّغ {defect['number']} (إخطار "
-                        f"{defect['notice_date']}، آخر ميعاد إصلاح "
-                        f"{defect['repair_deadline']}) لسه مش مصلّح "
-                        f"ومش معتمد إصلاحه من مدير المشروع — فترة "
-                        f"الضمان ممتدة وصرف باقي المحتجز واقف حتى "
-                        f"بعد انتهاء الفترة (GCC 38 و50.2). Defect "
+                        f"Defect "
                         f"notice {defect['number']} notified "
                         f"{defect['notice_date']} with repair deadline "
                         f"{defect['repair_deadline']} is still "
@@ -173,12 +136,9 @@ class ClaimValidationMixin(PageHost):
                         for line in lines
                     ):
                         errors.append(
-                            f"تكلفة العيب غير المصلّح {defect['number']} "
-                            f"المقيّمة {fmt(cost)} {contract['currency']} "
-                            f"لازم تبقى سطر خصم مسمى على المستخلص ده "
-                            f"(GCC 39.1) قبل التقديم/الاعتماد. The "
+                            f"The "
                             f"assessed uncorrected-defect cost for "
-                            f"{defect['number']} ({fmt(cost)}) must be a "
+                            f"{defect['number']} ({fmt(cost)} {contract['currency']}) must be a "
                             f"named deduction line on this claim before "
                             f"it moves; nothing was saved."
                         )
@@ -194,21 +154,18 @@ class ClaimValidationMixin(PageHost):
                     for d in self.store.open_defect_notices(contract["id"])
                     if assessed_cost(d) is not None
                 }
-                prefixes = [defect_deduction_prefix(d) for d in self.store.list_defect_notices(contract["id"])]
+                notices = self.store.list_defect_notices(contract["id"])
                 seen: set[tuple[Decimal | None, str]] = set()
                 for line in self.store.list_deductions(exclude_claim_id):
-                    if not any(line["reason"].startswith(prefix) for prefix in prefixes):
+                    if not any(is_defect_deduction_line(line["reason"], d) for d in notices):
                         continue
                     key = (Decimal(line["amount_deducted"]), line["reason"])
                     if key not in expected or key in seen:
                         errors.append(
-                            "سطر خصم تكلفة عيب قديم أو مكرر على المستخلص "
-                            f"({fmt(Decimal(line['amount_deducted']))} "
-                            f"{contract['currency']}: {line['reason']}) مش "
-                            "مطابق للتقييم الحالي — رجّع المستخلص مسودة "
-                            "وقدّمه تاني عشان السطر يتزامن، ومفيش حاجة "
-                            "اتحفظت. A stale or duplicate defect-cost "
-                            "deduction line does not match the current "
+                            "A stale or duplicate defect-cost "
+                            f"deduction line ({fmt(Decimal(line['amount_deducted']))} "
+                            f"{contract['currency']}: {line['reason']}) "
+                            "does not match the current "
                             "assessment; return the claim to draft and "
                             "resubmit so the line is replaced, never "
                             "deducted twice. Nothing was saved."
@@ -232,10 +189,10 @@ class ClaimValidationMixin(PageHost):
             for d in self.store.open_defect_notices(claim["contract_id"])
             if assessed_cost(d) is not None
         }
-        prefixes = [defect_deduction_prefix(d) for d in self.store.list_defect_notices(claim["contract_id"])]
+        notices = self.store.list_defect_notices(claim["contract_id"])
         kept: set[tuple[Decimal | None, str]] = set()
         for line in self.store.list_deductions(claim["id"]):
-            if not any(line["reason"].startswith(prefix) for prefix in prefixes):
+            if not any(is_defect_deduction_line(line["reason"], d) for d in notices):
                 continue
             key = (Decimal(line["amount_deducted"]), line["reason"])
             if key in expected and key not in kept:
@@ -261,12 +218,7 @@ class ClaimValidationMixin(PageHost):
         kind = 2 if is_final_value in ("retention_release", 2) else 1 if is_final_value in (True, 1, "yes") else 0
         mode = contract["retention_release_mode"]
         if retention_release and (mode != "manual" or kind == 2):
-            errors.append(
-                "صرف المحتجز اليدوي بمبلغ بيشتغل بس لو طريقة الصرف في "
-                "العقد يدوية — اكتب 0 هنا. Manual retention release "
-                "applies only when the contract's release mode is "
-                "manual; enter 0."
-            )
+            errors.append("Manual retention release applies only when the contract's release mode is manual; enter 0.")
         elif retention_release:
             previous, per_item = self.store.previous_position(contract["id"], before_number=before_number)
             rnd = Rounding(contract["rounding_rule"])
@@ -288,19 +240,11 @@ class ClaimValidationMixin(PageHost):
             held_available = previous["retention_held_cum"] + withheld
             if retention_release > held_available:
                 errors.append(
-                    f"صرف المحتجز {fmt(retention_release)} أكبر من "
-                    f"المحتجز المحتجَز فعلًا {fmt(held_available)} "
-                    f"{contract['currency']} — مش هيتصرف أكتر من "
-                    f"المحتجَز. Retention release exceeds the amount "
-                    f"actually held ({fmt(held_available)}); nothing "
-                    f"was saved."
+                    f"Retention release exceeds the amount actually held ({fmt(held_available)}); nothing was saved."
                 )
         if advance_recovery and contract["advance_recovery_method"] != "manual":
             errors.append(
-                "استرداد الدفعة اليدوي بمبلغ بيشتغل بس لو طريقة "
-                "الاسترداد في العقد يدوية — اكتب 0 هنا. Manual "
-                "advance recovery applies only when the contract's "
-                "recovery method is manual; enter 0."
+                "Manual advance recovery applies only when the contract's recovery method is manual; enter 0."
             )
         elif advance_recovery:
             previous, _ = self.store.previous_position(contract["id"], before_number=before_number)
@@ -308,12 +252,7 @@ class ClaimValidationMixin(PageHost):
             balance = rnd.money(advance_due(contract, period_to)[0]) - previous["advance_recovered_cum"]
             if advance_recovery > balance:
                 errors.append(
-                    f"استرداد الدفعة اليدوي {fmt(advance_recovery)} أكبر "
-                    f"من رصيد الدفعة الباقي {fmt(balance)} "
-                    f"{contract['currency']} — مش هيتسترد أكتر من "
-                    f"الرصيد، ومش هيتعدّل الرقم في السر. Manual advance "
-                    f"recovery exceeds the outstanding balance "
-                    f"({fmt(balance)}); nothing was saved."
+                    f"Manual advance recovery exceeds the outstanding balance ({fmt(balance)}); nothing was saved."
                 )
         return errors
 

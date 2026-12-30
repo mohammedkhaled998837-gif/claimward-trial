@@ -14,18 +14,18 @@ _CORRECT_FIELDS = _FIELDS[6:]
 
 def _decision_inputs() -> str:
     return """
-<div><label>حالة القرار Decision state *</label>
+<div><label>Decision state *</label>
 <select name='decision_state' required>
-<option value=''>اختر — choose</option>
-<option value='accepted'>اتقبل — accepted</option>
-<option value='not_accepted'>ما اتقبلش — not accepted</option>
-<option value='not_yet'>لسه ما اتقررش — not yet decided</option>
+<option value=''>choose</option>
+<option value='accepted'>accepted</option>
+<option value='not_accepted'>not accepted</option>
+<option value='not_yet'>not yet decided</option>
 </select></div>
-<div><label>تاريخ القرار Decision date</label>
+<div><label>Decision date</label>
 <input name='decision_date' type='date'></div>
-<div><label>مرجع القرار Decision reference</label>
+<div><label>Decision reference</label>
 <input name='decision_reference'></div>
-<div><label>مرجع التغيير Variation reference</label>
+<div><label>Variation reference</label>
 <input name='variation_reference'></div>"""
 
 
@@ -44,77 +44,78 @@ class AccelerationProposalsMixin(PageHost):
             )
 
         body = f"""
-<h1>مقترحات التعجيل — Acceleration proposals</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>لما صاحب العمل عايز المقاول يخلّص قبل تاريخ الإنجاز
-المقصود، مدير المشروع بيطلب من المقاول مقترحات مسعّرة
-للتعجيل اللازم؛ ولو صاحب العمل قبلها، تاريخ الإنجاز
-المقصود بيتعدّل وبيتأكد من الطرفين. كل سجل مقترح مسعّر
-واحد: المرجع والنطاق زي ما اتكتبوا، وتاريخ المقترح،
-والمبلغ المسعّر Decimal بعملة مسماة ومفيش مبلغ أو عملة
-بيتخترعوا، وتاريخ الإنهاء المبكر المقترح مش قبل تاريخ
-المقترح. حالة القرار صريحة من غير افتراضي: اتقبل بتاريخ
-القبول مش قبل المقترح ومرجعه ومرجع التغيير اللي بيُعامل
-بيه، وبيتمسّى داخل في سعر العقد ومُعامل كتغيير؛ أو ما
-اتقبلش بتاريخ ومرجع ومن غير مرجع تغيير؛ أو لسه ما اتقررش
-من غير خانات وبيتمسّى مستني قبول صاحب العمل، والبند
-مافيهوش مدة للقرار ومفيش مدة بتتخترع. الإجماليات لكل
-عملة لوحدها ومابتتخلطش.
-المصدر: World Bank SPD Small Works GCC 32.1-32.2
+<h1>Acceleration proposals</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>When the Employer wants the Contractor to finish before the
+Intended Completion Date, the Project Manager asks the Contractor
+for priced proposals for the necessary acceleration; and if the
+Employer accepts them, the Intended Completion Date is adjusted
+and confirmed by both parties. Each record is one priced proposal:
+the reference and scope as written, the proposal date, the priced
+amount as a Decimal in a named currency, with no amount or currency
+invented, and the proposed earlier finish date, which is not before
+the proposal date. The decision state is explicit, with no default:
+accepted, with an acceptance date not before the proposal, its
+reference, and the reference of the Variation it is treated as, and
+it is called incorporated in the Contract Price and treated as a
+Variation; or not accepted, with a date and a reference and without
+a variation reference; or not yet decided, with no fields filled in,
+and it is called awaiting the Employer's acceptance, and the clause
+gives no period for the decision and no period is invented. Totals
+are kept for each currency separately and are not mixed.
+Source: World Bank SPD Small Works GCC 32.1-32.2
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (If the Contractor's priced proposals for an acceleration are
 accepted by the Employer, they are incorporated in the Contract
 Price and treated as a Variation, GCC 32.2.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتقبل Accepted</th>
-<th>ما اتقبلش Not accepted</th><th>لسه Not yet decided</th>
-<th>المسعّر لكل عملة Proposed by currency</th>
-<th>الداخل في سعر العقد لكل عملة Incorporated by currency</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Accepted</th>
+<th>Not accepted</th><th>Not yet decided</th>
+<th>Proposed by currency</th>
+<th>Incorporated by currency</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["accepted"]}</td>
 <td class='num'>{totals["not_accepted"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
 <td>{money(totals["proposed_by_currency"]) or "—"}</td>
 <td>{money(totals["incorporated_by_currency"]) or "—"}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش مقترحات تعجيل — no acceleration proposals yet.</p>"}
-<div class='card'><h2>مقترح جديد — New proposal</h2>
+{"".join(blocks) or "<p>no acceleration proposals yet.</p>"}
+<div class='card'><h2>New proposal</h2>
 <form method='post' action='/contracts/{contract_id}/acceleration-proposals'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النطاق Scope *</label><input name='scope' required></div>
-<div><label>تاريخ المقترح Proposal date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Scope *</label><input name='scope' required></div>
+<div><label>Proposal date *</label>
 <input name='proposal_date' type='date' required></div>
-<div><label>المبلغ المسعّر Priced amount *</label>
+<div><label>Priced amount *</label>
 <input name='priced_amount' required></div>
-<div><label>العملة Currency *</label><input name='currency' required></div>
-<div><label>تاريخ الإنهاء المبكر المقترح Proposed earlier finish *</label>
+<div><label>Currency *</label><input name='currency' required></div>
+<div><label>Proposed earlier finish *</label>
 <input name='target_date' type='date' required></div>
 {_decision_inputs()}
 </div>
-<button>سجل — Record proposal</button></form></div>"""
-        return page("مقترحات التعجيل", body)
+<button>Record proposal</button></form></div>"""
+        return page("Acceleration proposals", body)
 
     def _acceleration_proposals_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         priced = f"{row['currency']} {format(Decimal(row['priced_amount']), 'f')}"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["scope"])}</h2>
-<p>المسعّر Priced: {esc(priced)}<br>
-اتقدم Proposed on: {esc(row["proposal_date"])}<br>
-الإنهاء المبكر المقترح Proposed earlier finish: {esc(row["target_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(acceleration_proposals_standing(row))}</strong></p>
+<p>Priced: {esc(priced)}<br>
+Proposed on: {esc(row["proposal_date"])}<br>
+Proposed earlier finish: {esc(row["target_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(acceleration_proposals_standing(row))}</strong></p>
 <form method='post' action='/acceleration-proposals/{row["id"]}/correct'>
 <div class='grid'>
 {_decision_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح القرار — Correct decision</button></form>
+<button class='secondary'>Correct decision</button></form>
 <form method='post' action='/acceleration-proposals/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

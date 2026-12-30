@@ -231,7 +231,7 @@ class UndoCorrectTest(unittest.TestCase):
         self.assertEqual(status, 200, payload.decode())
         text = payload.decode()
         self.assertIn("retention_pct", text)
-        self.assertIn("المستخلصات المقدّمة والمعتمدة أرقامها مجمّدة", text)
+        self.assertIn("Submitted and certified claims keep their frozen figures", text)
         self.assertEqual(self.store.get_contract(contract_id)["retention_pct"], "10")
         # Certified claim 1 figures are frozen at the old 5%.
         _, snapshot = self.store.last_certified(contract_id)
@@ -267,10 +267,10 @@ class AuditAndGuardsTest(UndoCorrectTest):
             },
         )
         self.assertEqual(status, 400)
-        self.assertIn("لنفس الفترة", payload.decode())
+        self.assertIn("already a claim for the same period", payload.decode())
         self.certify(claim)
         page = self.text(self.app.handle("GET", f"/contracts/{contract_id}"))
-        self.assertIn("سجل التعديلات", page)
+        self.assertIn("Audit trail", page)
         self.assertIn("claim_certified", page)
 
     def test_unsubmit_to_correct_then_resubmit(self):

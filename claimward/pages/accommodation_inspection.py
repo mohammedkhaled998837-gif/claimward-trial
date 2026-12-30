@@ -13,21 +13,21 @@ _CORRECT_FIELDS = ENTRY_FIELDS[3:]
 
 def _inspection_inputs() -> str:
     return """
-<div><label>حالة الفحص Inspection state *</label>
+<div><label>Inspection state *</label>
 <select name='inspection_state' required>
-<option value=''>اختر — choose</option>
-<option value='inspected'>اتفحص — inspected</option>
-<option value='not_yet'>لسه ما اتفحصش — not yet inspected</option>
+<option value=''>choose</option>
+<option value='inspected'>inspected</option>
+<option value='not_yet'>not yet inspected</option>
 </select></div>
-<div><label>تاريخ آخر فحص Date of last inspection</label>
+<div><label>Date of last inspection</label>
 <input name='last_inspection_date' type='date'></div>
-<div><label>أبرز الفحص Highlights of inspection</label>
+<div><label>Highlights of inspection</label>
 <input name='highlights'></div>
-<div><label>حالة المطابقة Compliance state</label>
+<div><label>Compliance state</label>
 <select name='compliance_state'>
-<option value=''>اختر — choose</option>
-<option value='compliant'>مطابق — compliant</option>
-<option value='issues_found'>فيه ملاحظات — issues found</option>
+<option value=''>choose</option>
+<option value='compliant'>compliant</option>
+<option value='issues_found'>issues found</option>
 </select></div>"""
 
 
@@ -40,64 +40,65 @@ class AccommodationInspectionMixin(PageHost):
         totals = self.store.accommodation_inspection_totals(contract_id)
         blocks = [self._accommodation_inspection_block(row) for row in rows]
         body = f"""
-<h1>فحص سكن العمال — Worker accommodation inspection</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>لسكن العمال، تقارير التقدم بتشمل تاريخ آخر فحص وأبرز الفحص
-بما فيه حالة مطابقة السكن للقانون الوطني والمحلي والممارسة
-الجيدة، بما فيها الصرف الصحي والمساحة وغيرها
-(Appendix B(f)(ii)). كل سجل سكن واحد في فترة تقرير واحدة:
-المرجع والسكن وفترة التقرير بيتكتبوا زي ما هما ومفيش حاجة
-بتتخترع. حالة الفحص صريحة من غير افتراضي: اتفحص بتاريخ آخر
-فحص وأبرز الفحص وحالة مطابقة صريحة (مطابق أو فيه ملاحظات)؛
-أو لسه ما اتفحصش من غير تاريخ ولا أبرز ولا حالة مطابقة
-وبيتمسّى لسه ما اتفحصش ضد البند والبند ما قالش فترة فمفيش
-فترة بتتخترع.
-المصدر: World Bank SPD Small Works Appendix B(f)(ii)
+<h1>Worker accommodation inspection</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>For worker accommodations, progress reports include the date of
+last inspection and the highlights of inspection, including the
+status of the accommodation's compliance with national and local
+law and good practice, including sanitation, space, and the like
+(Appendix B(f)(ii)). Each record is one accommodation in one
+reporting period: the reference, the accommodation, and the
+reporting period are written as they are, and nothing is invented.
+The inspection state is explicit, with no default: inspected, with
+the date of last inspection, the highlights of inspection, and an
+explicit compliance state (compliant or issues found); or not yet
+inspected, with no date, no highlights, and no compliance state,
+and it is called not yet inspected against the clause, and the
+clause states no period, so no period is invented.
+Source: World Bank SPD Small Works Appendix B(f)(ii)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (For worker accommodations, progress reports give the date of
 last inspection and highlights of inspection including status
 of compliance with national and local law and good practice,
 including sanitation, space, etc., Appendix B(f)(ii).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتفحص Inspected</th>
-<th>لسه Not yet</th><th>مطابق Compliant</th>
-<th>ملاحظات Issues found</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Inspected</th>
+<th>Not yet</th><th>Compliant</th>
+<th>Issues found</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["inspected"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
 <td class='num'>{totals["compliant"]}</td>
 <td class='num'>{totals["issues_found"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات فحص سكن — no accommodation inspection records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no accommodation inspection records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/accommodation-inspection'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>السكن Accommodation *</label><input name='accommodation' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Accommodation *</label><input name='accommodation' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_inspection_inputs()}
 </div>
-<button>سجل — Record accommodation inspection</button></form></div>"""
-        return page("فحص سكن العمال", body)
+<button>Record accommodation inspection</button></form></div>"""
+        return page("Worker accommodation inspection", body)
 
     def _accommodation_inspection_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["accommodation"])}</h2>
-<p>فترة التقرير Reporting period: {esc(row["reporting_period"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(accommodation_inspection_standing(row))}</strong></p>
+<p>Reporting period: {esc(row["reporting_period"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(accommodation_inspection_standing(row))}</strong></p>
 <form method='post' action='/accommodation-inspection/{row["id"]}/correct'>
 <div class='grid'>
 {_inspection_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الفحص — Correct inspection</button></form>
+<button class='secondary'>Correct inspection</button></form>
 <form method='post' action='/accommodation-inspection/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

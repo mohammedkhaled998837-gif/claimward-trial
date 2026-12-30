@@ -409,7 +409,7 @@ class MonthDepthTest(unittest.TestCase):
         self.assertIn("31,562.50", report)  # retention held
         self.assertIn("60,000.00", report)  # damages to date
         for number in (7, 8, 9, 10, 11, 12):
-            self.assertIn(f"مستخلص {number}", report)
+            self.assertIn(f"Claim {number}</a>", report)
         # Combined report: currencies side by side, never added.
         report = text(self.get("/report?fy=2027&period=q1"))
         self.assertIn("392,500.00", report)  # A FY2027 Q1 EGP

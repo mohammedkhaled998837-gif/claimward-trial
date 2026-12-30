@@ -39,19 +39,19 @@ if TYPE_CHECKING:
     from .store import Store
 
 GROUNDS = {
-    "outside_authority": "outside the PM's authority — خارج سلطة مدير المشروع",
-    "wrongly_taken": "wrongly taken — قرار خاطئ",
+    "outside_authority": "outside the PM's authority",
+    "wrongly_taken": "wrongly taken",
 }
 
 OUTCOMES = {
-    "pm_decision_upheld": "PM decision upheld — قرار مدير المشروع قائم",
-    "pm_decision_overturned": "PM decision overturned — قرار مدير المشروع اتلغى",
-    "other": "other outcome, as written — نتيجة أخرى كما هي مكتوبة",
+    "pm_decision_upheld": "PM decision upheld",
+    "pm_decision_overturned": "PM decision overturned",
+    "other": "other outcome, as written",
 }
 
 PARTIES = {
-    "employer": "Employer — المالك",
-    "contractor": "Contractor — المقاول",
+    "employer": "Employer",
+    "contractor": "Contractor",
 }
 
 REFERRAL_DAYS = 14

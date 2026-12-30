@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..store_forced_labor import EMPLOYERS, ENTRY_FIELDS, INCIDENT_FORMS, forced_labor_standing
-from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .common import Form, PageHost, Response, _first, _incident_fields, error_page, esc, page, redirect
 
 _FIELDS = ENTRY_FIELDS
 
@@ -30,28 +30,33 @@ class ForcedLaborMixin(PageHost):
         totals = self.store.forced_labor_totals(contract_id)
         blocks = [self._forced_labor_block(row) for row in rows]
         body = f"""
-<h1>العمالة القسرية — Forced labor</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول، شامل مقاولين الباطن، مايشغّلش عمالة قسرية: شغل مش
-طوعي بيُفرض تحت تهديد القوة أو العقوبة، شامل العمالة المقيّدة
-أو المرتبطة بدين. ومايتشغّلش حد كان ضحية اتجار بالأشخاص زي ما
-البند بيعرّفه (GCC 9.4.14). كل سجل إجراء ضبط تشغيل واحد: صاحب
-الشغل مختار صراحة (مقاول أو مقاول باطن) من غير افتراضي، ومجموعة
-العمال والمكان وإجراء الضبط مكتوبين زي ما هم. حالة المراجعة
-مختارة صراحة: اتراجعت بتاريخ ونتيجة، أو لسه ما اتراجعتش وبتتمسّى
-كده ومفيش فترة مراجعة بتتخترع. وحالة الحادثة مختارة صراحة: مفيش،
-أو حصلت بصورتها من كلمتي البند (عمالة قسرية أو اتجار) وتاريخها
-ووصفها والإجراء المتاخد وبتتمسّى ضد البند.
-المصدر: World Bank SPD Small Works GCC 9.4.14
+<h1>Forced labor</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor, including Subcontractors, shall not employ
+forced labor: work that is not voluntary and is imposed under
+threat of force or penalty, including bonded or debt-linked
+labor. Nor shall anyone be employed who has been a victim of
+trafficking in persons as the clause defines it (GCC 9.4.14).
+Each entry is one employment control measure: the employer is
+chosen explicitly (Contractor or Subcontractor) with no
+default, and the work group, place and control measure are
+written as they are. The review state is chosen explicitly:
+reviewed, with a date and outcome, or not yet reviewed and
+named as such, and no review period is invented. The incident
+state is chosen explicitly: none, or occurred, with its form
+from the clause's two words (forced labor or trafficking), its
+date, description and action taken, and named against the
+clause.
+Source: World Bank SPD Small Works GCC 9.4.14
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Contractor, including its Subcontractors, shall not employ
 or engage forced labor, and no persons shall be employed who
 have been subject to trafficking, GCC 9.4.14.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتراجعت Reviewed</th>
-<th>لسه ما اتراجعتش Not yet reviewed</th>
-<th>حوادث Incidents</th><th>مفيش حادثة No incident</th>
-<th>مقاول Contractor</th><th>مقاول باطن Subcontractor</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Reviewed</th>
+<th>Not yet reviewed</th>
+<th>Incidents</th><th>No incident</th>
+<th>Contractor</th><th>Subcontractor</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["reviewed"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
@@ -59,74 +64,61 @@ have been subject to trafficking, GCC 9.4.14.)</p>
 <td class='num'>{totals["none"]}</td>
 <td class='num'>{totals["contractor"]}</td>
 <td class='num'>{totals["subcontractor"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش إجراءات ضبط — no controls yet.</p>"}
-<div class='card'><h2>إجراء ضبط جديد — New control</h2>
+{"".join(blocks) or "<p>no controls yet.</p>"}
+<div class='card'><h2>New control</h2>
 <form method='post' action='/contracts/{contract_id}/forced-labor'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>صاحب الشغل Employer *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Employer *</label>
 <select name='employer' required>
-<option value=''>اختر — choose</option>{_options(EMPLOYERS)}
+<option value=''>choose</option>{_options(EMPLOYERS)}
 </select></div>
-<div><label>مجموعة العمال Work group *</label><input name='work_group' required></div>
-<div><label>المكان Place *</label><input name='place' required></div>
-<div><label>إجراء الضبط Control measure *</label>
+<div><label>Work group *</label><input name='work_group' required></div>
+<div><label>Place *</label><input name='place' required></div>
+<div><label>Control measure *</label>
 <input name='control_measure' required></div>
-<div><label>تاريخ السريان Effective date *</label>
+<div><label>Effective date *</label>
 <input name='effective_date' type='date' required></div>
-<div><label>حالة المراجعة Review state *</label>
+<div><label>Review state *</label>
 <select name='review_state' required>
-<option value=''>اختر — choose</option>
-<option value='reviewed'>اتراجعت — reviewed</option>
-<option value='not_yet'>لسه ما اتراجعتش — not yet reviewed</option></select></div>
-<div><label>تاريخ المراجعة Review date</label>
+<option value=''>choose</option>
+<option value='reviewed'>reviewed</option>
+<option value='not_yet'>not yet reviewed</option></select></div>
+<div><label>Review date</label>
 <input name='review_date' type='date'></div>
-<div><label>نتيجة المراجعة Review outcome</label><input name='review_outcome'></div>
-<div><label>حالة الحادثة Incident state *</label>
-<select name='incident_state' required>
-<option value=''>اختر — choose</option>
-<option value='none'>مفيش — none</option>
-<option value='occurred'>حصلت — occurred</option></select></div>
-<div><label>صورة الحادثة Incident form</label>
-<select name='incident_form'>
-<option value=''>اختر — choose</option>{_options(INCIDENT_FORMS)}
-</select></div>
-<div><label>تاريخ الحادثة Incident date</label>
-<input name='incident_date' type='date'></div>
-<div><label>وصف الحادثة Incident description</label><input name='incident_description'></div>
-<div><label>الإجراء المتاخد Action taken</label><input name='incident_action'></div>
+<div><label>Review outcome</label><input name='review_outcome'></div>
+{_incident_fields(INCIDENT_FORMS)}
+<div><label>Action taken</label><input name='incident_action'></div>
 </div>
-<button>سجل إجراء الضبط — Record control</button></form></div>"""
-        return page("العمالة القسرية", body)
+<button>Record control</button></form></div>"""
+        return page("Forced labor", body)
 
     def _forced_labor_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
-<div class='card'><h2>ضبط Control {esc(row["reference"])} — {esc(row["work_group"])}</h2>
-<p>صاحب الشغل Employer: {esc(EMPLOYERS[row["employer"]])} |
+<div class='card'><h2>Control {esc(row["reference"])} — {esc(row["work_group"])}</h2>
+<p>Employer: {esc(EMPLOYERS[row["employer"]])} |
 {esc(row["place"])}<br>
-إجراء الضبط Control measure: {esc(row["control_measure"])}<br>
-ساري من Effective: {esc(row["effective_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(forced_labor_standing(row))}</strong></p>
+Control measure: {esc(row["control_measure"])}<br>
+Effective: {esc(row["effective_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(forced_labor_standing(row))}</strong></p>
 <form method='post' action='/forced-labor/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>حالة المراجعة Review state *</label>
+<div><label>Review state *</label>
 <select name='review_state' required>
-<option value=''>اختر — choose</option>
-<option value='reviewed'>اتراجعت — reviewed</option>
-<option value='not_yet'>لسه ما اتراجعتش — not yet reviewed</option></select></div>
-<div><label>تاريخ المراجعة Review date</label>
+<option value=''>choose</option>
+<option value='reviewed'>reviewed</option>
+<option value='not_yet'>not yet reviewed</option></select></div>
+<div><label>Review date</label>
 <input name='review_date' type='date'></div>
-<div><label>نتيجة المراجعة Review outcome</label><input name='review_outcome'></div>
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Review outcome</label><input name='review_outcome'></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح حالة المراجعة — Correct review state</button></form>
+<button class='secondary'>Correct review state</button></form>
 <form method='post' action='/forced-labor/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

@@ -10,3 +10,13 @@ received date and description; examination is recorded
 with its date and examiner, never before receipt or twice;
 a PCC-listed item still unexamined is named, and awaiting
 days are counted only at a chosen as-of date.)
+
+- Each item is recorded at `/contracts/{id}/site-data` with its
+  reference, title, date received or made available, and description,
+  with no default choice; the PCC is what lists the Site Data.
+- A duplicate reference (differing only in letter case, spacing, or an
+  invisible character) is refused by name and nothing is recorded.
+- Withdrawing the examination, correcting the title or description,
+  cancelling, and restoring each need a written reason and preserve the
+  history; an archived contract refuses all of these actions by name.
+- Source: SPD Small Works Sep 2025 GCC 14.1.

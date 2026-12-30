@@ -44,27 +44,22 @@ if TYPE_CHECKING:
     from .store import Store
 
 BENEFITS: dict[str, str] = {
-    "accelerates_completion": "accelerates the contract completion period — يسرّع مدة الإتمام (GCC 42.7)",
-    "reduces_price_or_lifecycle": (
-        "reduces the Contract Price or the life cycle costs — يقلل سعر العقد أو تكاليف دورة الحياة (GCC 42.7)"
-    ),
-    "improves_quality_safety": (
-        "improves quality, efficiency, safety or sustainability — "
-        "يحسّن الجودة أو الكفاءة أو السلامة أو الاستدامة (GCC 42.7)"
-    ),
-    "other": "other benefit without compromising functionality — منفعة أخرى من غير مساس بالوظيفة (GCC 42.7)",
+    "accelerates_completion": "accelerates the contract completion period (GCC 42.7)",
+    "reduces_price_or_lifecycle": "reduces the Contract Price or the life cycle costs (GCC 42.7)",
+    "improves_quality_safety": ("improves quality, efficiency, safety or sustainability (GCC 42.7)"),
+    "other": "other benefit without compromising functionality (GCC 42.7)",
 }
 
 DECISIONS: dict[str, str] = {
-    "pending": "awaiting the Employer's decision — مستني قرار صاحب العمل",
-    "accepted": "accepted by the Employer — قبله صاحب العمل",
-    "rejected": "rejected by the Employer — رفضه صاحب العمل",
+    "pending": "awaiting the Employer's decision",
+    "accepted": "accepted by the Employer",
+    "rejected": "rejected by the Employer",
 }
 
 PRICE_OUTCOMES: dict[str, str] = {
-    "reduction": "reduction of the Contract Price — تخفيض سعر العقد (GCC 42.7)",
-    "increase": "increase in the Contract Price with reduced life cycle costs — زيادة سعر العقد مع تخفيض دورة الحياة (GCC 42.7)",
-    "no_change": "no change to the Contract Price — مفيش تغيير في سعر العقد",
+    "reduction": "reduction of the Contract Price (GCC 42.7)",
+    "increase": "increase in the Contract Price with reduced life cycle costs (GCC 42.7)",
+    "no_change": "no change to the Contract Price",
 }
 
 _CONTENT_FIELDS = (

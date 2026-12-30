@@ -12,3 +12,17 @@ firm, and (iii) to receive loan proceeds or otherwise
 participate in a Bank-financed project, Appendix A 2.2(d);
 party kind, practice, period and scope are explicit with
 no default.)
+
+## Record rules
+
+Participating in a Bank-financed project in (iii) covers its preparation
+or execution. The practices are defined in Appendix A 2.2(a): corrupt,
+fraudulent, collusive, coercive and obstructive. Each record is one
+sanction declaration: the reference, the declaration date and the party
+name are written as they are and nothing is invented. A stated period is
+recorded with its period as written and is named as such against the
+clause; indefinite is recorded with no period text; and the other
+state's fields are refused. Correction, cancellation and restoration
+take a written reason and the history is kept; an archived contract
+refuses creation, correction and cancellation. Source: World Bank SPD
+Small Works September 2025 Appendix A 2.2(d).

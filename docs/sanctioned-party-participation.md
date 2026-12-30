@@ -13,3 +13,16 @@ and (ii) entering into an addendum or amendment
 introducing a material modification to any existing
 contract, Appendix A 2.2(d) footnote 1; participation and
 outcome are explicit with no default.)
+
+## Record rules
+
+The participation in (i) is in respect of this contract. Each record is
+one participation check: the reference, the check date and the party
+name are written as they are and nothing is invented. Prohibited is
+recorded with the prohibition details as written and with no permission
+basis; permitted is recorded with the permission basis as written, is
+named as such against the clause and has no prohibition details; and the
+other state's fields are refused. Correction, cancellation and
+restoration take a written reason and the history is kept; an archived
+contract refuses creation, correction and cancellation. Source: World
+Bank SPD Small Works September 2025 Appendix A.

@@ -14,6 +14,7 @@ from .domain import prolongation_totals
 from .money import ZERO
 from .store_contracts import identity_key, reason_too_long
 from .store_identity import field_date as _claim_date
+from .store_identity import present
 
 if TYPE_CHECKING:
     from .store import Store
@@ -62,7 +63,7 @@ def _create_claim_event(self: Store, contract_id: int, fields: dict[str, Any]) -
         if not number:
             raise ValueError("claim number is required — nothing stored")
         start = _claim_date(fields, "event_start", required=True)
-        assert start is not None
+        start = present(start, "start")
         end = _claim_date(fields, "event_end")
         notice = _claim_date(fields, "notice_date")
         if end and end < start:
@@ -217,7 +218,7 @@ def _add_prolongation_line(self: Store, event_id: int, fields: dict[str, Any]) -
     # same sanity bound as claim gross at submit).
     ev = _require_open_claim_event(self, event_id)
     contract = self.get_contract(ev["contract_id"])
-    assert contract is not None
+    contract = present(contract, "contract")
     contract_amount = Decimal(str(contract["contract_amount"]))
     for qty_name, rate_name in (("quantity", "rate"), ("assessed_quantity", "assessed_rate")):
         amount = Decimal(str(fields[qty_name]).strip()) * Decimal(str(fields[rate_name]).strip())
@@ -258,7 +259,7 @@ def _decide_claim_event(self: Store, event_id: int, fields: dict[str, Any]) -> N
     if decision not in ("granted", "partly", "rejected"):
         raise ValueError(f"decision {decision!r} is not granted, partly or rejected — refused, nothing changed")
     decision_date = _claim_date(fields, "decision_date", required=True)
-    assert decision_date is not None
+    decision_date = present(decision_date, "decision_date")
     reference = str(fields.get("decision_reference") or "").strip()
     if not reference:
         raise ValueError("decision_reference is required — refused, nothing changed")
@@ -304,7 +305,7 @@ def _decide_claim_event(self: Store, event_id: int, fields: dict[str, Any]) -> N
     assessed = None
     if certified is not None and certified > 0:
         contract = self.get_contract(ev["contract_id"])
-        assert contract is not None
+        contract = present(contract, "contract")
         lines = [
             dict(x)
             for x in self.conn.execute(
@@ -356,12 +357,12 @@ def _decide_claim_event(self: Store, event_id: int, fields: dict[str, Any]) -> N
 
 def _set_claim_event_status(self: Store, event_id: int, status: str, reason: str) -> None:
     if not (reason or "").strip():
-        raise ValueError("reason is required — السبب مطلوب")
+        raise ValueError("Refused — reason is required")
     too_long = reason_too_long("reason", reason.strip())
     if too_long:
         raise ValueError(too_long)
     ev = self.get_claim_event(event_id)
-    assert ev is not None
+    ev = present(ev, "event")
     hist = (ev["history"] + f"\n{status}: {reason}").strip()
     self.conn.execute("UPDATE claim_events SET status=?, history=? WHERE id=?", (status, hist, event_id))
     self.conn.commit()

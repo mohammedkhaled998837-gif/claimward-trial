@@ -32,28 +32,28 @@ def _options(choices: dict[str, str]) -> str:
 
 def _quotation_inputs() -> str:
     return f"""
-<div><label>حالة التسعيرة Quotation state *</label>
+<div><label>Quotation state *</label>
 <select name='quotation_state' required>
-<option value=''>اختر — choose</option>{_options(QUOTATION_STATES)}
+<option value=''>choose</option>{_options(QUOTATION_STATES)}
 </select></div>
-<div><label>تاريخ التقديم Provided date</label>
+<div><label>Provided date</label>
 <input name='provided_date' type='date'></div>
-<div><label>المبلغ Amount</label><input name='amount'></div>
-<div><label>العملة Currency</label><input name='currency'></div>
-<div><label>مخاطر وآثار ES — ES risks and impacts</label>
+<div><label>Amount</label><input name='amount'></div>
+<div><label>Currency</label><input name='currency'></div>
+<div><label>ES risks and impacts</label>
 <input name='es_risks'></div>
-<div><label>مستندات PCC — PCC documents *</label>
+<div><label>PCC documents *</label>
 <select name='pcc_documents_state'>
-<option value=''>اختر — choose</option>{_options(PCC_DOCUMENTS_STATES)}
+<option value=''>choose</option>{_options(PCC_DOCUMENTS_STATES)}
 </select></div>
-<div><label>المستندات Documents</label><input name='pcc_documents'></div>
-<div><label>حالة التقييم Assessment state</label>
+<div><label>Documents</label><input name='pcc_documents'></div>
+<div><label>Assessment state</label>
 <select name='assessment_state'>
-<option value=''>اختر — choose</option>{_options(ASSESSMENT_STATES)}
+<option value=''>choose</option>{_options(ASSESSMENT_STATES)}
 </select></div>
-<div><label>تاريخ التقييم Assessment date</label>
+<div><label>Assessment date</label>
 <input name='assessment_date' type='date'></div>
-<div><label>مرجع التقييم Assessment reference</label>
+<div><label>Assessment reference</label>
 <input name='assessment_reference'></div>"""
 
 
@@ -69,17 +69,19 @@ class VariationQuotationsMixin(PageHost):
             f"{esc(currency)} {esc(str(amount))}" for currency, amount in sorted(totals["by_currency"].items())
         )
         body = f"""
-<h1>تسعيرات التغييرات — Variation quotations</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول يقدّم لمدير المشروع تسعيرة لتنفيذ التغيير لما
-يطلبها، مع معلومات مخاطر وآثار البيئة والمجتمع (ES) بتاعة
-التغيير وأي مستندات إضافية منصوص عليها في PCC. التسعيرة
-تتقدم خلال سبع أيام من الطلب أو أي مدة أطول يحددها مدير
-المشروع وقبل ما التغيير يتطلب، ومدير المشروع بيقيّمها.
-أساس المدة بيتختار صراحة من غير افتراضي، والمدة الأطول
-لازم تبقى أكتر من سبع أيام، و«لسه ما اتقدمتش» بتتمسّى
-مستنية التسعيرة لحد آخر معادها ضد GCC 42.2.
-المصدر: World Bank SPD Small Works GCC 42.2
+<h1>Variation quotations</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor provides the Project Manager with a quotation for
+carrying out the Variation when requested, together with the
+Variation's environmental and social (ES) risks and impacts
+information and any additional documents specified in the PCC. The
+quotation is provided within seven days of the request or any
+longer period stated by the Project Manager and before the
+Variation is ordered, and the Project Manager assesses it. The
+period basis is chosen explicitly with no default, a longer period
+must be more than seven days, and "not yet provided" is named as
+awaiting the quotation until its deadline against GCC 42.2.
+Source: World Bank SPD Small Works GCC 42.2
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Contractor shall provide the Project Manager with a
 quotation for carrying out the Variation when requested,
@@ -88,12 +90,12 @@ documents specified in the PCC; the quotation shall be
 given within seven days of the request or any longer
 period stated by the Project Manager, and the Project
 Manager shall assess it, GCC 42.2.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اتقدمت Provided</th>
-<th>لسه Not yet</th><th>سبع أيام Seven days</th>
-<th>مدة أطول Longer</th><th>في معادها On time</th>
-<th>متأخرة Late</th><th>اتقيّمت Assessed</th>
-<th>مستنية تقييم Awaiting assessment</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Provided</th>
+<th>Not yet</th><th>Seven days</th>
+<th>Longer</th><th>On time</th>
+<th>Late</th><th>Assessed</th>
+<th>Awaiting assessment</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["provided"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
@@ -103,56 +105,54 @@ Manager shall assess it, GCC 42.2.)</p>
 <td class='num'>{totals["late"]}</td>
 <td class='num'>{totals["assessed"]}</td>
 <td class='num'>{totals["awaiting_assessment"]}</td></tr></table>
-<p>المبالغ بالعملة Amounts by currency: {currencies or "—"}</p></div>
-{"".join(blocks) or "<p>لسه مفيش طلبات تسعيرة — no quotation requests yet.</p>"}
-<div class='card'><h2>طلب تسعيرة جديد — New quotation request</h2>
+<p>Amounts by currency: {currencies or "—"}</p></div>
+{"".join(blocks) or "<p>no quotation requests yet.</p>"}
+<div class='card'><h2>New quotation request</h2>
 <form method='post' action='/contracts/{contract_id}/variation-quotations'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>التغيير Variation *</label><input name='variation' required></div>
-<div><label>تاريخ الطلب Request date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Variation *</label><input name='variation' required></div>
+<div><label>Request date *</label>
 <input name='request_date' type='date' required></div>
-<div><label>أساس المدة Period basis *</label>
+<div><label>Period basis *</label>
 <select name='period_basis' required>
-<option value=''>اختر — choose</option>{_options(PERIOD_BASES)}
+<option value=''>choose</option>{_options(PERIOD_BASES)}
 </select></div>
-<div><label>المدة بالأيام Period days</label>
+<div><label>Period days</label>
 <input name='period_days' type='number'></div>
 {_quotation_inputs()}
 </div>
-<button>سجل — Record request</button></form></div>"""
-        return page("تسعيرات التغييرات", body)
+<button>Record request</button></form></div>"""
+        return page("Variation quotations", body)
 
     def _quotation_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["variation"])}</h2>
-<p>تاريخ الطلب Request date: {esc(row["request_date"])}<br>
-المدة Period: {esc(PERIOD_BASES.get(row["period_basis"], row["period_basis"]))}
-{esc(str(row["period_days"]))} يوم day(s)، آخر معاد Deadline:
+<p>Request date: {esc(row["request_date"])}<br>
+Period: {esc(PERIOD_BASES.get(row["period_basis"], row["period_basis"]))}
+{esc(str(row["period_days"]))} day(s), Deadline:
 {esc(row["deadline_date"])}<br>
-التسعيرة Quotation: {esc(QUOTATION_STATES.get(row["quotation_state"], row["quotation_state"]))}
+Quotation: {esc(QUOTATION_STATES.get(row["quotation_state"], row["quotation_state"]))}
 {esc(row["provided_date"])} {esc(row["amount"])} {esc(row["currency"])}<br>
-مخاطر ES — ES risks: {esc(row["es_risks"])}<br>
-مستندات PCC — PCC documents:
+ES risks: {esc(row["es_risks"])}<br>
+PCC documents:
 {esc(PCC_DOCUMENTS_STATES.get(row["pcc_documents_state"], row["pcc_documents_state"]))}
 {esc(row["pcc_documents"])}<br>
-التقييم Assessment:
+Assessment:
 {esc(ASSESSMENT_STATES.get(row["assessment_state"], row["assessment_state"]))}
 {esc(row["assessment_date"])} {esc(row["assessment_reference"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(variation_quotation_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(variation_quotation_standing(row))}</strong></p>
 <form method='post' action='/variation-quotations/{row["id"]}/correct'>
 <div class='grid'>
 {_quotation_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الحالات — Correct states</button></form>
+<button class='secondary'>Correct states</button></form>
 <form method='post' action='/variation-quotations/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

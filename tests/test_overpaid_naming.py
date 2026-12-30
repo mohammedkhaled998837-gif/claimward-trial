@@ -120,7 +120,7 @@ class OverpaidNamingTest(unittest.TestCase):
             self.assertIn("NET PAYABLE THIS CLAIM", page)
             self.assertIn("-4,794.42", page)
             self.assertIn("Overpaid — amount owed back", page, path)
-            self.assertIn("مدفوع زيادة", page, path)
+            self.assertIn("Overpaid — amount owed back</td>", page, path)
             self.assertIn("4,794.42", page, path)
 
         for path in (f"/claims/{claim2}/export.csv", f"/claims/{claim2}/certified.csv"):

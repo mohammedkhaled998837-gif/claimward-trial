@@ -38,46 +38,46 @@ if TYPE_CHECKING:
     from .store import Store
 
 PARTY_KINDS = {
-    "contractor": "Contractor — المقاول",
-    "subcontractor": "Subcontractor — مقاول باطن",
-    "supplier": "supplier — مورد",
-    "manufacturer": "manufacturer — مصنّع",
+    "contractor": "Contractor",
+    "subcontractor": "Subcontractor",
+    "supplier": "supplier",
+    "manufacturer": "manufacturer",
 }
 
 MEASURE_KINDS = {
-    "technical": "technical measure — تدبير فني",
-    "organizational": "organizational measure — تدبير تنظيمي",
+    "technical": "technical measure",
+    "organizational": "organizational measure",
 }
 
 CONTROL_AREAS = {
-    "oversight": "oversight — إشراف",
-    "access_controls": "access controls — ضوابط وصول",
-    "encryption": "encryption — تشفير",
-    "technological_safeguards": "technological safeguards — حمايات تقنية",
-    "physical_safeguards": "physical safeguards — حمايات مادية",
-    "business_continuity_disaster_recovery": ("business continuity/disaster recovery — استمرارية أعمال واسترداد كوارث"),
-    "security_plans": "security plans — خطط أمن",
-    "other": "other control area, named — مجال ضابط تاني، متسمّى",
+    "oversight": "oversight",
+    "access_controls": "access controls",
+    "encryption": "encryption",
+    "technological_safeguards": "technological safeguards",
+    "physical_safeguards": "physical safeguards",
+    "business_continuity_disaster_recovery": "business continuity/disaster recovery",
+    "security_plans": "security plans",
+    "other": "other control area, named",
 }
 
 STAGES = {
-    "established": "established — اتأسس",
-    "maintained": "maintained — بيتصان",
-    "implemented": "implemented — اتنفذ",
-    "complied_with": "complied with — بيتلتزم بيه",
+    "established": "established",
+    "maintained": "maintained",
+    "implemented": "implemented",
+    "complied_with": "complied with",
 }
 
 THREATS = {
-    "breach": "breach — اختراق",
-    "destruction": "destruction — تدمير",
-    "loss": "loss — فقد",
-    "unauthorized_distribution": "unauthorized distribution — توزيع غير مصرح",
-    "unauthorized_use": "unauthorized use — استخدام غير مصرح",
-    "unauthorized_access": "unauthorized access — وصول غير مصرح",
-    "disablement": "disablement — تعطيل",
-    "misappropriation": "misappropriation — استيلاء",
-    "modification": "modification — تعديل",
-    "other_compromise_misuse": "other compromise or misuse — مساس أو إساءة تانية",
+    "breach": "breach",
+    "destruction": "destruction",
+    "loss": "loss",
+    "unauthorized_distribution": "unauthorized distribution",
+    "unauthorized_use": "unauthorized use",
+    "unauthorized_access": "unauthorized access",
+    "disablement": "disablement",
+    "misappropriation": "misappropriation",
+    "modification": "modification",
+    "other_compromise_misuse": "other compromise or misuse",
 }
 
 

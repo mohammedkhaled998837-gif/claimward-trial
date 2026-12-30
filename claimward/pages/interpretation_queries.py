@@ -17,17 +17,17 @@ def _options(choices: dict[str, str]) -> str:
 
 def _instruction_inputs() -> str:
     return """
-<div><label>حالة تعليمات مدير المشروع Instruction state *</label>
+<div><label>Instruction state *</label>
 <select name='instruction_state' required>
-<option value=''>اختر — choose</option>
-<option value='instructed'>أصدر تعليمات — instructed</option>
-<option value='not_yet'>لسه ما أصدرش — not yet instructed</option>
+<option value=''>choose</option>
+<option value='instructed'>instructed</option>
+<option value='not_yet'>not yet instructed</option>
 </select></div>
-<div><label>تاريخ التعليمات Instruction date</label>
+<div><label>Instruction date</label>
 <input name='instruction_date' type='date'></div>
-<div><label>نص التعليمات Instruction text</label>
+<div><label>Instruction text</label>
 <input name='instruction_text'></div>
-<div><label>مرجع التعليمات Instruction reference</label>
+<div><label>Instruction reference</label>
 <input name='instruction_reference'></div>"""
 
 
@@ -40,18 +40,23 @@ class InterpretationQueriesMixin(PageHost):
         totals = self.store.interpretation_queries_totals(contract_id)
         blocks = [self._interpretation_queries_block(row) for row in rows]
         body = f"""
-<h1>استفسارات التفسير — Interpretation queries</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>في تفسير الشروط العامة دي: صيغة الجنس تشمل كل الأجناس،
-والمفرد يشمل الجمع والجمع يشمل المفرد، والعناوين مالها دلالة،
-والكلمات بمعناها العادي بلغة العقد ما لم تكن معرّفة صراحة،
-ومدير المشروع بيصدر تعليمات توضّح الاستفسارات عن الشروط دي.
-أساس التفسير بيتختار صراحة من قواعد البند نفسه من غير افتراضي،
-والبند أو الكلمة محل الاستفسار ونص الاستفسار ومين سأل بيتكتبوا
-زي ما هم. حالة التعليمات صريحة (أصدرها بتاريخ مش قبل تاريخ
-الاستفسار ونصها ومرجعها زي ما اتكتبوا، أو لسه ما أصدرهاش
-ومسمّاة في انتظار تعليماته الموضّحة ومفيش فترة مخترعة).
-المصدر: World Bank SPD Small Works GCC 2.1
+<h1>Interpretation queries</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>In interpreting these General Conditions: words indicating
+one gender include all genders, the singular includes the
+plural and the plural includes the singular, headings have
+no significance, words have their normal meaning in the
+language of the Contract unless specifically defined, and
+the Project Manager issues instructions clarifying queries
+about these Conditions. The interpretation basis is chosen
+explicitly from the rules of the clause itself with no
+default, and the clause or word that is the subject of the
+query, the query text and who asked are written as they are.
+The instruction state is explicit (issued, with a date not
+before the query date and its text and reference as written,
+or not yet issued and named as awaiting his clarifying
+instructions, with no invented period).
+Source: World Bank SPD Small Works GCC 2.1
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (In interpreting these GCC, words indicating one gender include
 all genders, the singular includes the plural and the plural
@@ -59,54 +64,52 @@ includes the singular, headings have no significance, words have
 their normal meaning under the language of the Contract unless
 specifically defined, and the Project Manager shall provide
 instructions clarifying queries about these GCC, GCC 2.1.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>أصدر تعليمات Instructed</th>
-<th>لسه Not yet instructed</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Instructed</th>
+<th>Not yet instructed</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["instructed"]}</td>
 <td class='num'>{totals["not_yet"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش استفسارات تفسير — no interpretation queries yet.</p>"}
-<div class='card'><h2>استفسار جديد — New query</h2>
+{"".join(blocks) or "<p>no interpretation queries yet.</p>"}
+<div class='card'><h2>New query</h2>
 <form method='post' action='/contracts/{contract_id}/interpretation-queries'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>البند أو الكلمة Subject *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Subject *</label>
 <input name='subject' required></div>
-<div><label>أساس التفسير Interpretation basis *</label>
+<div><label>Interpretation basis *</label>
 <select name='basis' required>
-<option value=''>اختر — choose</option>{_options(BASES)}
+<option value=''>choose</option>{_options(BASES)}
 </select></div>
-<div><label>نص الاستفسار Query text *</label>
+<div><label>Query text *</label>
 <input name='query_text' required></div>
-<div><label>سأل مين Asked by *</label>
+<div><label>Asked by *</label>
 <input name='asked_by' required></div>
-<div><label>تاريخ الاستفسار Query date *</label>
+<div><label>Query date *</label>
 <input name='query_date' type='date' required></div>
 {_instruction_inputs()}
 </div>
-<button>سجل — Record query</button></form></div>"""
-        return page("استفسارات التفسير", body)
+<button>Record query</button></form></div>"""
+        return page("Interpretation queries", body)
 
     def _interpretation_queries_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["subject"])}</h2>
-<p>أساس التفسير Basis: {esc(row["basis"])}<br>
-الاستفسار Query: {esc(row["query_text"])}<br>
-سأل Asked by: {esc(row["asked_by"])} | {esc(row["query_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(interpretation_queries_standing(row))}</strong></p>
+<p>Basis: {esc(row["basis"])}<br>
+Query: {esc(row["query_text"])}<br>
+Asked by: {esc(row["asked_by"])} | {esc(row["query_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(interpretation_queries_standing(row))}</strong></p>
 <form method='post' action='/interpretation-queries/{row["id"]}/correct'>
 <div class='grid'>
 {_instruction_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح التعليمات — Correct instruction</button></form>
+<button class='secondary'>Correct instruction</button></form>
 <form method='post' action='/interpretation-queries/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

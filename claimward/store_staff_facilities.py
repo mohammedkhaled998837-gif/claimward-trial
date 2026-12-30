@@ -35,27 +35,25 @@ if TYPE_CHECKING:
     from .store import Store
 
 FACILITY_KINDS = {
-    "accommodation": "accommodation facility — مرفق إقامة",
-    "welfare": "welfare facility — مرفق رفاهية",
-    "needs_service": (
-        "service accommodating physical, social or cultural needs — خدمة احتياجات بدنية أو اجتماعية أو ثقافية"
-    ),
+    "accommodation": "accommodation facility",
+    "welfare": "welfare facility",
+    "needs_service": "service accommodating physical, social or cultural needs",
 }
 
 BENEFICIARIES = {
-    "contractor_personnel": "Contractor's Personnel — أفراد المقاول",
-    "employer_personnel": "Employer's Personnel — أفراد صاحب العمل",
+    "contractor_personnel": "Contractor's Personnel",
+    "employer_personnel": "Employer's Personnel",
 }
 
 BASES = {
-    "contractor_duty": "necessary facility the Contractor provides and maintains — مرفق لازم على المقاول",
-    "specification": "as stated in the Specification — كما هو منصوص في المواصفات",
+    "contractor_duty": "necessary facility the Contractor provides and maintains",
+    "specification": "as stated in the Specification",
 }
 
 NEEDS_TYPES = {
-    "physical": "physical needs — احتياجات بدنية",
-    "social": "social needs — احتياجات اجتماعية",
-    "cultural": "cultural needs — احتياجات ثقافية",
+    "physical": "physical needs",
+    "social": "social needs",
+    "cultural": "cultural needs",
 }
 
 

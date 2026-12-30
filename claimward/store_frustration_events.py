@@ -34,10 +34,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 EVENT_KINDS: dict[str, str] = {
-    "war_outbreak": "outbreak of war — اندلاع حرب (GCC 64.1)",
-    "other_outside_control": (
-        "other event entirely outside the control of either party — حدث آخر خارج سيطرة الطرفين تمامًا (GCC 64.1)"
-    ),
+    "war_outbreak": "outbreak of war (GCC 64.1)",
+    "other_outside_control": ("other event entirely outside the control of either party (GCC 64.1)"),
 }
 
 

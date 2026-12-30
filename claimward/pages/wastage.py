@@ -9,8 +9,8 @@ from .common import Form, PageHost, Response, _first, _safe_csv_cell, error_page
 from .register import csv_open
 
 _VERDICT_AR = {
-    "over": "فوق الهالك المسموح — over allowance",
-    "within": "داخل الهالك المسموح — within allowance",
+    "over": "over allowance",
+    "within": "within allowance",
 }
 
 _FIELDS = ENTRY_FIELDS
@@ -23,87 +23,91 @@ class WastageMixin(PageHost):
             return error_page(["contract not found"], status=404)
         rows = self.store.list_wastage(contract_id)
         totals = self.store.wastage_totals(contract_id)
-        by_item = "، ".join(
-            f"{esc(code)}: {v['standing']} (فوق المسموح {v['over']})" for code, v in sorted(totals["by_item"].items())
+        by_item = ", ".join(
+            f"{esc(code)}: {v['standing']} (over allowance {v['over']})"
+            for code, v in sorted(totals["by_item"].items())
         )
         over = ""
         if totals["over_refs"]:
-            over = (
-                "<p class='warn'>فوق الهالك المسموح — over allowance: " + esc(", ".join(totals["over_refs"])) + "</p>"
-            )
+            over = "<p class='warn'>over allowance: " + esc(", ".join(totals["over_refs"])) + "</p>"
         blocks = []
         for r in rows:
             if r["status"] == "standing":
                 forms = f"""
 <form method='post' action='/wastage/{r["id"]}/correct'>
-<input name='actual_qty' placeholder='فعلي مصحح — corrected actual' required>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+<input name='actual_qty' placeholder='corrected actual' required>
+<input name='reason' placeholder='Reason for correction' required>
+<button class='secondary'>Correct with reason</button></form>
 <form method='post' action='/wastage/{r["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='Reason for cancellation' required>
+<button class='secondary'>Cancel with reason</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/wastage/{r["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
+<input name='reason' placeholder='Reason for restoration' required>
+<button class='secondary'>Restore with reason</button></form>"""
             blocks.append(f"""
 <div class='card'><h2>{esc(r["reference"])} — {esc(r["material"])}</h2>
-<p>الحكم Verdict: <strong>{_VERDICT_AR[r["verdict"]]}</strong>
-{f" (ملغي — {esc(r['status'])})" if r["status"] != "standing" else ""}<br>
-بند المقايسة BOQ item: {esc(r["boq_code"])} |
-الفترة Period: {esc(r["period_from"])} ← {esc(r["period_to"])}<br>
-النظري Theoretical: {esc(r["theoretical_qty"])} {esc(r["unit"])} |
-الفعلي Actual: {esc(r["actual_qty"])} {esc(r["unit"])} |
-الفرق Variance: {r["variance_qty"]:+} ({r["variance_pct"]:+}%)<br>
-الهالك المسموح Allowance: {esc(r["allowance_pct"])}% |
-المسموح Allowed: {r["allowed_qty"]} {esc(r["unit"])} |
-الزيادة Excess: {r["excess_qty"]} {esc(r["unit"])} |
-قيمة الزيادة Excess value: {r["excess_value"]} (سعر الوحدة unit price {esc(r["unit_price"])})</p>
+<p>Verdict: <strong>{_VERDICT_AR[r["verdict"]]}</strong>
+{f" (cancelled — {esc(r['status'])})" if r["status"] != "standing" else ""}<br>
+BOQ item: {esc(r["boq_code"])} |
+Period: {esc(r["period_from"])} ← {esc(r["period_to"])}<br>
+Theoretical: {esc(r["theoretical_qty"])} {esc(r["unit"])} |
+Actual: {esc(r["actual_qty"])} {esc(r["unit"])} |
+Variance: {r["variance_qty"]:+} ({r["variance_pct"]:+}%)<br>
+Allowance: {esc(r["allowance_pct"])}% |
+Allowed: {r["allowed_qty"]} {esc(r["unit"])} |
+Excess: {r["excess_qty"]} {esc(r["unit"])} |
+Excess value: {r["excess_value"]} (unit price {esc(r["unit_price"])})</p>
 {forms}
 <p><small>{esc(r["history"])}</small></p></div>""")
         body = f"""
-<h1>تسوية هالك المواد — Material wastage reconciliation</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/wastage.csv'>تصدير CSV — Export</a></p>
-<p>المهندس بيقارن استهلاك المادة النظري (من الشغل المقاس ومعدل
-الاستهلاك أو الخلطة) بالفعلي اللي اتصرف أو اتركّب، لكل بند مقايسة
-وفترة. نسبة الهالك المسموح وسعر الوحدة بيكتبهم بنفسه من التقدير —
-البرنامج ما بيخترعش نسبة ولا سعر، والخانة الفاضية بتترفض باسمها.
-المسموح = النظري × (1 + النسبة)، والفعلي فوق المسموح زيادة هالك
-بتتمسّى وتتقيم بسعر الوحدة المكتوب؛ والفعلي عند المسموح أو تحته
-داخل الهالك. تصحيح الفعلي والإلغاء والاسترجاع بسبب والتاريخ محفوظ.
+<h1>Material wastage reconciliation</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/wastage.csv'>Export CSV</a></p>
+<p>The engineer compares theoretical material consumption (from
+the measured work and the consumption rate or mix) with the
+actual quantity issued or installed, for each BOQ item and
+period. The wastage allowance percent and the unit price are
+written by the engineer from the estimate — the program invents
+neither a percent nor a price, and an empty field is refused by
+name. Allowed = theoretical × (1 + the percent), and actual
+above the allowed quantity is excess wastage, named and valued
+at the written unit price; actual at or below the allowed
+quantity is within the wastage. Correcting the actual quantity,
+cancelling and restoring are done with a reason, and the
+history is preserved.
 (Theoretical vs actual material usage per BOQ item and period; the
 allowance percent and unit price are written by the user, allowed is
 theoretical times one plus the allowance, and actual beyond that is
 excess wastage valued at the written price.)</p>
-<p>واقفة Standing: {totals["standing"]} |
-فوق المسموح Over allowance: {totals["over"]} |
-داخل المسموح Within: {totals["within"]} |
-ملغية Cancelled: {totals["cancelled"]} |
-قيمة الزيادة Excess value: {totals["excess_value"]}<br>
-حسب البند By BOQ item: {by_item or "—"}</p>
+<p>Standing: {totals["standing"]} |
+Over allowance: {totals["over"]} |
+Within: {totals["within"]} |
+Cancelled: {totals["cancelled"]} |
+Excess value: {totals["excess_value"]}<br>
+By BOQ item: {by_item or "—"}</p>
 {over}
-{"".join(blocks) or "<p>لسه مفيش تسويات هالك مسجلة.</p>"}
-<div class='card'><h2>تسوية جديدة — New wastage record</h2>
+{"".join(blocks) or "<p>There are no wastage reconciliations recorded yet.</p>"}
+<div class='card'><h2>New wastage record</h2>
 <form method='post' action='/contracts/{contract_id}/wastage'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>المادة Material *</label>
-<input name='material' placeholder='أسمنت — cement' required></div>
-<div><label>بند المقايسة BOQ item *</label><input name='boq_code' required></div>
-<div><label>الوحدة Unit *</label><input name='unit' placeholder='kg' required></div>
-<div><label>من Period from *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Material *</label>
+<input name='material' placeholder='cement' required></div>
+<div><label>BOQ item *</label><input name='boq_code' required></div>
+<div><label>Unit *</label><input name='unit' placeholder='kg' required></div>
+<div><label>Period from *</label>
 <input name='period_from' placeholder='YYYY-MM-DD' required></div>
-<div><label>إلى Period to *</label>
+<div><label>Period to *</label>
 <input name='period_to' placeholder='YYYY-MM-DD' required></div>
-<div><label>النظري Theoretical qty *</label><input name='theoretical_qty' required></div>
-<div><label>الفعلي Actual qty *</label><input name='actual_qty' required></div>
-<div><label>الهالك المسموح % Allowance percent *</label>
+<div><label>Theoretical qty *</label><input name='theoretical_qty' required></div>
+<div><label>Actual qty *</label><input name='actual_qty' required></div>
+<div><label>Allowance percent % *</label>
 <input name='allowance_pct' required></div>
-<div><label>سعر الوحدة Unit price *</label><input name='unit_price' required></div>
-</div><button>سجل التسوية — Record</button></form></div>"""
-        return page("تسوية هالك المواد", body)
+<div><label>Unit price *</label><input name='unit_price' required></div>
+</div><button>Record</button></form></div>"""
+        return page("Material wastage reconciliation", body)
 
     def create_wastage(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

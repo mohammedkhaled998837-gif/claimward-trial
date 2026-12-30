@@ -23,36 +23,36 @@ _CORRECT_FIELDS = _FIELDS[1:]
 
 def _entry_inputs() -> str:
     return """
-<div><label>تاريخ التصنيف Classified on *</label>
+<div><label>Classified on *</label>
 <input name='classified_on' required></div>
-<div><label>الطرف Party *</label>
+<div><label>Party *</label>
 <input name='party' required></div>
-<div><label>السلوك Conduct as typed *</label>
+<div><label>Conduct as typed *</label>
 <input name='conduct' required></div>
-<div><label>الممارسة Practice *</label>
+<div><label>Practice *</label>
 <select name='practice' required>
-<option value=''>اختر — choose</option>
-<option value='corrupt'>فساد — corrupt 2.2(a)(i)</option>
-<option value='fraudulent'>احتيال — fraudulent 2.2(a)(ii)</option>
-<option value='collusive'>تواطؤ — collusive 2.2(a)(iii)</option>
-<option value='coercive'>إكراه — coercive 2.2(a)(iv)</option>
-<option value='obstructive'>عرقلة — obstructive 2.2(a)(v)</option>
+<option value=''>choose</option>
+<option value='corrupt'>corrupt 2.2(a)(i)</option>
+<option value='fraudulent'>fraudulent 2.2(a)(ii)</option>
+<option value='collusive'>collusive 2.2(a)(iii)</option>
+<option value='coercive'>coercive 2.2(a)(iv)</option>
+<option value='obstructive'>obstructive 2.2(a)(v)</option>
 </select></div>
-<div><label>صورة العرقلة Obstructive form</label>
+<div><label>Obstructive form</label>
 <select name='obstructive_form'>
-<option value=''>اختر — choose (obstructive only)</option>
-<option value='investigation_impeding'>(a) إعاقة تحقيق/إفصاح — investigation/disclosure</option>
-<option value='audit_impeding'>(b) إعاقة فحص/تدقيق — inspection/audit 2.2(e)</option>
+<option value=''>choose (obstructive only)</option>
+<option value='investigation_impeding'>(a) investigation/disclosure</option>
+<option value='audit_impeding'>(b) inspection/audit 2.2(e)</option>
 </select></div>
-<div><label>النتيجة Outcome *</label>
+<div><label>Outcome *</label>
 <select name='outcome' required>
-<option value=''>اختر — choose</option>
-<option value='meets_definition'>بيطابق التعريف — meets definition</option>
-<option value='does_not_meet'>مش بيطابق — does not meet</option>
+<option value=''>choose</option>
+<option value='meets_definition'>meets definition</option>
+<option value='does_not_meet'>does not meet</option>
 </select></div>
-<div><label>أساس المطابقة Meets basis</label>
+<div><label>Meets basis</label>
 <input name='meets_basis'></div>
-<div><label>أساس عدم المطابقة Does-not-meet basis</label>
+<div><label>Does-not-meet basis</label>
 <input name='not_meet_basis'></div>"""
 
 
@@ -65,55 +65,53 @@ class PracticeClassificationsMixin(PageHost):
         totals = self.store.practice_classification_totals(contract_id)
         blocks = [self._practice_classification_block(row) for row in rows]
         body = f"""
-<h1>تصنيف الممارسات — Practice classification</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>البنك بيعرّف الممارسات الفاسدة والاحتيالية والتواطؤية
-والإكراهية والعرقلية (Appendix A 2.2(a)(i)–(v))، والعرقلة
-إما (a) إتلاف/تزوير/تغيير/إخفاء أدلة أو أقوال كاذبة أو
-تهديد/مضايقة/ترهيب لإعاقة تحقيق أو إفصاح، أو (b) أفعال
-مقصود بيها إعاقة جوهرية لحقوق فحص وتدقيق البنك 2.2(e).
-كل سجل تصنيف سلوك واحد: المرجع والتاريخ والطرف والسلوك
-زي ما اتكتبوا. الممارسة والنتيجة صريحين من غير افتراضي،
-وصورة العرقلة للعرقلة بس، وخانات الحالة التانية بتترفض.
-المصدر: World Bank SPD Small Works Appendix A 2.2(a)
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The Bank defines corrupt, fraudulent, collusive, coercive
-and obstructive practices, Appendix A 2.2(a); practice and
-outcome are explicit with no default.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>بيطابق Meets</th>
-<th>مش بيطابق Does not meet</th></tr>
+<h1>Practice classification</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Bank defines corrupt, fraudulent, collusive, coercive
+and obstructive practices (Appendix A 2.2(a)(i)–(v)), and
+obstructive practice is either (a) destroying, falsifying,
+altering or concealing evidence, or false statements, or
+threatening, harassing or intimidating, to impede an
+investigation or disclosure, or (b) acts intended to materially
+impede the Bank's inspection and audit rights 2.2(e). Each
+record classifies one item of conduct: the reference, date,
+party and conduct as typed. Practice and outcome are explicit
+with no default, the obstructive form is for obstructive
+practice only, and the other state's fields are rejected.
+Source: World Bank SPD Small Works Appendix A 2.2(a)
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Meets</th>
+<th>Does not meet</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["meets_definition"]}</td>
 <td class='num'>{totals["does_not_meet"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش تصنيفات — no practice classifications yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no practice classifications yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/practice-classifications'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
+<div><label>Reference *</label><input name='reference' required></div>
 {_entry_inputs()}
 </div>
-<button>صنّف — Record classification</button></form></div>"""
-        return page("تصنيف الممارسات", body)
+<button>Record classification</button></form></div>"""
+        return page("Practice classification", body)
 
     def _practice_classification_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>تاريخ التصنيف Classified on: {esc(row["classified_on"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(practice_classification_standing(row))}</strong></p>
+<p>Classified on: {esc(row["classified_on"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(practice_classification_standing(row))}</strong></p>
 <form method='post' action='/practice-classifications/{row["id"]}/correct'>
 <div class='grid'>
 {_entry_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح التصنيف — Correct classification</button></form>
+<button class='secondary'>Correct classification</button></form>
 <form method='post' action='/practice-classifications/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

@@ -10,11 +10,11 @@ from .register import open_register_page
 
 _FIELDS = ("reference", "kind", "subject", "event_date", "description", "purpose")
 _KIND_LABELS = {
-    "security_plan": "خطة إدارة الأمن — security management plan",
-    "authorized_notice": "إخطار أشخاص مصرّح لهم — authorized-personnel notice",
-    "security_personnel": "فرد أمن — security personnel",
-    "unauthorized_incident": "حادث شخص غير مصرّح — unauthorized-person incident",
-    "use_of_force": "حادث استخدام قوة — use-of-force incident",
+    "security_plan": "security management plan",
+    "authorized_notice": "authorized-personnel notice",
+    "security_personnel": "security personnel",
+    "unauthorized_incident": "unauthorized-person incident",
+    "use_of_force": "use-of-force incident",
 }
 
 
@@ -30,19 +30,23 @@ class SiteSecurityMixin(PageHost):
             f"<option value='{value}'>{esc(label)}</option>" for value, label in _KIND_LABELS.items()
         )
         body = f"""
-<h1>أمن الموقع — Security of the site</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول مسؤول عن أمن الموقع ومنع غير المصرّح لهم من دخوله؛
-المصرّح لهم هم أفراد المقاول وصاحب العمل ومن يحددهم إخطار من
-صاحب العمل أو مدير المشروع. خطة إدارة الأمن بتتقدم لعدم ممانعة
-مدير المشروع، وأفراد الأمن عليهم فحص خلفية وتدريب على استخدام
-القوة والسلوك المناسب، ومفيش استخدام قوة إلا لغرض وقائي أو
-دفاعي وبما يتناسب مع التهديد (GCC 29.1).
-المصدر: SPD Small Works Sep 2025 GCC 29.1
+<h1>Security of the site</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor is responsible for the security of the site and
+for keeping unauthorized persons out; authorized persons are the
+Contractor's personnel, the Employer, and anyone identified by a
+notice from the Employer or the Project Manager. The security
+management plan is submitted for the Project Manager's
+No-objection, security personnel undergo a background check and
+training in the use of force and appropriate conduct, and force
+may be used only for a preventive or defensive purpose and in
+proportion to the threat (GCC 29.1).
+Source: SPD Small Works Sep 2025 GCC 29.1
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-النوع وغرض استخدام القوة اختيار صريح — مفيش اختيار متعلّم
-من الأول — وفرد الأمن الناقصه فحص أو تدريب بيتمسّى.</p>
-<p>السجلات Records: standing {counts["standing"]} |
+The kind and the force purpose are explicit choices — nothing is
+pre-selected — and a security person missing a check or training
+is named.</p>
+<p>Records: standing {counts["standing"]} |
 plans {counts["plans"]} |
 awaiting PM No-objection {counts["awaiting_no_objection"]} |
 no-objection {counts["no_objection"]} | objected {counts["objected"]} |
@@ -54,46 +58,41 @@ unauthorized incidents {counts["unauthorized_incidents"]} |
 use of force {counts["use_of_force"]} |
 force not preventive/defensive {counts["force_not_preventive_defensive"]}</p>
 <form method='get' action='/contracts/{contract_id}/site-security'>
-<label>الحالة بتاريخ As of</label>
+<label>As of</label>
 <input name='as_of' value='{esc(as_of_raw)}' placeholder='YYYY-MM-DD'>
-<button class='secondary'>اعرض — Show</button></form>
-{"".join(blocks) or "<p>لسه مفيش سجلات — no records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+<button class='secondary'>Show</button></form>
+{"".join(blocks) or "<p>no records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/site-security'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>النوع Kind *</label>
-<select name='kind' required><option value=''>— اختر Choose —</option>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Kind *</label>
+<select name='kind' required><option value=''>— Choose —</option>
 {kind_options}</select></div>
-<div><label>الموضوع/الشخص Subject *</label><input name='subject' required></div>
-<div><label>التاريخ Date *</label>
+<div><label>Subject *</label><input name='subject' required></div>
+<div><label>Date *</label>
 <input name='event_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>الوصف Description *</label><input name='description' required></div>
-<div><label>غرض القوة Force purpose (use of force only)</label>
-<select name='purpose'><option value=''>— اختر Choose —</option>
-<option value='preventive'>وقائي — preventive</option>
-<option value='defensive'>دفاعي — defensive</option>
-<option value='other'>غير كده — other</option></select></div>
-</div><button>سجل — Record</button></form></div>"""
-        return page("أمن الموقع", body)
+<div><label>Description *</label><input name='description' required></div>
+<div><label>Force purpose (use of force only)</label>
+<select name='purpose'><option value=''>— Choose —</option>
+<option value='preventive'>preventive</option>
+<option value='defensive'>defensive</option>
+<option value='other'>other</option></select></div>
+</div><button>Record</button></form></div>"""
+        return page("Security of the site", body)
 
     def _record_block(self, r: dict[str, Any], as_of: date | None) -> str:
         standing = r["status"] == "standing"
         if r["kind"] == "security_plan":
             if r["decision"] == "no_objection":
-                state = f"عدم ممانعة مدير المشروع PM No-objection {esc(r['decision_date'])}"
+                state = f"PM No-objection {esc(r['decision_date'])}"
             elif r["decision"] == "objection":
-                state = f"اعتراض مدير المشروع PM objection {esc(r['decision_date'])}"
+                state = f"PM objection {esc(r['decision_date'])}"
             elif as_of is not None:
                 waiting = (as_of - date.fromisoformat(r["event_date"])).days
-                state = (
-                    f"مستني عدم ممانعة مدير المشروع awaiting PM No-objection"
-                    f" — {waiting} day(s) waiting as of {as_of.isoformat()}"
-                )
+                state = f"awaiting PM No-objection — {waiting} day(s) waiting as of {as_of.isoformat()}"
             else:
-                state = (
-                    "مستني عدم ممانعة مدير المشروع awaiting PM No-objection (choose an as-of date to count the wait)"
-                )
+                state = "awaiting PM No-objection (choose an as-of date to count the wait)"
         elif r["kind"] == "security_personnel":
             missing = []
             if not r["check_date"]:
@@ -101,58 +100,58 @@ force not preventive/defensive {counts["force_not_preventive_defensive"]}</p>
             if not r["training_date"]:
                 missing.append("missing training")
             state = (
-                "فحص خلفية background check "
+                "background check "
                 + (esc(r["check_date"]) if r["check_date"] else "—")
-                + " | تدريب training "
+                + " | training "
                 + (esc(r["training_date"]) if r["training_date"] else "—")
-                + (f" | {' و '.join(missing)}" if missing else " | مكتمل complete")
+                + (f" | {' and '.join(missing)}" if missing else " | complete")
             )
         elif r["kind"] == "use_of_force":
             if r["purpose"] == "other":
-                state = "استخدام قوة مش وقائي/دفاعي — force not preventive/defensive (GCC 29.1)"
+                state = "force not preventive/defensive (GCC 29.1)"
             else:
-                state = f"استخدام قوة {esc(r['purpose'])} — preventive/defensive purpose recorded"
+                state = f"use of force {esc(r['purpose'])} — preventive/defensive purpose recorded"
         elif r["kind"] == "authorized_notice":
-            state = "أشخاص مصرّح لهم بإخطار — authorized by notice (GCC 29.1)"
+            state = "authorized by notice (GCC 29.1)"
         else:
-            state = "شخص غير مصرّح — unauthorized person incident (GCC 29.1)"
+            state = "unauthorized person incident (GCC 29.1)"
         action = "cancel" if standing else "restore"
-        label = "الغِ السجل بسبب — Cancel record" if standing else "استرجع السجل بسبب — Restore record"
+        label = "Cancel record" if standing else "Restore record"
         return f"""
 <div class='card'><h2>{esc(r["reference"])}</h2>
-<p>الحالة Status: <strong>{"واقف — standing" if standing else "ملغي بسبب — cancelled"}</strong><br>
-النوع Kind: {esc(_KIND_LABELS.get(r["kind"], r["kind"]))}
-| الموضوع Subject: {esc(r["subject"])}
-| التاريخ Date: {esc(r["event_date"])}<br>
-الوصف Description: {esc(r["description"])}<br>
+<p>Status: <strong>{"standing" if standing else "cancelled"}</strong><br>
+Kind: {esc(_KIND_LABELS.get(r["kind"], r["kind"]))}
+| Subject: {esc(r["subject"])}
+| Date: {esc(r["event_date"])}<br>
+Description: {esc(r["description"])}<br>
 {state}</p>
 <form method='post' action='/site-security/{r["id"]}/decision'>
-<select name='decision' required><option value=''>— اختر Choose —</option>
-<option value='no_objection'>عدم ممانعة — No-objection</option>
-<option value='objection'>اعتراض — objection</option></select>
-<input name='decision_date' placeholder='تاريخ القرار Decision YYYY-MM-DD' required>
-<button class='secondary'>سجل قرار مدير المشروع — Record PM decision</button></form>
+<select name='decision' required><option value=''>— Choose —</option>
+<option value='no_objection'>No-objection</option>
+<option value='objection'>objection</option></select>
+<input name='decision_date' placeholder='Decision YYYY-MM-DD' required>
+<button class='secondary'>Record PM decision</button></form>
 <form method='post' action='/site-security/{r["id"]}/withdraw-decision'>
-<input name='reason' placeholder='سبب سحب القرار — withdrawal reason' required>
-<button class='secondary'>اسحب القرار — Withdraw decision</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw decision</button></form>
 <form method='post' action='/site-security/{r["id"]}/check'>
-<input name='fact_date' placeholder='تاريخ فحص الخلفية Background check YYYY-MM-DD' required>
-<button class='secondary'>سجل فحص الخلفية — Record background check</button></form>
+<input name='fact_date' placeholder='Background check YYYY-MM-DD' required>
+<button class='secondary'>Record background check</button></form>
 <form method='post' action='/site-security/{r["id"]}/withdraw-check'>
-<input name='reason' placeholder='سبب سحب الفحص — withdrawal reason' required>
-<button class='secondary'>اسحب الفحص — Withdraw check</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw check</button></form>
 <form method='post' action='/site-security/{r["id"]}/training'>
-<input name='fact_date' placeholder='تاريخ التدريب Training YYYY-MM-DD' required>
-<button class='secondary'>سجل التدريب — Record training</button></form>
+<input name='fact_date' placeholder='Training YYYY-MM-DD' required>
+<button class='secondary'>Record training</button></form>
 <form method='post' action='/site-security/{r["id"]}/withdraw-training'>
-<input name='reason' placeholder='سبب سحب التدريب — withdrawal reason' required>
-<button class='secondary'>اسحب التدريب — Withdraw training</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw training</button></form>
 <form method='post' action='/site-security/{r["id"]}/correct'>
 <input name='description' value='{esc(r["description"])}' required>
-<input name='reason' placeholder='سبب التصحيح — correction reason' required>
-<button class='secondary'>صحّح الوصف — Correct description</button></form>
+<input name='reason' placeholder='correction reason' required>
+<button class='secondary'>Correct description</button></form>
 <form method='post' action='/site-security/{r["id"]}/{action}'>
-<input name='reason' placeholder='سبب مكتوب — written reason' required>
+<input name='reason' placeholder='written reason' required>
 <button class='secondary'>{label}</button></form>
 <p><small>{esc(r["history"])}</small></p></div>"""
 

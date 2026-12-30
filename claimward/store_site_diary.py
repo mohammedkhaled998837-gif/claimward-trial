@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any
 from .importing_table import parse_date
 from .money import parse_decimal
 from .store_fields import reason_text, required_field, text_field
-from .store_identity import name_too_long
+from .store_identity import name_too_long, present
 
 if TYPE_CHECKING:
     from .store import Store
@@ -51,7 +51,7 @@ def _date(fields: dict[str, Any], name: str = "diary_date") -> str:
         return parse_date(value, name)
     except ValueError:
         raise ValueError(
-            f"رفض — يومية الموقع: {name} {value!r} مش تاريخ YYYY-MM-DD (الصيغ المقبولة YYYY-MM-DD أو DD/MM/YYYY) ومفيش حاجة اتحفظت. {name} {value!r} is not a YYYY-MM-DD date "
+            f"{name} {value!r} is not a YYYY-MM-DD date "
             "(accepted formats: YYYY-MM-DD or DD/MM/YYYY) — refused, nothing stored"
         ) from None
 
@@ -63,55 +63,43 @@ def _decimal(raw: str, name: str) -> Decimal:
     try:
         return parse_decimal(raw, name)
     except ValueError as exc:
-        raise ValueError(f"رفض — يومية الموقع: {exc} ومفيش حاجة اتحفظت. {exc} — refused, nothing stored") from None
+        raise ValueError(f"{exc} — refused, nothing stored") from None
 
 
 def _hours(fields: dict[str, Any], name: str) -> Decimal:
     value = _decimal(_required(fields, name), name)
     if value < 0:
-        raise ValueError(
-            f"رفض — يومية الموقع: {name} {value} تحت الصفر ومفيش حاجة اتحفظت. {name} {value} is below zero — refused, nothing stored"
-        )
+        raise ValueError(f"{name} {value} is below zero — refused, nothing stored")
     return value
 
 
 def _resource(kind: str, name: str, count_raw: str, hours_raw: str, idle_raw: str) -> dict[str, Any]:
     if kind not in _KINDS:
         raise ValueError(
-            f"رفض — يومية الموقع: resource_kind {kind!r} لازم يختار صراحة labor أو equipment ومفيش حاجة اتحفظت. resource_kind {kind!r} must be chosen explicitly as labor or equipment — refused, nothing stored"
+            f"resource_kind {kind!r} must be chosen explicitly as labor or equipment — refused, nothing stored"
         )
     if not name:
-        raise ValueError(
-            "رفض — يومية الموقع: resource_name مطلوب ومفيش حاجة اتحفظت. resource_name is required — refused, nothing stored"
-        )
+        raise ValueError("resource_name is required — refused, nothing stored")
     too_long = name_too_long("resource_name", name)
     if too_long:
         raise ValueError(too_long)
     try:
         parsed = parse_decimal(count_raw, "count")
     except ValueError:
-        raise ValueError(
-            f"رفض — يومية الموقع: count {count_raw!r} مش رقم صحيح ومفيش حاجة اتحفظت. count {count_raw!r} is not a whole number — refused, nothing stored"
-        ) from None
+        raise ValueError(f"count {count_raw!r} is not a whole number — refused, nothing stored") from None
     if parsed != parsed.to_integral_value() or parsed <= 0:
-        raise ValueError(
-            f"رفض — يومية الموقع: count {count_raw!r} لازم يكون رقم صحيح فوق الصفر ومفيش حاجة اتحفظت. count {count_raw!r} must be a whole number above zero — refused, nothing stored"
-        )
+        raise ValueError(f"count {count_raw!r} must be a whole number above zero — refused, nothing stored")
     count = int(parsed)
     hours_each = _decimal(hours_raw, "hours_each")
     if hours_each <= 0:
-        raise ValueError(
-            f"رفض — يومية الموقع: hours_each {hours_each} لازم يكون فوق الصفر ومفيش حاجة اتحفظت. hours_each {hours_each} must be above zero — refused, nothing stored"
-        )
+        raise ValueError(f"hours_each {hours_each} must be above zero — refused, nothing stored")
     idle = _decimal(idle_raw, "idle_hours")
     if idle < 0:
-        raise ValueError(
-            f"رفض — يومية الموقع: idle_hours {idle} تحت الصفر ومفيش حاجة اتحفظت. idle_hours {idle} is below zero — refused, nothing stored"
-        )
+        raise ValueError(f"idle_hours {idle} is below zero — refused, nothing stored")
     gross = Decimal(count) * hours_each
     if idle > gross:
         raise ValueError(
-            f"رفض — يومية الموقع: idle_hours {idle} لـ{name} أكبر من الإجمالي count x hours_each ({count} x {hours_each} = {gross}) ومفيش حاجة اتحفظت. idle_hours {idle} for {name} is more than count x hours_each "
+            f"idle_hours {idle} for {name} is more than count x hours_each "
             f"({count} x {hours_each} = {gross}) — refused, nothing stored"
         )
     return {
@@ -129,7 +117,7 @@ def _resources_from_text(raw: str) -> list[dict[str, Any]]:
     lines = [line.strip() for line in str(raw or "").splitlines() if line.strip()]
     if not lines:
         raise ValueError(
-            "رفض — يومية الموقع: resources مطلوبة: سطر لكل عمالة/معدة بصيغة kind|name|count|hours_each|idle_hours ومفيش حاجة اتحفظت. resources is required: one line per labor/equipment line as "
+            "resources is required: one line per labor/equipment line as "
             "kind|name|count|hours_each|idle_hours — refused, nothing stored"
         )
     resources = []
@@ -137,7 +125,7 @@ def _resources_from_text(raw: str) -> list[dict[str, Any]]:
         parts = [part.strip() for part in line.split("|")]
         if len(parts) != 5:
             raise ValueError(
-                f"رفض — يومية الموقع: سطر المورد {line!r} لازم يكون kind|name|count|hours_each|idle_hours ومفيش حاجة اتحفظت. resource line {line!r} must be kind|name|count|hours_each|idle_hours — refused, nothing stored"
+                f"resource line {line!r} must be kind|name|count|hours_each|idle_hours — refused, nothing stored"
             )
         resources.append(_resource(parts[0], parts[1], parts[2], parts[3], parts[4]))
     return resources
@@ -217,13 +205,9 @@ def _get_site_diary(self: Store, entry_id: int) -> dict[str, Any] | None:
 def _standing_entry(self: Store, entry_id: int) -> dict[str, Any]:
     row = _get_site_diary(self, entry_id)
     if not row:
-        raise ValueError(
-            "رفض — يومية الموقع: قيد اليومية مش موجود ومفيش حاجة اتغيرت. site diary entry not found — nothing changed"
-        )
+        raise ValueError("site diary entry not found — nothing changed")
     if row["status"] != "standing":
-        raise ValueError(
-            f"رفض — يومية الموقع: يومية {row['diary_date']} حالتها {row['status']} ومفيش حاجة اتغيرت. diary {row['diary_date']} is {row['status']} — nothing changed"
-        )
+        raise ValueError(f"diary {row['diary_date']} is {row['status']} — nothing changed")
     return row
 
 
@@ -234,7 +218,7 @@ def _create_site_diary(self: Store, contract_id: int, fields: dict[str, Any]) ->
         for row in _list_site_diary(self, contract_id):
             if row["diary_date"] == diary_date:
                 raise ValueError(
-                    f"رفض — يومية الموقع: يومية {diary_date} مسجلة قبل كده (الحالة {row['status']})؛ قيد واحد في اليوم ونفس التاريخ مرتين مرفوض ومفيش حاجة اتحفظت. diary {diary_date} is already recorded (status {row['status']}); "
+                    f"diary {diary_date} is already recorded (status {row['status']}); "
                     "one entry per day — same date twice refused, nothing stored"
                 )
         cur = self.conn.execute(
@@ -244,7 +228,7 @@ def _create_site_diary(self: Store, contract_id: int, fields: dict[str, Any]) ->
             (contract_id, diary_date, weather, str(stopped), work_done, f"weather {weather}"),
         )
         entry_id = cur.lastrowid
-        assert entry_id is not None
+        entry_id = present(entry_id, "entry_id")
         _insert_resources(self, entry_id, resources)
         self.conn.commit()
         return entry_id
@@ -268,7 +252,7 @@ def _correct_site_diary(self: Store, entry_id: int, fields: dict[str, Any]) -> N
             and shape(resources) == shape(row["resources"])
         ):
             raise ValueError(
-                f"رفض — يومية الموقع: يومية {row['diary_date']} واقفة بالضبط زي ما التصحيح ده بيقول — نفس التصحيح مرتين مرفوض ومفيش حاجة اتغيرت. diary {row['diary_date']} already stands exactly as this correction "
+                f"diary {row['diary_date']} already stands exactly as this correction "
                 "states — same correction twice refused, nothing changed"
             )
         reason = _reason(str(fields.get("reason") or ""))
@@ -286,14 +270,12 @@ def _set_site_diary_status(self: Store, entry_id: int, status: str, reason: str)
     with self.immediate():
         row = _get_site_diary(self, entry_id)
         if not row:
-            raise ValueError(
-                "رفض — يومية الموقع: قيد اليومية مش موجود ومفيش حاجة اتغيرت. site diary entry not found — nothing changed"
-            )
+            raise ValueError("site diary entry not found — nothing changed")
         reason = _reason(reason)
         allowed = {"cancelled": "standing", "standing": "cancelled"}
         if row["status"] != allowed.get(status):
             raise ValueError(
-                f"رفض — يومية الموقع: يومية {row['diary_date']} حالتها {row['status']} ومش هتتنقل لـ{status} من هنا ومفيش حاجة اتغيرت. diary {row['diary_date']} is {row['status']}; it cannot move to {status} from there — nothing changed"
+                f"diary {row['diary_date']} is {row['status']}; it cannot move to {status} from there — nothing changed"
             )
         history = (row["history"] + f"\n{status}: {reason}").strip()
         self.conn.execute("UPDATE site_diary_entries SET status=?, history=? WHERE id=?", (status, history, entry_id))
@@ -308,17 +290,13 @@ def _link_measurement(self: Store, entry_id: int, sheet_id: int) -> None:
             (sheet_id,),
         ).fetchone()
         if not sheet:
-            raise ValueError(
-                f"رفض — يومية الموقع: ورقة الحصر {sheet_id} مش موجودة ومفيش حاجة اتربطت. measurement sheet {sheet_id} not found — nothing linked"
-            )
+            raise ValueError(f"measurement sheet {sheet_id} not found — nothing linked")
         if sheet["contract_id"] != row["contract_id"]:
-            raise ValueError(
-                f"رفض — يومية الموقع: ورقة الحصر {sheet_id} بتاعة عقد تاني ومفيش حاجة اتربطت. measurement sheet {sheet_id} belongs to another contract — nothing linked"
-            )
+            raise ValueError(f"measurement sheet {sheet_id} belongs to another contract — nothing linked")
         for link in row["measurement_links"]:
             if link["sheet_id"] == sheet_id:
                 raise ValueError(
-                    f"رفض — يومية الموقع: ورقة الحصر {sheet_id} مربوطة قبل كده بيومية {row['diary_date']} ومفيش حاجة هتتربط مرتين. measurement sheet {sheet_id} is already linked to diary "
+                    f"measurement sheet {sheet_id} is already linked to diary "
                     f"{row['diary_date']} — nothing linked twice"
                 )
         self.conn.execute(
@@ -337,9 +315,7 @@ def _unlink_measurement(self: Store, entry_id: int, sheet_id: int, reason: str) 
             (entry_id, sheet_id),
         )
         if cur.rowcount == 0:
-            raise ValueError(
-                f"رفض — يومية الموقع: ورقة الحصر {sheet_id} مش مربوطة بيومية {row['diary_date']}. measurement sheet {sheet_id} is not linked to diary {row['diary_date']}"
-            )
+            raise ValueError(f"measurement sheet {sheet_id} is not linked to diary {row['diary_date']}")
         history = (row["history"] + f"\nunlinked measurement sheet {sheet_id}: {reason}").strip()
         self.conn.execute("UPDATE site_diary_entries SET history=? WHERE id=?", (history, entry_id))
         self.conn.commit()
@@ -360,20 +336,16 @@ def _link_delay(self: Store, entry_id: int, delay_kind: str, delay_id: int) -> N
             column = "ordered_delay_id"
         else:
             raise ValueError(
-                f"رفض — يومية الموقع: delay_kind {delay_kind!r} مش معروف ولازم يختار صراحة claim_event أو ordered_delay ومفيش حاجة اتربطت. delay_kind {delay_kind!r} must be chosen explicitly as claim_event or ordered_delay — nothing linked"
+                f"delay_kind {delay_kind!r} must be chosen explicitly as claim_event or ordered_delay — nothing linked"
             )
         if not found:
-            raise ValueError(
-                f"رفض — يومية الموقع: {delay_kind} {delay_id} مش موجود ومفيش حاجة اتربطت. {delay_kind} {delay_id} not found — nothing linked"
-            )
+            raise ValueError(f"{delay_kind} {delay_id} not found — nothing linked")
         if found["contract_id"] != row["contract_id"]:
-            raise ValueError(
-                f"رفض — يومية الموقع: {delay_kind} {found['ref']} بتاع عقد تاني ومفيش حاجة اتربطت. {delay_kind} {found['ref']} belongs to another contract — nothing linked"
-            )
+            raise ValueError(f"{delay_kind} {found['ref']} belongs to another contract — nothing linked")
         for link in row["delay_links"]:
             if link[column] == delay_id:
                 raise ValueError(
-                    f"رفض — يومية الموقع: {delay_kind} {found['ref']} مربوط قبل كده بيومية {row['diary_date']} ومفيش حاجة هتتربط مرتين. {delay_kind} {found['ref']} is already linked to diary {row['diary_date']} — nothing linked twice"
+                    f"{delay_kind} {found['ref']} is already linked to diary {row['diary_date']} — nothing linked twice"
                 )
         self.conn.execute(
             f"INSERT INTO site_diary_delay_links (entry_id, {column}) VALUES (?,?)",
@@ -388,17 +360,13 @@ def _unlink_delay(self: Store, entry_id: int, delay_kind: str, delay_id: int, re
         reason = _reason(reason)
         column = {"claim_event": "claim_event_id", "ordered_delay": "ordered_delay_id"}.get(delay_kind)
         if column is None:
-            raise ValueError(
-                f"رفض — يومية الموقع: delay_kind {delay_kind!r} مش claim_event ولا ordered_delay. delay_kind {delay_kind!r} is not claim_event or ordered_delay"
-            )
+            raise ValueError(f"delay_kind {delay_kind!r} is not claim_event or ordered_delay")
         cur = self.conn.execute(
             f"DELETE FROM site_diary_delay_links WHERE entry_id=? AND {column}=?",
             (entry_id, delay_id),
         )
         if cur.rowcount == 0:
-            raise ValueError(
-                f"رفض — يومية الموقع: {delay_kind} {delay_id} مش مربوط بيومية {row['diary_date']}. {delay_kind} {delay_id} is not linked to diary {row['diary_date']}"
-            )
+            raise ValueError(f"{delay_kind} {delay_id} is not linked to diary {row['diary_date']}")
         history = (row["history"] + f"\nunlinked {delay_kind} {delay_id}: {reason}").strip()
         self.conn.execute("UPDATE site_diary_entries SET history=? WHERE id=?", (history, entry_id))
         self.conn.commit()

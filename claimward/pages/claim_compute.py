@@ -227,8 +227,7 @@ class ClaimComputeMixin(PageHost):
                 code = deduction["item_code"]
                 if not code or code not in lines_by_code:
                     raise ValueError(
-                        f"خصم كمية {qty} من غير بند في المستخلص "
-                        f"المقدّم — quantity deduction names no item "
+                        f"quantity deduction {qty} names no item "
                         f"in the submitted claim; correct the deduction "
                         f"before certifying"
                     )
@@ -241,9 +240,9 @@ class ClaimComputeMixin(PageHost):
                 expected = before - after
                 if amount and amount != expected:
                     raise ValueError(
-                        f"خصم بند {code}: الكمية {qty} بتنزّل القيمة "
-                        f"التراكمية من {fmt(before)} لـ {fmt(after)} = "
-                        f"{fmt(expected)} مش {fmt(amount)} — quantity and amount "
+                        f"item {code} deduction: quantity {qty} lowers the "
+                        f"cumulative value from {fmt(before)} to {fmt(after)} = "
+                        f"{fmt(expected)}, not {fmt(amount)} — quantity and amount "
                         f"deduction do not reconcile; correct it before "
                         f"certifying"
                     )
@@ -273,6 +272,15 @@ class ClaimComputeMixin(PageHost):
             "materials_on_site_cum": (
                 Decimal(summary.get("materials_on_site_cum") or ZERO)
                 - Decimal(summary.get("materials_current") or ZERO)
+            ),
+            # Previous price adjustment is the claimed cumulative
+            # minus this claim's adjustment; an old snapshot without
+            # the cumulative key falls back to its recorded previous
+            # figure, never to a guessed residual.
+            "price_adjustment_cum": (
+                Decimal(summary["price_adjustment_cum"]) - Decimal(summary.get("price_adjustment") or ZERO)
+                if summary.get("price_adjustment_cum") is not None
+                else Decimal(summary.get("price_adjustment_prev") or ZERO)
             ),
         }
         withheld_now, released_now = self.store.withholding_totals(claim["contract_id"], claim["number"])
@@ -324,23 +332,22 @@ class ClaimComputeMixin(PageHost):
         due_days = contract.get("payment_due_days")
         if due_days is None:
             return (
-                "<p>استحقاق الدفع مش مسجل في إعدادات العقد — "
-                "صحّح الإعدادات؛ البرنامج مش هيخمنه. Payment due "
-                "days not recorded in the contract settings.</p>"
+                "<p>Payment due days not recorded in the contract "
+                "settings; correct the settings — the program will "
+                "not guess them.</p>"
             )
         days = int(Decimal(due_days))
         due = certified + timedelta(days=days)
         rule_set = contract["rule_set"]
         reference = ""
         if rule_set.startswith("World Bank"):
-            reference = " (GCC 45.1 في نظام العقد المسمى)"
+            reference = " (GCC 45.1 in the named contract system)"
         elif rule_set.startswith("FAR"):
-            reference = " (FAR 52.232-27 في نظام العقد المسمى)"
+            reference = " (FAR 52.232-27 in the named contract system)"
         return (
-            f"<p>موعد استحقاق الدفع: {due.isoformat()} — الدفع خلال "
-            f"{days} يوم من الشهادة حسب إعداد العقد{reference}; "
+            f"<p>Payment due date: {due.isoformat()} — "
             f"payment due {days} days after certificate per the "
-            f"contract setting.</p>"
+            f"contract setting{reference}.</p>"
         )
 
     def _variation_summary(self, contract: Row, result: Row | None = None) -> str:
@@ -353,8 +360,8 @@ class ClaimComputeMixin(PageHost):
             ]
         if not variations:
             return """
-<h2>أوامر التغيير المعتمدة — Approved variation orders</h2>
-<p>مفيش أوامر تغيير معتمدة لسه — no approved variation orders yet.</p>"""
+<h2>Approved variation orders</h2>
+<p>no approved variation orders yet.</p>"""
         lines_by_code = {}
         if result:
             lines_by_code = {line["code"]: line for line in result["lines"]}
@@ -376,14 +383,14 @@ class ClaimComputeMixin(PageHost):
                 f"<td class='num'>{fmt(executed_to_date)}</td></tr>"
             )
         return f"""
-<h2>أوامر التغيير المعتمدة — Approved variation orders</h2>
-<table><tr><th>الرقم</th><th>العنوان</th><th>تاريخ الاعتماد</th>
-<th>مرجع الاعتماد</th><th>القيمة</th><th>منفذ هذا المستخلص</th>
-<th>منفذ تراكميًا</th></tr>{"".join(rows)}</table>
-<p>قيمة العقد الأصلية:
+<h2>Approved variation orders</h2>
+<table><tr><th>Number</th><th>Title</th><th>Approval date</th>
+<th>Approval reference</th><th>Value</th><th>Executed this claim</th>
+<th>Executed to date</th></tr>{"".join(rows)}</table>
+<p>Original contract value:
 <span class='num'>{fmt(contract["contract_amount"])}</span> |
-أوامر تغيير معتمدة:
+Approved variation orders:
 <span class='num'>{fmt(Decimal(meta.get("revised_contract_value") or self.store.revised_contract_value(contract)) - Decimal(contract["contract_amount"]))}</span> |
-قيمة العقد بعد أوامر التغيير المعتمدة:
+Contract value after approved variation orders:
 <span class='num'>{fmt(meta.get("revised_contract_value") or self.store.revised_contract_value(contract))}</span>
 {esc(contract["currency"])}</p>"""

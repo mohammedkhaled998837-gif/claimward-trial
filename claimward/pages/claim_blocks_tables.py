@@ -29,96 +29,77 @@ class ClaimBlocksTablesMixin(PageHost):
             mode = contract.get("retention_release_mode")
             if is_final == 2:
                 withheld_reason = (
-                    " — صفر لأن ده مستخلص صرف باقي المحتجز: مفيش "
-                    "احتجاز جديد والمحتجز الباقي بيتصرف — zero "
+                    " — zero "
                     "because this is the retention-release claim: "
                     "nothing new is withheld and the held balance "
                     "is released"
                 )
             elif is_final and mode == "half_at_completion":
                 withheld_reason = (
-                    " — صفر لأن ده المستخلص الختامي وقاعدة صرف "
-                    "المحتجز في العقد بتصرف نصفه عند الإتمام: "
-                    "مفيش احتجاز جديد — zero because this is the "
+                    " — zero because this is the "
                     "final claim and the contract release rule "
                     "releases half at completion: nothing new is "
                     "withheld"
                 )
             elif Decimal(summary["retention_pct"]) == 0:
-                withheld_reason = (
-                    " — صفر لأن نسبة المحتجز المسجلة في العقد "
-                    "0% كما أدخلتها — zero because the recorded "
-                    "contract retention rate is 0%, as entered"
-                )
+                withheld_reason = " — zero because the recorded contract retention rate is 0%, as entered"
             elif Decimal(summary["gross_current"]) == 0:
-                withheld_reason = (
-                    " — صفر لأن قيمة أعمال هذا المستخلص صفر، "
-                    "فمفيش مبلغ يتحجز منه — zero because this "
-                    "claim's gross is zero, so there is nothing "
-                    "to withhold from"
-                )
+                withheld_reason = " — zero because this claim's gross is zero, so there is nothing to withhold from"
             else:
-                withheld_reason = (
-                    " — صفر: النسبة على قيمة هذا المستخلص "
-                    "طلعت صفر — zero: the percentage of this "
-                    "claim's gross comes to zero"
-                )
+                withheld_reason = " — zero: the percentage of this claim's gross comes to zero"
             if contract.get("rule_set") == "other":
                 withheld_reason += (
-                    "؛ نظام العقد «آخر»: القاعدة من اختيارك في "
-                    "إعدادات العقد، والبرنامج مافرضش نسبة ولا "
-                    "قاعدة — contract regime 'other': your chosen "
+                    " — contract regime 'other': your chosen "
                     "rule from the contract settings; no rate or "
                     "rule was imposed"
                 )
         rows = [
-            ("قيمة الأعمال السابقة المعتمدة — Previous certified gross", summary["gross_prev"]),
+            ("Previous certified gross", summary["gross_prev"]),
             (
-                "قيمة الأعمال قبل فروق الأسعار — Gross before price adjustment",
+                "Gross before price adjustment",
                 summary.get("gross_before_adjustment", summary["gross_current"]),
             ),
             (
-                f"فروق الأسعار — Price adjustment"
+                "Price adjustment"
                 f"{' (Pc=' + format(summary['price_pc'], 'f') + ')' if summary.get('price_pc') is not None else ''}: "
                 f"{summary.get('price_adjustment_label', '')}",
                 summary.get("price_adjustment", ZERO),
             ),
             (
-                "المواد في الموقع — Materials on site",
+                "Materials on site",
                 Decimal(summary.get("materials_on_site_cum") or ZERO) - Decimal(summary.get("materials_prev") or ZERO),
             ),
             (
-                "قيمة أعمال هذا الشهر بعد فروق الأسعار والمواد في الموقع — Gross this claim",
+                "Gross this claim",
                 summary["gross_current"],
             ),
-            ("القيمة التراكمية — Cumulative gross", summary["gross_cum"]),
+            ("Cumulative gross", summary["gross_cum"]),
             (
-                f"يُخصم: محتجز هذا المستخلص ({fmt_plain(summary['retention_pct'])}%) — Retention withheld"
-                f"{withheld_reason}",
+                f"Retention withheld ({fmt_plain(summary['retention_pct'])}%){withheld_reason}",
                 -summary["retention_withheld"],
             ),
-            ("يُضاف: محتجز مصروف — Retention released", summary["retention_released"]),
-            ("يُخصم: استرداد دفعة مقدمة — Advance recovery", -summary["advance_recovery"]),
+            ("Retention released", summary["retention_released"]),
+            ("Advance recovery", -summary["advance_recovery"]),
             (
-                f"يُخصم: غرامة تأخير ({fmt_plain(summary['delay_days_cumulative'])}"
-                f" يوم × {fmt(summary['ld_rate_per_day'])}) — Delay damages",
+                f"Delay damages ({fmt_plain(summary['delay_days_cumulative'])}"
+                f" days × {fmt(summary['ld_rate_per_day'])})",
                 -summary["ld_this"],
             ),
             (
-                f"يُضاف: مكافأة إنهاء مبكر GCC 52.1 ({fmt_plain(summary.get('bonus_eligible_days') or ZERO)}"
-                f" يوم مستحق × {fmt(summary.get('bonus_rate_per_day') or ZERO)}) — Early-completion bonus",
+                f"Early-completion bonus GCC 52.1 ({fmt_plain(summary.get('bonus_eligible_days') or ZERO)}"
+                f" eligible days × {fmt(summary.get('bonus_rate_per_day') or ZERO)})",
                 Decimal(summary.get("bonus_this") or ZERO),
             ),
-            ("يُخصم: خصومات الاستشاري — Consultant deductions", -summary["other_deductions"]),
+            ("Consultant deductions", -summary["other_deductions"]),
             (
-                "يُحجز: مبلغ محجوز لالتزام غير منفذ (GCC 44.7–44.9) — Withholding held",
+                "Withholding held (GCC 44.7–44.9)",
                 -Decimal(summary.get("withholding_withheld") or ZERO),
             ),
             (
-                "يُضاف: إفراج عن حجز سابق — Withholding released",
+                "Withholding released",
                 Decimal(summary.get("withholding_released") or ZERO),
             ),
-            ("الصافي المستحق هذا المستخلص — NET PAYABLE THIS CLAIM", summary["net_current"]),
+            ("NET PAYABLE THIS CLAIM", summary["net_current"]),
         ]
         meta = (result or {}).get("meta", {})
         if meta.get("certified"):
@@ -137,7 +118,6 @@ class ClaimBlocksTablesMixin(PageHost):
                 rows.insert(
                     at,
                     (
-                        "خصم كمية الاستشاري (اتخصم خلاص من الإجمالي — مش هيتخصم تاني) — "
                         "Consultant quantity deduction (already removed from the total; not deducted again)",
                         qty_value,
                     ),
@@ -146,7 +126,7 @@ class ClaimBlocksTablesMixin(PageHost):
             # A negative net is money already paid beyond the
             # certified position: name it like the subcontractor
             # side does, exact positive amount, totals unchanged.
-            rows.append(("مدفوع زيادة — مبلغ مستحق الرد Overpaid — amount owed back", -Decimal(summary["net_current"])))
+            rows.append(("Overpaid — amount owed back", -Decimal(summary["net_current"])))
         body = "".join(
             "<tr" + (' style="font-weight:700"' if "NET" in label else "") + ">"
             f"<td>{esc(label)}</td><td class='num'>{fmt(value)}</td></tr>"
@@ -154,21 +134,21 @@ class ClaimBlocksTablesMixin(PageHost):
         )
         paid = paid_actually(self.store, contract["id"], claim["number"] if claim else None)
         balances = f"""
-<p>المحتجز المحتجَز تراكميًا: <span class='num'>{fmt(summary["retention_held_cum"])}</span>
-| الدفعة المقدمة: إجمالي <span class='num'>{fmt(summary["advance_total"])}</span>،
-المسترد تراكميًا <span class='num'>{fmt(summary["advance_recovered_cum"])}</span>،
-الباقي <span class='num'>{fmt(summary["advance_balance"])}</span>
-| مبالغ محجوزة لسه محتجَزة:
+<p>Retention held cumulatively: <span class='num'>{fmt(summary["retention_held_cum"])}</span>
+| Advance: total <span class='num'>{fmt(summary["advance_total"])}</span>,
+recovered cumulatively <span class='num'>{fmt(summary["advance_recovered_cum"])}</span>,
+balance <span class='num'>{fmt(summary["advance_balance"])}</span>
+| Withholding still held:
 <span class='num'>{fmt(summary.get("withholding_held_cum") or ZERO)}</span>
-| غرامة التأخير المخصومة تراكميًا:
+| Delay damages deducted cumulatively:
 <span class='num'>{fmt(summary["ld_deducted_cum"])}</span>
-{f"(الحد الأقصى {fmt(summary['ld_cap'])})" if summary["ld_cap"] is not None else ""}
-| صافي المعتمد — Net certified تراكميًا شامل هذا المستخلص:
+{f"(cap {fmt(summary['ld_cap'])})" if summary["ld_cap"] is not None else ""}
+| Net certified cumulatively including this claim:
 <span class='num'>{fmt(summary["net_paid_cum"])}</span> |
-المدفوع فعلًا — Actually paid: <span class='num'>{fmt(paid)}</span> |
-الباقي — Remaining: <span class='num'>{fmt(Decimal(summary["net_paid_cum"]) - paid)}</span>
+Actually paid: <span class='num'>{fmt(paid)}</span> |
+Remaining: <span class='num'>{fmt(Decimal(summary["net_paid_cum"]) - paid)}</span>
 {cur}</p>"""
-        return f"<table><tr><th>البيان Item</th><th>المبلغ Amount ({cur})</th></tr>{body}</table>{balances}"
+        return f"<table><tr><th>Item</th><th>Amount ({cur})</th></tr>{body}</table>{balances}"
 
     def _lines_table(self, result: Row, contract: Row | None = None, claim: Row | None = None) -> str:
         rows = []
@@ -178,30 +158,22 @@ class ClaimBlocksTablesMixin(PageHost):
                 over_value = line["over_boq_qty"] * line["rate"]
                 price_pct = ""
                 if contract and Decimal(contract["contract_amount"]):
-                    price_pct = f" ({fmt_plain(fmt(over_value / Decimal(contract['contract_amount']) * 100, 2).replace(',', ''))}% من قيمة العقد الأولية)"
+                    price_pct = f" ({fmt_plain(fmt(over_value / Decimal(contract['contract_amount']) * 100, 2).replace(',', ''))}% of the initial contract amount)"
                 over = (
-                    f"<div class='over'>تجاوز المقايسة بـ "
+                    f"<div class='over'>Over BOQ by "
                     f"{fmt_qty(line['over_boq_qty'])} "
-                    f"({fmt_plain(fmt(line['over_boq_pct'], 2).replace(',', ''))}%) قيمته "
+                    f"({fmt_plain(fmt(line['over_boq_pct'], 2).replace(',', ''))}%), worth "
                     f"{fmt(over_value)}{price_pct} — over BOQ</div>"
                 )
             if line.get("gcc41_flag") and line.get("gcc41_final"):
                 over += (
-                    "<div class='over'>إعادة التسعير: الكمية النهائية "
-                    "مختلفة عن المقايسة بأكثر من حد العقد وقيمة "
-                    "التغيير تعدّي حدها — الفئة محتاجة قرارًا "
-                    "معتمدًا، ومسعّرة بفئة المقايسة لحد ما تدخل "
-                    "الفئة المعدّلة باعتمادها. Final quantity past "
+                    "<div class='over'>Final quantity past "
                     "both re-rating thresholds; priced at BOQ rate "
                     "until an approved adjusted rate is entered.</div>"
                 )
             elif line.get("gcc41_flag"):
                 over += (
-                    "<div class='over'>تنبيه إعادة تسعير: الكمية "
-                    "التراكمية حتى الآن تجاوزت المقايسة بأكثر من "
-                    "حد العقد وقيمة التجاوز تعدّي حدها — لو دي "
-                    "بقت الكمية النهائية هتحتاج الفئة قرارًا "
-                    "معتمدًا؛ مسعّرة دلوقتي بفئة المقايسة. "
+                    "<div class='over'>"
                     "Re-rating warning: cumulative quantity so far "
                     "is past both thresholds; if this becomes the "
                     "final quantity an approved rate decision will "
@@ -213,14 +185,11 @@ class ClaimBlocksTablesMixin(PageHost):
                     f"{fmt_qty(part['qty'])} × {fmt_exact(part['rate'])} = {fmt_exact(part['amount'])}"
                     for part in parts
                 )
-                over += (
-                    f"<div class='over'>أجزاء الفئة — rate parts: {esc(breakdown)} "
-                    f"= {fmt_exact(line['cum_amount'])}</div>"
-                )
+                over += f"<div class='over'>rate parts: {esc(breakdown)} = {fmt_exact(line['cum_amount'])}</div>"
             if Decimal(line.get("rate_change_difference") or ZERO):
                 over += (
-                    f"<div class='over'>فرق تغيير الفئة للكميات المعتمدة قبل كده — "
-                    f"rate-change difference on previously certified quantities "
+                    "<div class='over'>"
+                    "rate-change difference on previously certified quantities "
                     f"({esc(line.get('rate_change_label') or '')}): "
                     f"{fmt_exact(line['rate_change_difference'])}</div>"
                 )
@@ -242,9 +211,7 @@ class ClaimBlocksTablesMixin(PageHost):
         note = ""
         if contract and not Rounding(contract["rounding_rule"]).per_line:
             note = (
-                "<p>قيم البنود معروضة غير مقرّبة بالضبط كما في "
-                "التصدير، وإجمالي البنود مجموعها بالضبط، وإجمالي "
-                "المستخلص مقرّب بقاعدة التقريب المختارة — Line "
+                "<p>Line "
                 "amounts shown exact and unrounded, as in the "
                 "export; the items total is their exact sum and "
                 "the claim total is rounded by the chosen rule.</p>"
@@ -266,15 +233,15 @@ class ClaimBlocksTablesMixin(PageHost):
 
         return f"""
 {note}
-<table><tr><th>البند</th><th>البيان Description</th><th>الوحدة</th>
-<th>كمية المقايسة</th><th>الفئة</th>
-<th>سابق كمية</th><th>سابق قيمة</th>
-<th>حالي كمية</th><th>حالي قيمة</th>
-<th>تراكمي كمية</th><th>تراكمي قيمة</th></tr>
+<table><tr><th>Item</th><th>Description</th><th>Unit</th>
+<th>BOQ quantity</th><th>Rate</th>
+<th>Previous quantity</th><th>Previous amount</th>
+<th>Current quantity</th><th>Current amount</th>
+<th>Cumulative quantity</th><th>Cumulative amount</th></tr>
 {"".join(rows)}
-{total_row("إجمالي البنود — Items total", totals["items"], exact=True, bold=True)}
-{total_row("المواد في الموقع — Materials on site", totals["materials"])}
-{total_row("فروق الأسعار — Price adjustment", totals["price"])}
-{total_row("فرق تقريب سابق — Previous rounding difference", totals["rounding"]) if totals["rounding"][0] else ""}
-{total_row("إجمالي المستخلص — Claim total", totals["gross"], bold=True)}
+{total_row("Items total", totals["items"], exact=True, bold=True)}
+{total_row("Materials on site", totals["materials"])}
+{total_row("Price adjustment", totals["price"])}
+{total_row("Previous rounding difference", totals["rounding"]) if totals["rounding"][0] else ""}
+{total_row("Claim total", totals["gross"], bold=True)}
 </table>"""

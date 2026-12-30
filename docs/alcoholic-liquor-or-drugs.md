@@ -9,3 +9,16 @@ the same by Contractor's Personnel, GCC 9.4.11. Substance,
 act and actor group are explicit with no default, not yet
 reviewed is named with no review interval invented, and an
 occurred incident is named against the clause.)
+
+- Each record is one prevention measure: the substance (alcoholic liquor
+  or drugs), act (importing, selling, giving, bartering, other disposal,
+  or allowing personnel), and actor group are chosen explicitly with no
+  default; the place, prevention measure, and laws-of-the-Country
+  reference are typed exactly as they are, and no law is invented.
+- The review state is explicit, and "not yet reviewed" is named with no
+  invented review period; an incident that occurred is named against GCC
+  9.4.11.
+- Correcting the review state, cancelling, and restoring each need a
+  written reason and preserve the history; an archived contract refuses
+  creation, correction, and cancelling.
+- Source: World Bank SPD Small Works Sep 2025 GCC 9.4.11.

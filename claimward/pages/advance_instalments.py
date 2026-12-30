@@ -19,63 +19,63 @@ class AdvanceInstalmentsMixin(PageHost):
         recorded_total = sum((Decimal(r["amount"]) for r in rows if r["status"] == "recorded"), ZERO)
         blocks = []
         for r in rows:
-            status = "مسجل — recorded" if r["status"] == "recorded" else "ملغي بسبب — cancelled with reason"
+            status = "recorded" if r["status"] == "recorded" else "cancelled with reason"
             action = (
                 f"""
 <form method='post' action='/advance-instalments/{r["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغِ القسط بسبب — Cancel instalment</button></form>"""
+<input name='reason' placeholder='Cancellation reason' required>
+<button class='secondary'>Cancel instalment with reason</button></form>"""
                 if r["status"] == "recorded"
                 else f"""
 <form method='post' action='/advance-instalments/{r["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع القسط بسبب — Restore instalment</button></form>"""
+<input name='reason' placeholder='Restore reason' required>
+<button class='secondary'>Restore instalment with reason</button></form>"""
             )
             blocks.append(f"""
 <div class='card'><h2>{esc(r["reference"])}</h2>
-<p>المبلغ Amount: <span class='num'>{fmt(r["amount"])}</span>
-{esc(contract["currency"])} | التاريخ Date: {esc(r["instalment_date"])}
-| الحالة Status: <strong>{status}</strong></p>
+<p>Amount: <span class='num'>{fmt(r["amount"])}</span>
+{esc(contract["currency"])} | Date: {esc(r["instalment_date"])}
+| Status: <strong>{status}</strong></p>
 <form method='post' action='/advance-instalments/{r["id"]}/correct'>
 <div class='grid'>
-<div><label>المرجع Reference *</label>
+<div><label>Reference *</label>
 <input name='reference' value='{esc(r["reference"])}' required></div>
-<div><label>المبلغ Amount *</label>
+<div><label>Amount *</label>
 <input name='amount' value='{esc(r["amount"])}' required></div>
-<div><label>التاريخ Date *</label>
+<div><label>Date *</label>
 <input name='instalment_date' value='{esc(r["instalment_date"])}' required></div>
-<div><label>سبب التصحيح Correction reason *</label>
+<div><label>Correction reason *</label>
 <input name='reason' required></div>
-</div><button class='secondary'>صحّح القسط — Correct instalment</button></form>
+</div><button class='secondary'>Correct instalment</button></form>
 {action}
 <p><small>{esc(r["history"])}</small></p></div>""")
         body = f"""
-<h1>أقساط الدفعة المقدمة — Advance instalments</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>الشروط الخاصة PCC بتحدد مبلغ/مبالغ الدفعة المقدمة وتاريخ/تواريخ
-صرفها (GCC 53.1)، وبتتسترد بخصومات متناسبة من المدفوعات (53.3).
-سجّل كل قسط بمرجعه ومبلغه وتاريخه من العقد/إشعار البنك؛ البرنامج
-مش بيخمّن مبلغ ولا تاريخ، والاسترداد في أي مستخلص بيتحسب على
-الأقساط اللي تاريخها لحد نهاية فترة المستخلص بس — القسط اللي لسه
-ما جاش ميعاده بيظهر مجدولًا لاحقًا ومش بيتخصم بدري. أول ما يتسجل
-قسط، الأقساط هي سجل الدفعة ومش بتتجمع مع إعداد الدفعة الواحدة
-القديم. المصدر: World Bank SPD Small Works GCC 53.1/53.3
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Advance amount(s) and date(s) from the PCC; recovery only from
-instalments due by the claim period end.)</p>
-<p>إجمالي الأقساط المسجلة — recorded instalments total:
+<h1>Advance instalments</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The PCC specifies the advance payment amount(s) and the date(s)
+it is paid (GCC 53.1), and it is recovered by proportionate
+deductions from payments (53.3). Record each instalment with its
+reference, amount and date from the contract or bank advice; the
+program does not guess an amount or a date, and recovery in any
+claim is computed only on instalments dated up to the claim period
+end — an instalment not yet due shows as scheduled later and is
+not deducted early. Once an instalment is recorded, the instalments
+are the advance record and are not combined with the old single
+advance setting. Source: World Bank SPD Small Works GCC 53.1/53.3
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<p>recorded instalments total:
 <span class='num'>{fmt(recorded_total)}</span> {esc(contract["currency"])}</p>
-{"".join(blocks) or "<p>لسه مفيش أقساط مسجلة — إعداد الدفعة الواحدة في العقد هو اللي شغال.</p>"}
-<div class='card'><h2>قسط جديد — New instalment</h2>
+{"".join(blocks) or "<p>No instalments recorded yet — the contract's single advance setting is in force.</p>"}
+<div class='card'><h2>New instalment</h2>
 <form method='post' action='/contracts/{contract_id}/advance-instalments'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>المبلغ Amount *</label><input name='amount' required></div>
-<div><label>التاريخ Date *</label>
-<input name='instalment_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-</div><button>سجل القسط — Record instalment</button></form></div>"""
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Amount *</label><input name='amount' required></div>
+<div><label>Date *</label>
+<input name='instalment_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+</div><button>Record instalment</button></form></div>"""
         body += self._advance_guarantees_section(contract, recorded_total, bool(rows), query or {})
-        return page("أقساط الدفعة المقدمة", body)
+        return page("Advance instalments", body)
 
     def create_advance_instalment(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):
@@ -126,98 +126,97 @@ instalments due by the claim period end.)</p>
         standing = sum((Decimal(g["amount"]) for g in guarantees if g["status"] == "recorded"), ZERO)
         as_of = (query.get("as_of") or "").strip()
         if required == ZERO:
-            verdict = "الدفعة المقدمة اتسددت بالكامل — advance fully repaid; the guarantee can be released."
+            verdict = "advance fully repaid; the guarantee can be released."
         elif standing < required:
             verdict = (
-                f"نقص تغطية — guarantee shortfall: required {fmt(required)} {currency}, "
+                f"guarantee shortfall: required {fmt(required)} {currency}, "
                 f"recorded standing {fmt(standing)} {currency}, "
                 f"shortfall {fmt(required - standing)} {currency}."
             )
         elif standing > required:
             verdict = (
-                f"التغطية كاملة — guarantee covers the required {fmt(required)} {currency}; "
+                f"guarantee covers the required {fmt(required)} {currency}; "
                 f"{fmt(standing - required)} {currency} is reducible as the advance is repaid."
             )
         else:
-            verdict = f"التغطية كاملة بالضبط — guarantee covers the required {fmt(required)} {currency}."
+            verdict = f"guarantee covers the required {fmt(required)} {currency} exactly."
         blocks = []
         for g in guarantees:
             expired = bool(as_of) and g["status"] == "recorded" and g["expiry_date"] < as_of and required > ZERO
-            status = "مسجل — recorded" if g["status"] == "recorded" else "ملغي بسبب — cancelled with reason"
+            status = "recorded" if g["status"] == "recorded" else "cancelled with reason"
             if expired:
                 status += (
-                    f" | منتهي — expired {esc(g['expiry_date'])} before as_of {esc(as_of)}; "
+                    f" | expired {esc(g['expiry_date'])} before as_of {esc(as_of)}; "
                     f"required {fmt(required)} {currency} uncovered by an expired guarantee"
                 )
             action = (
                 f"""
 <form method='post' action='/advance-guarantees/{g["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغِ الضمان بسبب — Cancel guarantee</button></form>"""
+<input name='reason' placeholder='Cancellation reason' required>
+<button class='secondary'>Cancel guarantee with reason</button></form>"""
                 if g["status"] == "recorded"
                 else f"""
 <form method='post' action='/advance-guarantees/{g["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع الضمان بسبب — Restore guarantee</button></form>"""
+<input name='reason' placeholder='Restore reason' required>
+<button class='secondary'>Restore guarantee with reason</button></form>"""
             )
             blocks.append(f"""
 <div class='card'><h3>{esc(g["reference"])}</h3>
-<p>البنك Bank: {esc(g["bank"])} | المبلغ Amount:
+<p>Bank: {esc(g["bank"])} | Amount:
 <span class='num'>{fmt(g["amount"])}</span> {currency}
-| الإصدار Issued: {esc(g["issue_date"])} | الانتهاء Expiry: {esc(g["expiry_date"])}
-| الحالة Status: <strong>{status}</strong></p>
+| Issued: {esc(g["issue_date"])} | Expiry: {esc(g["expiry_date"])}
+| Status: <strong>{status}</strong></p>
 <form method='post' action='/advance-guarantees/{g["id"]}/correct'>
 <div class='grid'>
-<div><label>المرجع Reference *</label>
+<div><label>Reference *</label>
 <input name='reference' value='{esc(g["reference"])}' required></div>
-<div><label>البنك Bank *</label>
+<div><label>Bank *</label>
 <input name='bank' value='{esc(g["bank"])}' required></div>
-<div><label>المبلغ Amount *</label>
+<div><label>Amount *</label>
 <input name='amount' value='{esc(g["amount"])}' required></div>
-<div><label>تاريخ الإصدار Issue date *</label>
+<div><label>Issue date *</label>
 <input name='issue_date' value='{esc(g["issue_date"])}' required></div>
-<div><label>تاريخ الانتهاء Expiry date *</label>
+<div><label>Expiry date *</label>
 <input name='expiry_date' value='{esc(g["expiry_date"])}' required></div>
-<div><label>سبب التصحيح Correction reason *</label>
+<div><label>Correction reason *</label>
 <input name='reason' required></div>
-</div><button class='secondary'>صحّح الضمان — Correct guarantee</button></form>
+</div><button class='secondary'>Correct guarantee</button></form>
 {action}
 <p><small>{esc(g["history"])}</small></p></div>""")
         return f"""
-<h2>ضمان الدفعة المقدمة — Advance payment guarantee</h2>
-<p>الدفعة المقدمة بتتصرف مقابل ضمان بنكي غير مشروط بمبلغ الدفعة
-نفسه، وبيقل تدريجيًا بقدر ما اتسدد منها ويفضل ساري لحد السداد
-الكامل (GCC 53.1). سجّل كل ضمان بمرجعه وبنكه ومبلغه وتاريخي
-إصداره وانتهائه من مستند الضمان؛ البرنامج مش بيخمّن مبلغ ولا
-تاريخ. المصدر: World Bank SPD Small Works GCC 53.1
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(The advance is paid against an unconditional bank guarantee equal
-to it, progressively reduced by amounts repaid, effective until the
-advance is repaid.)</p>
-<p>إجمالي الدفعة — advance total: <span class='num'>{fmt(total)}</span> {currency}
-| المسترد المعتمد تراكميًا — certified recovered cumulative:
+<h2>Advance payment guarantee</h2>
+<p>The advance is paid against an unconditional bank guarantee
+equal to the advance itself, progressively reduced by the amounts
+repaid and effective until the advance is fully repaid (GCC 53.1).
+Record each guarantee with its reference, bank, amount, and issue
+and expiry dates from the guarantee document; the program does not
+guess an amount or a date. Source: World Bank SPD Small Works
+GCC 53.1
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<p>advance total: <span class='num'>{fmt(total)}</span> {currency}
+| certified recovered cumulative:
 <span class='num'>{fmt(recovered)}</span> {currency}
-| الضمان المطلوب لسه — guarantee still required:
+| guarantee still required:
 <span class='num'>{fmt(required)}</span> {currency}
-| الضمانات المسجلة الواقفة — recorded standing guarantees:
+| recorded standing guarantees:
 <span class='num'>{fmt(standing)}</span> {currency}</p>
 <p><strong>{verdict}</strong></p>
 <form method='get' action='/contracts/{contract_id}/advance-instalments'>
-<label>احكم على الانتهاء بتاريخ — judge expiry as of
+<label>judge expiry as of
 <input name='as_of' value='{esc(as_of)}' placeholder='YYYY-MM-DD'></label>
-<button class='secondary'>اعرض — Show</button></form>
-{"".join(blocks) or "<p>لسه مفيش ضمان مسجل — no guarantee recorded yet.</p>"}
-<div class='card'><h3>ضمان جديد — New guarantee</h3>
+<button class='secondary'>Show</button></form>
+{"".join(blocks) or "<p>no guarantee recorded yet.</p>"}
+<div class='card'><h3>New guarantee</h3>
 <form method='post' action='/contracts/{contract_id}/advance-guarantees'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>البنك Bank *</label><input name='bank' required></div>
-<div><label>المبلغ Amount *</label><input name='amount' required></div>
-<div><label>تاريخ الإصدار Issue date *</label>
-<input name='issue_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-<div><label>تاريخ الانتهاء Expiry date *</label>
-<input name='expiry_date' placeholder='YYYY-MM-DD أو DD/MM/YYYY' required></div>
-</div><button>سجل الضمان — Record guarantee</button></form></div>"""
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Bank *</label><input name='bank' required></div>
+<div><label>Amount *</label><input name='amount' required></div>
+<div><label>Issue date *</label>
+<input name='issue_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+<div><label>Expiry date *</label>
+<input name='expiry_date' placeholder='YYYY-MM-DD or DD/MM/YYYY' required></div>
+</div><button>Record guarantee</button></form></div>"""
 
     def create_advance_guarantee(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

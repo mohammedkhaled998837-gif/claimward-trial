@@ -16,13 +16,13 @@ _OUTCOME_FIELDS = (
 
 def _outcome_inputs() -> str:
     return """
-<div><label>حالة النتيجة Outcome state</label>
+<div><label>Outcome state</label>
 <select name='outcome_state'>
-<option value=''>اختر — choose</option>
-<option value='recorded'>النتيجة مسجلة — outcome recorded</option>
-<option value='not_yet'>لسه مفيش نتيجة — outcome not yet</option>
+<option value=''>choose</option>
+<option value='recorded'>outcome recorded</option>
+<option value='not_yet'>outcome not yet</option>
 </select></div>
-<div><label>النتيجة Outcome</label>
+<div><label>Outcome</label>
 <input name='outcome'></div>"""
 
 
@@ -35,71 +35,69 @@ class RegulatorInteractionsMixin(PageHost):
         totals = self.store.regulator_interaction_totals(contract_id)
         blocks = [self._regulator_interaction_block(row) for row in rows]
         body = f"""
-<h1>التفاعلات مع الجهات الرقابية — Regulator interactions</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتشمل التفاعلات مع الجهات الرقابية: الجهة
-والتواريخ والموضوعات والنتائج، ولو مفيش تفاعلات يتبلّغ
-بالنفي (Appendix B(c) — report the negative if none). كل سجل
-فترة تقرير واحدة: المرجع وفترة التقرير بيتكتبوا زي ما هما
-ومفيش حاجة بتتخترع. حالة التفاعل صريحة من غير افتراضي:
-تفاعل بجهته وتاريخه وموضوعه وحالة نتيجة صريحة — مسجلة
-بنتيجتها زي ما اتكتبت، أو لسه مفيش نتيجة وبتتمسّى مستنية
-النتيجة والملحق ما قالش فترة فمفيش فترة بتتخترع؛ أو نفي
-من غير أي خانات جهة أو تاريخ أو موضوع أو نتيجة وبيتمسّى
-النفي المتبلّغ عن الفترة زي ما الملحق بيطلب.
-المصدر: World Bank SPD Small Works Appendix B(c)
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Interactions with regulators: identify agency, dates,
-subjects, outcomes — report the negative if none,
-Appendix B(c).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>تفاعلات Interactions</th>
-<th>نفي Negative</th><th>نتيجة مسجلة Outcome recorded</th>
-<th>مستنية نتيجة Awaiting outcome</th></tr>
+<h1>Regulator interactions</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports include interactions with regulators:
+identify the agency, dates, subjects and outcomes, and if
+there are no interactions, report the negative (Appendix B(c)
+— report the negative if none). Each record is one reporting
+period: the reference and reporting period are written as
+they are and nothing is invented. The interaction state is
+explicit with no default: an interaction with its agency,
+date and subject and an explicit outcome state — recorded,
+with its outcome as typed, or no outcome yet, named as
+awaiting the outcome, and the appendix stated no period so
+no period is invented; or a negative, with no agency, date,
+subject or outcome fields at all, named as the reported
+negative for the period as the appendix requires.
+Source: World Bank SPD Small Works Appendix B(c)
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Interactions</th>
+<th>Negative</th><th>Outcome recorded</th>
+<th>Awaiting outcome</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["interactions"]}</td>
 <td class='num'>{totals["negative"]}</td>
 <td class='num'>{totals["outcome_recorded"]}</td>
 <td class='num'>{totals["awaiting_outcome"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش تفاعلات جهات رقابية مسجلة — no regulator interactions recorded yet.</p>"}
-<div class='card'><h2>سجل جديد — New entry</h2>
+{"".join(blocks) or "<p>no regulator interactions recorded yet.</p>"}
+<div class='card'><h2>New entry</h2>
 <form method='post' action='/contracts/{contract_id}/regulator-interactions'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
-<div><label>حالة التفاعل Interaction state *</label>
+<div><label>Interaction state *</label>
 <select name='interaction_state' required>
-<option value=''>اختر — choose</option>
-<option value='interaction'>فيه تفاعل — interaction</option>
-<option value='negative'>مفيش تفاعلات، نفي — negative, none</option>
+<option value=''>choose</option>
+<option value='interaction'>interaction</option>
+<option value='negative'>negative, none</option>
 </select></div>
-<div><label>الجهة Agency</label><input name='agency'></div>
-<div><label>تاريخ التفاعل Interaction date</label>
+<div><label>Agency</label><input name='agency'></div>
+<div><label>Interaction date</label>
 <input name='interaction_date' type='date'></div>
-<div><label>الموضوع Subject</label><input name='subject'></div>
+<div><label>Subject</label><input name='subject'></div>
 {_outcome_inputs()}
 </div>
-<button>سجل — Record entry</button></form></div>"""
-        return page("التفاعلات مع الجهات الرقابية", body)
+<button>Record entry</button></form></div>"""
+        return page("Regulator interactions", body)
 
     def _regulator_interaction_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
-<p>الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(regulator_interaction_standing(row))}</strong></p>
+<p>Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(regulator_interaction_standing(row))}</strong></p>
 <form method='post' action='/regulator-interactions/{row["id"]}/correct'>
 <div class='grid'>
 {_outcome_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح حالة النتيجة — Correct outcome state</button></form>
+<button class='secondary'>Correct outcome state</button></form>
 <form method='post' action='/regulator-interactions/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

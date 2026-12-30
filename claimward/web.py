@@ -1,8 +1,7 @@
 """Local web UI for Claimward (stdlib only).
 
-Arabic first with English alongside, because that is how the technical
-office works: مستخلص, مقايسة, حصر, محتجز — with the English term next to
-it for the consultant's copy.  Every percentage, rate and rule shown on a
+Program text is English; Arabic names, notes and files entered as data
+are kept exactly as written.  Every percentage, rate and rule shown on a
 claim comes from the contract settings the user entered; the forms ask
 for them explicitly and preselect nothing.
 """
@@ -64,7 +63,6 @@ class App(
             response = self._inject_csrf(
                 error_page(
                     [
-                        "حصل خطأ غير متوقع في البرنامج والطلب ما كملش — "
                         "unexpected error in the program; the request did "
                         "not finish. Check the record before sending it "
                         "again; the error was counted locally at /metrics "
@@ -104,7 +102,7 @@ class App(
         if method == "POST":
             problem = self._check_post_security(form or {}, headers)
             if problem:
-                response = error_page([f"الطلب اترفض — request rejected: {problem}"], status=403)
+                response = error_page([f"request rejected: {problem}"], status=403)
                 if problem.startswith("missing or wrong CSRF token"):
                     # The foreign Host/Origin/Referer checks run
                     # before the token check, so reaching the token
@@ -147,7 +145,7 @@ class App(
                     return self._inject_csrf(
                         error_page(
                             [
-                                f"الصفحة غير موجودة — not found: id {shown} "
+                                f"not found: id {shown} "
                                 f"is beyond the range a record id can carry, "
                                 f"so no such record exists; nothing was saved"
                             ],
@@ -165,4 +163,4 @@ class App(
                     if "contract is archived" not in str(exc):
                         raise
                     return self._inject_csrf(error_page([str(exc)]))
-        return self._inject_csrf(error_page([f"الصفحة غير موجودة — not found: {path}"], status=404))
+        return self._inject_csrf(error_page([f"not found: {path}"], status=404))

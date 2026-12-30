@@ -46,9 +46,9 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "personnel_awareness": "personnel made aware — توعية العاملين",
-    "display": "visibly displayed — معروض بشكل مرئي",
-    "compliance_verification": "compliance verification — التحقق من الالتزام",
+    "personnel_awareness": "personnel made aware",
+    "display": "visibly displayed",
+    "compliance_verification": "compliance verification",
 }
 
 

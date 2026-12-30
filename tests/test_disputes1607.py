@@ -154,6 +154,20 @@ class Disputes1607Test(unittest.TestCase):
         self.assertNotIn("final and binding", payload.decode())
         self.assertNotIn("13 days overdue", payload.decode())
 
+    def test_arabic_data_kept_under_english_page(self):
+        # Arabic stays in this test on purpose: user data (names,
+        # notes) is free in Arabic while program text is English,
+        # so an Arabic description must be stored and shown as
+        # written under the English heading.
+        status, _, payload, _ = self.create(reference=["DSP-AR"], description=["خصم إعادة محارة ١٢٣"])
+        self.assertEqual(status, 303, payload.decode())
+        status, _, payload, _ = self.get(f"/contracts/{self.cid}/disputes")
+        self.assertEqual(status, 200)
+        text = payload.decode()
+        self.assertIn("خصم إعادة محارة ١٢٣", text)
+        self.assertIn("Procedure for disputes", text)
+        self.assertNotIn("إجراءات المنازعات", text)
+
     def test_duplicate_variant_and_blank_choices_refused(self):
         self.build()
         status, _, payload, _ = self.create(reference=[" dsp\u2060-1607 "])

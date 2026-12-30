@@ -92,9 +92,9 @@ def printed_claim_totals(result: Row, certified_price_prev: Decimal | None = Non
     summary figure built from them), never as the residual of the
     previous gross: a wrong piastre in the previous column must not
     hide under the price-adjustment name.  Any leftover difference
-    is its own line, «فرق تقريب سابق» (previous rounding
-    difference), so items + materials + price + that line = the
-    claim total, and the sum test can fail in the previous column.
+    is its own line, "previous rounding difference", so items
+    + materials + price + that line = the claim total, and the
+    sum test can fail in the previous column.
     """
     summary = result["summary"]
     lines = result["lines"]

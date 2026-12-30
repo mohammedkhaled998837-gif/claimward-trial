@@ -13,37 +13,37 @@ _FIELDS = ("reference", "reporting_period", *_METRIC_FIELDS)
 
 def _metric_inputs() -> str:
     return """
-<div><label>الأخصائي البيئي Environmentalist *</label>
+<div><label>Environmentalist *</label>
 <input name='environmentalist' required></div>
-<div><label>عربيات مياه شغالة Working bowsers *</label>
+<div><label>Working bowsers *</label>
 <input name='working_bowsers' required></div>
-<div><label>رشات في اليوم Waterings/day *</label>
+<div><label>Waterings/day *</label>
 <input name='waterings_per_day' required></div>
-<div><label>شكاوى Complaints *</label>
+<div><label>Complaints *</label>
 <input name='complaints' required></div>
-<div><label>تحذيرات الأخصائي البيئي Warnings given by environmentalist *</label>
+<div><label>Warnings given by environmentalist *</label>
 <input name='warnings_given' required></div>
-<div><label>حالة إجراءات الحل Actions to resolve state *</label>
+<div><label>Actions to resolve state *</label>
 <select name='actions_state' required>
-<option value=''>اختر — choose</option>
-<option value='taken'>اتعملت — actions taken</option>
-<option value='not_yet'>لسه ما اتسجلتش — not yet recorded</option>
-<option value='none_needed'>مفيش حاجة مطلوبة — none needed</option>
+<option value=''>choose</option>
+<option value='taken'>actions taken</option>
+<option value='not_yet'>not yet recorded</option>
+<option value='none_needed'>none needed</option>
 </select></div>
-<div><label>الإجراءات اللي اتعملت Actions taken to resolve</label>
+<div><label>Actions taken to resolve</label>
 <input name='actions_taken'></div>
-<div><label>أبرز ضبط غبار المحجر Quarry dust control highlights *</label>
+<div><label>Quarry dust control highlights *</label>
 <input name='quarry_highlights' required></div>
-<div><label>نسبة لوريات الصخر/الردم بأغطية % of rock/spoil lorries with covers *</label>
+<div><label>% of rock/spoil lorries with covers *</label>
 <input name='covers_percent' required></div>
-<div><label>حالة إجراءات العربيات من غير أغطية Uncovered vehicle actions state *</label>
+<div><label>Uncovered vehicle actions state *</label>
 <select name='uncovered_state' required>
-<option value=''>اختر — choose</option>
-<option value='taken'>اتعملت — actions taken</option>
-<option value='not_yet'>لسه ما اتسجلتش — not yet recorded</option>
-<option value='none_needed'>مفيش حاجة مطلوبة — none needed</option>
+<option value=''>choose</option>
+<option value='taken'>actions taken</option>
+<option value='not_yet'>not yet recorded</option>
+<option value='none_needed'>none needed</option>
 </select></div>
-<div><label>إجراءات العربيات من غير أغطية Actions taken for uncovered vehicles</label>
+<div><label>Actions taken for uncovered vehicles</label>
 <input name='uncovered_actions'></div>"""
 
 
@@ -56,29 +56,33 @@ class DustControlMixin(PageHost):
         totals = self.store.dust_control_totals(contract_id)
         blocks = [self._dust_control_block(row) for row in rows]
         body = f"""
-<h1>ضبط الغبار — Dust control</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>التخفيفات والمشاكل البيئية في تقارير التقدم: الغبار —
-عدد عربيات المياه الشغالة، وعدد الرشات في اليوم، وعدد
-الشكاوى، والتحذيرات اللي اداها الأخصائي البيئي،
-والإجراءات اللي اتعملت للحل؛ وأبرز ضبط غبار المحجر
-(الأغطية والرشاشات وحالة التشغيل)؛ ونسبة لوريات
-الصخر/الردم اللي بأغطية، والإجراءات اللي اتعملت للعربيات
-من غير أغطية (Appendix B(m)(i)). كل سجل فترة تقرير
-واحدة: المرجع وفترة التقرير والأخصائي البيئي بيتكتبوا زي
-ما هما، وعربيات المياه الشغالة والرشات في اليوم والشكاوى
-والتحذيرات أعداد كاملة زي ما اتكتبت (الصفر مسموح،
-والسالب وغير الكامل بيترفض بالاسم)، وأبرز ضبط غبار
-المحجر زي ما اتكتب. حالة إجراءات الحل صريحة من غير
-افتراضي: اتعملت بنصها، أو لسه ما اتسجلتش من غير نص
-وبيتمسّى كده ضد البند لما الشكاوى أو التحذيرات فوق
-الصفر، أو مفيش حاجة مطلوبة من غير نص لما الاتنين صفر.
-نسبة الأغطية عدد كامل من صفر لمية زي ما اتكتبت ومابتتحسبش
-ولا تتخترع. حالة إجراءات العربيات من غير أغطية صريحة:
-اتعملت بنصها، أو لسه ما اتسجلتش من غير نص وبيتمسّى كده
-ضد البند تحت مية في المية، أو مفيش حاجة مطلوبة من غير
-نص عند مية في المية بس.
-المصدر: World Bank SPD Small Works Appendix B(m)(i)
+<h1>Dust control</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Environmental mitigations and issues in progress reports:
+dust — the number of working water bowsers, the number of
+waterings per day, the number of complaints, the warnings
+given by the environmentalist, and the actions taken to resolve
+them; the highlights of quarry dust control (covers, sprays and
+operational status); the percentage of rock/spoil lorries with
+covers, and the actions taken for uncovered vehicles
+(Appendix B(m)(i)). Each record is one reporting period: the
+reference, reporting period and environmentalist are written
+exactly as they are, and the working water bowsers, waterings
+per day, complaints and warnings are whole numbers exactly as
+written (zero is allowed, and negative and non-whole numbers
+are refused by name), and the quarry dust control highlights
+exactly as written. The actions-to-resolve state is explicit
+with no default: taken, with its text; or not yet recorded,
+with no text, and named as such against the clause when
+complaints or warnings are above zero; or none needed, with no
+text, when both are zero. The covers percentage is a whole
+number from zero to one hundred exactly as written and is
+neither calculated nor invented. The uncovered-vehicle actions
+state is explicit: taken, with its text; or not yet recorded,
+with no text, and named as such against the clause below one
+hundred percent; or none needed, with no text, only at one
+hundred percent.
+Source: World Bank SPD Small Works Appendix B(m)(i)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Environmental mitigations and issues: dust — number of
 working bowsers, number of waterings/day, number of
@@ -87,47 +91,45 @@ taken to resolve; highlights of quarry dust control
 (covers, sprays, operational status); % of rock/spoil
 lorries with covers, actions taken for uncovered
 vehicles, Appendix B(m)(i).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>عربيات مياه Working bowsers</th>
-<th>رشات/يوم Waterings/day</th><th>شكاوى Complaints</th>
-<th>تحذيرات Warnings given</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Working bowsers</th>
+<th>Waterings/day</th><th>Complaints</th>
+<th>Warnings given</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["working_bowsers"]}</td>
 <td class='num'>{totals["waterings_per_day"]}</td>
 <td class='num'>{totals["complaints"]}</td>
 <td class='num'>{totals["warnings_given"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات ضبط غبار — no dust control records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no dust control records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/dust-control'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_metric_inputs()}
 </div>
-<button>سجل — Record dust control</button></form></div>"""
-        return page("ضبط الغبار", body)
+<button>Record dust control</button></form></div>"""
+        return page("Dust control", body)
 
     def _dust_control_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
-<p>الأخصائي البيئي Environmentalist: {esc(row["environmentalist"])}،
-عربيات المياه Working bowsers: {row["working_bowsers"]}،
-الرشات Waterings/day: {row["waterings_per_day"]}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(dust_control_standing(row))}</strong></p>
+<p>Environmentalist: {esc(row["environmentalist"])},
+Working bowsers: {row["working_bowsers"]},
+Waterings/day: {row["waterings_per_day"]}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(dust_control_standing(row))}</strong></p>
 <form method='post' action='/dust-control/{row["id"]}/correct'>
 <div class='grid'>
 {_metric_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح السجل — Correct record</button></form>
+<button class='secondary'>Correct record</button></form>
 <form method='post' action='/dust-control/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

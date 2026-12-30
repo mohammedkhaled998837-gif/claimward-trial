@@ -9,3 +9,18 @@ and similar facilities for the Employer's Personnel, if stated
 in the Specification. Kind, beneficiary and basis are chosen
 explicitly; employer-personnel facilities and needs services
 require the Specification basis and reference.)
+
+From the contract page: **Facilities for staff and labor**. Each
+record also carries a written description, location and capacity,
+with no default for kind, beneficiary or basis. Facilities for
+the Employer's Personnel and needs services are refused, named
+against the clause, without the Specification basis and its
+reference; the need type is required for a needs service and
+refused for any other kind. Absence of a provision date means
+awaiting provision — the clause sets no date and none is invented
+— and the last maintenance check requires a provision date and
+may not precede it. Correction, cancellation and restore require
+a written reason with the history preserved, an archived contract
+refuses actions, and a duplicate reference, even differing only
+in letter case, spaces or invisible characters, is refused.
+Source: SPD Small Works, September 2025, GCC 9.4.6.

@@ -31,15 +31,15 @@ def _options(choices: dict[str, str]) -> str:
 
 def _supply_inputs() -> str:
     return f"""
-<div><label>حالة التوريد Supply state *</label>
+<div><label>Supply state *</label>
 <select name='supply_state' required>
-<option value=''>اختر — choose</option>{_options(SUPPLY_STATES)}
+<option value=''>choose</option>{_options(SUPPLY_STATES)}
 </select></div>
-<div><label>تاريخ الترتيب Arranged date</label>
+<div><label>Arranged date</label>
 <input name='arranged_date' type='date'></div>
-<div><label>الوحدة Unit</label><input name='unit'></div>
-<div><label>السعر Price</label><input name='price_amount'></div>
-<div><label>العملة Currency</label><input name='currency'></div>"""
+<div><label>Unit</label><input name='unit'></div>
+<div><label>Price</label><input name='price_amount'></div>
+<div><label>Currency</label><input name='currency'></div>"""
 
 
 class FoodstuffsMixin(PageHost):
@@ -51,69 +51,70 @@ class FoodstuffsMixin(PageHost):
         totals = self.store.foodstuffs_totals(contract_id)
         blocks = [self._foodstuffs_block(row) for row in rows]
         body = f"""
-<h1>توريد الأغذية — Supply of foodstuffs</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المقاول يرتّب توفير كمية كافية من الغذاء المناسب زي ما هو
-منصوص في المواصفات وبأسعار معقولة لأفراد المقاول. مرجع
-المواصفات والغذاء المنصوص بيتكتبوا زي ما هم ومفيش محتوى
-مواصفات بيتخترع، وحالة التوريد بتتختار صراحة من غير افتراضي:
-اترتبت بتاريخها ووحدتها وسعرها Decimal بعملة مسماة، أو لسه ما
-اترتبتش وبتتمسّى كده. البرنامج مايحكمش على سعر إنه معقول أو
-لأ؛ البند مافيهوش رقم ومفيش رقم بيتخترع.
-المصدر: World Bank SPD Small Works GCC 9.4.8
+<h1>Supply of foodstuffs</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Contractor arranges for the provision of a sufficient
+supply of suitable food as stated in the Specification at
+reasonable prices for the Contractor's Personnel. The
+specification reference and the stated food are written as
+they are and no specification content is invented, and the
+supply state is chosen explicitly with no default: arranged,
+with its date, unit and Decimal price in a named currency, or
+not yet arranged and named as such. The program does not judge
+whether a price is reasonable; the clause carries no number
+and no number is invented.
+Source: World Bank SPD Small Works GCC 9.4.8
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Contractor shall arrange for the provision of a sufficient
 supply of suitable food as may be stated in the Specification at
 reasonable prices for the Contractor's Personnel, GCC 9.4.8.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>اترتبت Arranged</th>
-<th>لسه Not yet arranged</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Arranged</th>
+<th>Not yet arranged</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["arranged"]}</td>
 <td class='num'>{totals["not_yet"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش توريد أغذية — no foodstuffs supply yet.</p>"}
-<div class='card'><h2>ترتيب جديد — New food supply</h2>
+{"".join(blocks) or "<p>no foodstuffs supply yet.</p>"}
+<div class='card'><h2>New food supply</h2>
 <form method='post' action='/contracts/{contract_id}/foodstuffs'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>مرجع المواصفات Specification reference *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Specification reference *</label>
 <input name='specification_reference' required></div>
-<div><label>وصف الغذاء Food description *</label>
+<div><label>Food description *</label>
 <input name='food_description' required></div>
-<div><label>مجموعة الأفراد Personnel group *</label>
+<div><label>Personnel group *</label>
 <input name='personnel_group' required></div>
-<div><label>المكان Place *</label><input name='place' required></div>
-<div><label>المورّد Supplier *</label><input name='supplier' required></div>
-<div><label>تاريخ البدء Start date *</label>
+<div><label>Place *</label><input name='place' required></div>
+<div><label>Supplier *</label><input name='supplier' required></div>
+<div><label>Start date *</label>
 <input name='start_date' type='date' required></div>
-<div><label>تاريخ الانتهاء End date</label>
+<div><label>End date</label>
 <input name='end_date' type='date'></div>
 {_supply_inputs()}
 </div>
-<button>سجل — Record supply</button></form></div>"""
-        return page("توريد الأغذية", body)
+<button>Record supply</button></form></div>"""
+        return page("Supply of foodstuffs", body)
 
     def _foodstuffs_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["food_description"])}</h2>
 <p>{esc(row["specification_reference"])} | {esc(row["personnel_group"])}<br>
-المكان Place: {esc(row["place"])} | المورّد Supplier: {esc(row["supplier"])}<br>
-من From: {esc(row["start_date"])} | إلى To:
+Place: {esc(row["place"])} | Supplier: {esc(row["supplier"])}<br>
+From: {esc(row["start_date"])} | To:
 {esc(row["end_date"] or "-")}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(foodstuffs_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(foodstuffs_standing(row))}</strong></p>
 <form method='post' action='/foodstuffs/{row["id"]}/correct'>
 <div class='grid'>
 {_supply_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح التوريد — Correct supply</button></form>
+<button class='secondary'>Correct supply</button></form>
 <form method='post' action='/foodstuffs/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

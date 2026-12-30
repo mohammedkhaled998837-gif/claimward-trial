@@ -216,6 +216,42 @@ class DefectGateTest(unittest.TestCase):
         status, _, payload, _ = self.post(f"/claims/{claim_id}/certify", {"certificate_date": ["2028-05-09"]})
         self.assertEqual(status, 400, payload.decode())
         self.assertIn("DN-1", payload.decode())
+        # The refusal carries amount and currency at the same precision
+        # as before the English-only text; the currency itself is user
+        # data entered on the contract, so it stays as entered.
+        self.assertIn("(1,200.00 جنيه مصري EGP)", payload.decode())
+        self.assertEqual(self.store.get_claim(claim_id)["status"], "submitted")
+
+    def test_stale_defect_cost_line_refusal_names_amount_currency_reason(self):
+        # Assess 1,200, submit with that line, then the PM revises the
+        # assessment to 900: certifying must refuse naming the stale
+        # line's amount, currency and reason, never deduct it twice.
+        defect_id = self.record_defect()
+        self.post(
+            f"/defects/{defect_id}/assess-cost",
+            {
+                "assessed_cost": ["1200"],
+                "assessed_cost_reason": ["PM assessment letter 60, GCC 39.1"],
+                "assessed_cost_date": ["2027-07-15"],
+            },
+        )
+        status, _, payload, headers = self.post(f"/contracts/{self.cid}/claims", self.release_form())
+        self.assertEqual(status, 303, payload.decode())
+        claim_id = int(headers["Location"].rsplit("/", 1)[1])
+        stale_reason = self.store.list_deductions(claim_id)[0]["reason"]
+        self.post(f"/claims/{claim_id}/submit", {"submitted_date": ["2028-05-02"]})
+        self.post(
+            f"/defects/{defect_id}/assess-cost",
+            {
+                "assessed_cost": ["900"],
+                "assessed_cost_reason": ["PM revised assessment letter 61, GCC 39.1"],
+                "assessed_cost_date": ["2027-07-20"],
+            },
+        )
+        status, _, payload, _ = self.post(f"/claims/{claim_id}/certify", {"certificate_date": ["2028-05-09"]})
+        self.assertEqual(status, 400, payload.decode())
+        # Currency is user data entered on the contract, kept as entered.
+        self.assertIn(f"(1,200.00 جنيه مصري EGP: {stale_reason})", payload.decode())
         self.assertEqual(self.store.get_claim(claim_id)["status"], "submitted")
 
     def test_assessed_cost_certifies_net_6300(self):

@@ -13,16 +13,16 @@ _APPROVAL_FIELDS = ENTRY_FIELDS[6:]
 
 def _approval_inputs() -> str:
     return """
-<div><label>حالة موافقة صاحب العمل Employer approval state *</label>
+<div><label>Employer approval state *</label>
 <select name='approval_state' required>
-<option value=''>اختر — choose</option>
-<option value='approved'>موافقة مسبقة — approved (prior)</option>
-<option value='not_approved'>مش موافق — not approved</option>
-<option value='not_yet'>لسه — not yet</option>
+<option value=''>choose</option>
+<option value='approved'>approved (prior)</option>
+<option value='not_approved'>not approved</option>
+<option value='not_yet'>not yet</option>
 </select></div>
-<div><label>مرجع الموافقة/القرار Approval/decision reference</label>
+<div><label>Approval/decision reference</label>
 <input name='approval_reference'></div>
-<div><label>تاريخ الموافقة/القرار Approval/decision date</label>
+<div><label>Approval/decision date</label>
 <input name='approval_date' type='date'></div>"""
 
 
@@ -35,30 +35,34 @@ class RateAdjustmentCapMixin(PageHost):
         totals = self.store.rate_adjustment_cap_totals(contract_id)
         blocks = [self._rate_adjustment_cap_block(row) for row in rows]
         body = f"""
-<h1>سقف تعديل الفئات — Rate adjustment cap</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>مدير المشروع ما يعدّلش الفئات بسبب تغيير الكميات لو ده هيزوّد
-سعر العقد الأولي أكتر من 15%، إلا بموافقة مسبقة من صاحب العمل.
-كل سجل تعديل واحد: البند وتاريخ التعديل زي ما اتكتبوا، وسعر
-العقد الأولي وسعر العقد بعد التعديل Decimal موجب بعملة مسماة،
-ونسبة التجاوز بتتحسب بالظبط. حالة موافقة صاحب العمل صريحة من
-غير افتراضي (موافقة مسبقة بمرجعها وتاريخها اللي مش بعد تاريخ
-التعديل، أو مش موافق بمرجع القرار وتاريخه، أو لسه من غير
-خانات). اللي تجاوزه 15% أو أقل جوه السقف، واللي فوق 15%
-بموافقة مسبقة مسمّى مسموح بيها، واللي فوقها من غيرها مسمّى
-ما يتعدّلش إلا بموافقة مسبقة. تصحيح حالة الموافقة وإلغاء
-واسترجاع بسبب والتاريخ محفوظ.
-المصدر: World Bank SPD Small Works GCC 41.1
+<h1>Rate adjustment cap</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Project Manager shall not adjust rates because of changes in
+quantities if that would increase the Initial Contract Price by
+more than 15%, except with the prior approval of the Employer.
+Each record is one adjustment: the item and the adjustment date as
+written, and the Initial Contract Price and the Contract Price
+after adjustment are positive Decimal amounts in a named currency,
+and the excess percentage is calculated exactly. The Employer
+approval state is explicit with no default (prior approval with
+its reference and its date, which is not after the adjustment
+date, or not approved with the decision reference and its date, or
+not yet with no fields). An excess of 15% or less is within the
+cap, one over 15% with prior approval is named as permitted by
+it, and one over it without it is named as not to be adjusted
+except with prior approval. Correction of the approval state,
+cancellation and restore are by reason and the history is kept.
+Source: World Bank SPD Small Works GCC 41.1
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (The Project Manager shall not adjust rates from changes in
 quantities if thereby the Initial Contract Price is exceeded
 by more than 15 percent, except with the prior approval of
 the Employer, GCC 41.1.)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>جوه السقف Within cap</th>
-<th>فوق السقف Over cap</th><th>موافقة Approved</th>
-<th>مش موافق Not approved</th><th>لسه Not yet</th>
-<th>فوق من غير موافقة Over without approval</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Within cap</th>
+<th>Over cap</th><th>Approved</th>
+<th>Not approved</th><th>Not yet</th>
+<th>Over without approval</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["within_cap"]}</td>
 <td class='num'>{totals["over_cap"]}</td>
@@ -66,44 +70,42 @@ the Employer, GCC 41.1.)</p>
 <td class='num'>{totals["not_approved"]}</td>
 <td class='num'>{totals["not_yet"]}</td>
 <td class='num'>{totals["over_without_approval"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش تعديلات — no adjustments yet.</p>"}
-<div class='card'><h2>تعديل جديد — New adjustment</h2>
+{"".join(blocks) or "<p>no adjustments yet.</p>"}
+<div class='card'><h2>New adjustment</h2>
 <form method='post' action='/contracts/{contract_id}/rate-adjustment-cap'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>البند BOQ item *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>BOQ item *</label>
 <input name='item' required></div>
-<div><label>تاريخ التعديل Adjustment date *</label>
+<div><label>Adjustment date *</label>
 <input name='adjustment_date' type='date' required></div>
-<div><label>سعر العقد الأولي Initial Contract Price *</label>
+<div><label>Initial Contract Price *</label>
 <input name='initial_price' required></div>
-<div><label>سعر العقد بعد التعديل Contract Price after adjustment *</label>
+<div><label>Contract Price after adjustment *</label>
 <input name='adjusted_price' required></div>
-<div><label>العملة Currency *</label>
+<div><label>Currency *</label>
 <input name='currency' required></div>
 {_approval_inputs()}
 </div>
-<button>سجل — Record adjustment</button></form></div>"""
-        return page("سقف تعديل الفئات", body)
+<button>Record adjustment</button></form></div>"""
+        return page("Rate adjustment cap", body)
 
     def _rate_adjustment_cap_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["item"])}</h2>
-<p>تاريخ التعديل Adjusted: {esc(row["adjustment_date"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(rate_adjustment_cap_standing(row))}</strong></p>
+<p>Adjusted: {esc(row["adjustment_date"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(rate_adjustment_cap_standing(row))}</strong></p>
 <form method='post' action='/rate-adjustment-cap/{row["id"]}/correct'>
 <div class='grid'>
 {_approval_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الموافقة — Correct approval</button></form>
+<button class='secondary'>Correct approval</button></form>
 <form method='post' action='/rate-adjustment-cap/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

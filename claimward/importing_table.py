@@ -26,6 +26,8 @@ from .importing_csv import csv_directive_offset as csv_directive_offset
 from .importing_csv import csv_text_and_delimiter as csv_text_and_delimiter
 from .store_contracts import identity_key
 
+# Arabic header aliases stay: they are data the importer reads from
+# the user's file (Arabic column headings), not program text.
 HEADER_ALIASES = {
     "code": {
         "code",
@@ -179,18 +181,13 @@ def _header_problems(header_row: Sequence[Any], header_line: int) -> tuple[list[
         if field is None:
             label = name or f"(column {index + 1}, no header)"
             unknown.append(label)
-            shown_ar = f"({name!r}) " if name else "(من غير عنوان) "
             shown = f"({name!r}) " if name else "(no header) "
             errors.append(
                 {
                     "row": header_line,
                     "kind": "decision",
                     "decision": "unknown_column",
-                    "message": f"رفض — العمود {index + 1} {shown_ar}"
-                    "مش عمود المستورد ده بيقراه — أكّد إن قيمه مش جزء من "
-                    "المقايسة قبل الاستيراد، أو سمّيه بعنوان معروف؛ "
-                    "0 اتستورد لحد ما تقرر. "
-                    f"column {index + 1} {shown}"
+                    "message": f"column {index + 1} {shown}"
                     "is not a column this importer reads — "
                     "confirm its values are not part of the "
                     "BOQ before importing, or rename it to a "
@@ -202,12 +199,7 @@ def _header_problems(header_row: Sequence[Any], header_line: int) -> tuple[list[
             errors.append(
                 {
                     "row": header_line,
-                    "message": f"رفض — عنوان مكرر للحقل {field}: "
-                    f"{first_name!r} و{name!r} في العمودين "
-                    f"{first_index + 1} و{index + 1} الاتنين "
-                    "بيطالبوا بنفس الحقل — أنهي قيمة تتحسب ملتبس، "
-                    "فشيل عمود أو سمّيه تاني؛ 0 اتستورد. "
-                    f"duplicate header for {field}: "
+                    "message": f"duplicate header for {field}: "
                     f"{first_name!r} and {name!r} in columns "
                     f"{first_index + 1} and {index + 1} both "
                     "claim the same field — which value counts "
@@ -251,57 +243,42 @@ def parse_date(value: object, field: str = "date") -> str:
         return value.isoformat()
     text = str(value or "").strip()
     if not text:
-        raise ValueError(f"{field}: التاريخ ناقص — missing date")
+        raise ValueError(f"{field}: missing date")
     # Exactly YYYY-MM-DD or DD/MM/YYYY: single-digit parts are not
     # silently reinterpreted into a different-looking date.
     if not (re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text) or re.fullmatch(r"[0-9]{2}/[0-9]{2}/[0-9]{4}", text)):
-        raise ValueError(
-            f"{field}: تاريخ غير صالح {value!r} (الصيغ المقبولة YYYY-MM-DD أو DD/MM/YYYY) — "
-            f"invalid date {value!r} (accepted formats: YYYY-MM-DD or DD/MM/YYYY)"
-        )
+        raise ValueError(f"{field}: invalid date {value!r} (accepted formats: YYYY-MM-DD or DD/MM/YYYY)")
     for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
         try:
             return datetime.strptime(text, fmt).date().isoformat()
         except ValueError:
             continue
-    raise ValueError(
-        f"{field}: تاريخ غير صالح {value!r} (الصيغ المقبولة YYYY-MM-DD أو DD/MM/YYYY) — "
-        f"invalid date {value!r} (accepted formats: YYYY-MM-DD or DD/MM/YYYY)"
-    )
+    raise ValueError(f"{field}: invalid date {value!r} (accepted formats: YYYY-MM-DD or DD/MM/YYYY)")
 
 
 def parse_file_number(value: object, field: str) -> Decimal:
     """Strict number from a file: plain ASCII decimal, nothing guessed."""
     if value is None or (isinstance(value, str) and not value.strip()):
-        raise ValueError(f"رفض — {field}: ناقص (الخانة فاضية) و0 اتستورد. {field}: missing (empty cell); 0 imported")
+        raise ValueError(f"{field}: missing (empty cell); 0 imported")
     if isinstance(value, bool):
-        raise ValueError(f"رفض — {field}: مش رقم: {value!r} و0 اتستورد. {field}: not a number: {value!r}; 0 imported")
+        raise ValueError(f"{field}: not a number: {value!r}; 0 imported")
     if isinstance(value, int):
         result = Decimal(value)
         if abs(result) > Decimal("999999999999999"):
-            raise ValueError(
-                f"رفض — {field}: القيمة كبيرة زيادة: {value!r} و0 اتستورد. "
-                f"{field}: magnitude too large: {value!r}; 0 imported"
-            )
+            raise ValueError(f"{field}: magnitude too large: {value!r}; 0 imported")
         return result
     if isinstance(value, float):
         return Decimal(repr(value))
     text = str(value).strip()
     if not _NUMBER_RE.match(text):
         raise ValueError(
-            f"رفض — {field}: مش رقم عشري ASCII صريح: {value!r} "
-            "(الأرقام العربية المشرقية وفواصل الآلاف والنص بيترفضوا، "
-            "مش بيتخمّنوا) و0 اتستورد. "
             f"{field}: not a plain ASCII decimal number: {value!r} "
             "(Arabic-Indic digits, thousands separators and text are "
             "reported, never guessed); 0 imported"
         )
     result = Decimal(text)
     if abs(result) > Decimal("999999999999999"):
-        raise ValueError(
-            f"رفض — {field}: القيمة كبيرة زيادة ({value!r})؛ راجع الأصفار الزيادة — السطر اترفض و0 اتستورد. "
-            f"{field}: magnitude too large ({value!r}); check for extra zeros — row rejected, 0 imported"
-        )
+        raise ValueError(f"{field}: magnitude too large ({value!r}); check for extra zeros — row rejected, 0 imported")
     return result
 
 
@@ -310,8 +287,6 @@ def _rows_from_xlsx(data: bytes) -> tuple[list[list[Any]], None]:
         import openpyxl
     except ImportError:
         raise ValueError(
-            "رفض — قراية .xlsx محتاجة openpyxl؛ ثبّت ملف القفل المثبت (شوف README) "
-            "أو احفظ الورقة CSV و0 اتستورد. "
             "reading .xlsx needs openpyxl; install the pinned lock file (see README) "
             "or save the sheet as CSV; 0 imported"
         ) from None
@@ -322,7 +297,6 @@ def _rows_from_xlsx(data: bytes) -> tuple[list[list[Any]], None]:
         workbook.close()
     except Exception:
         raise ValueError(
-            "رفض — الملف مش مصنف .xlsx صالح (مقطوع أو مش جدول بيانات) — 0 اتستورد والإجماليات ما اتغيرتش. "
             "file is not a valid .xlsx workbook (truncated or not a spreadsheet) — 0 imported, totals unchanged"
         ) from None
     return rows, None
@@ -335,10 +309,7 @@ def read_table(filename: str | None, data: bytes, encoding: str = "utf-8") -> tu
         return _rows_from_xlsx(data)
     if lower.endswith(".csv") or lower.endswith(".txt"):
         return _rows_from_csv(data, encoding)
-    raise ValueError(
-        f"رفض — الملف {filename!r} مش مدعوم: استخدم .xlsx أو .csv — 0 اتستورد. "
-        f"unsupported file {filename!r}: use .xlsx or .csv — 0 imported"
-    )
+    raise ValueError(f"unsupported file {filename!r}: use .xlsx or .csv — 0 imported")
 
 
 def read_table_with_lines(
@@ -351,10 +322,7 @@ def read_table_with_lines(
         return rows, delimiter, list(range(1, len(rows) + 1))
     if lower.endswith(".csv") or lower.endswith(".txt"):
         return _rows_from_csv_with_lines(data, encoding)
-    raise ValueError(
-        f"رفض — الملف {filename!r} مش مدعوم: استخدم .xlsx أو .csv — 0 اتستورد. "
-        f"unsupported file {filename!r}: use .xlsx or .csv — 0 imported"
-    )
+    raise ValueError(f"unsupported file {filename!r}: use .xlsx or .csv — 0 imported")
 
 
 def open_table(
@@ -371,7 +339,7 @@ def open_table(
     except ValueError as exc:
         return [], {}, info, [{"row": 0, "message": str(exc)}]
     if not table:
-        return [], {}, info, [{"row": 0, "message": "رفض — الملف فاضي — 0 اتستورد. the file is empty — 0 imported"}]
+        return [], {}, info, [{"row": 0, "message": "the file is empty — 0 imported"}]
     return table, _map_headers(table[0]), info, None
 
 

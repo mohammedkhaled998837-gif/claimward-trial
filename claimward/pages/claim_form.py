@@ -30,9 +30,9 @@ class ClaimFormMixin(PageHost):
                 claim_cum = self._entered_claim_cum(prev_qty, current_val, cum_val)
                 differs = claim_cum is not None and check["book_qty"] != claim_cum
                 book_cell = fmt_qty(check["book_qty"]) + (
-                    f" — مختلف عن تراكمي المستخلص {fmt_qty(claim_cum)}،"
-                    " راجعه واكتب كميتك بنفسك (مش هيتملى لوحده)"
                     f" — differs from the claim cumulative {fmt_qty(claim_cum)};"
+                    " check it and write your quantity yourself"
+                    " (it will not be filled in automatically);"
                     " shown only, never filled in"
                     if differs
                     else ""
@@ -47,19 +47,17 @@ class ClaimFormMixin(PageHost):
 <td class='num'>{fmt_qty(prev_qty)}</td>
 <td class='num'>{book_cell}</td>
 <td><input class='qty' name='current_{item["id"]}' inputmode='decimal'
- value='{esc(current_val)}' placeholder='كمية الشهر'></td>
+ value='{esc(current_val)}' placeholder='This month quantity'></td>
 <td><input class='qty' name='cum_{item["id"]}' inputmode='decimal'
- value='{esc(cum_val)}' placeholder='أو التراكمي'></td></tr>""")
+ value='{esc(cum_val)}' placeholder='Or the cumulative'></td></tr>""")
         return f"""
-<table><tr><th>البند Code</th><th>البيان Description</th><th>الوحدة</th>
-<th>كمية المقايسة BOQ qty</th><th>الفئة Rate</th>
-<th>سابق معتمد Prev. certified</th>
-<th>دفتر الحصر Measurement book</th>
-<th>حالي Current qty</th><th>تراكمي Cumulative qty</th></tr>
+<table><tr><th>Code</th><th>Description</th><th>Unit</th>
+<th>BOQ qty</th><th>Rate</th>
+<th>Prev. certified</th>
+<th>Measurement book</th>
+<th>Current qty</th><th>Cumulative qty</th></tr>
 {"".join(rows)}</table>
-<p><small>اكتب كمية الشهر <em>أو</em> الكمية التراكمية لكل بند — البرنامج
-هيحسب التانية. البند اللي يعدّي كمية المقايسة هيتعلّم عليه ومش هيتوقف.
-Enter either this month's quantity or the cumulative quantity; the other
+<p><small>Enter either this month's quantity or the cumulative quantity; the other
 is computed. A blank item is unentered — write 0 for no work this month,
 or confirm the blank items at submission. Exceeding the BOQ quantity is
 flagged, never blocked.</small></p>"""
@@ -99,9 +97,9 @@ flagged, never blocked.</small></p>"""
             claim_cum = cum_by_code.get(check["code"])
             if check["book_lines"] and claim_cum is not None and check["book_qty"] != claim_cum:
                 notes.append(
-                    f"<p class='warn'>دفتر الحصر — Measurement book: بند {esc(check['code'])}"
-                    f" دفتره {fmt_qty(check['book_qty'])} — مختلف عن تراكمي المستخلص"
-                    f" {fmt_qty(claim_cum)} — differs from the claim cumulative"
+                    f"<p class='warn'>Measurement book: item {esc(check['code'])}"
+                    f" book quantity {fmt_qty(check['book_qty'])}"
+                    f" — differs from the claim cumulative"
                     f" {fmt_qty(claim_cum)}; shown only, never filled in.</p>"
                 )
         return "".join(notes)
@@ -109,91 +107,95 @@ flagged, never blocked.</small></p>"""
     def new_claim_page(self, contract_id: int) -> Response:
         contract = self.store.get_contract(contract_id)
         if not contract:
-            return error_page(["العقد غير موجود"], status=404)
+            return error_page(["contract not found"], status=404)
         if not self.store.list_items(contract_id):
-            return error_page(
-                ["استورد المقايسة الأول — import the BOQ before the first claim"], f"/contracts/{contract_id}"
-            )
+            return error_page(["import the BOQ before the first claim"], f"/contracts/{contract_id}")
         _, per_item = self.store.previous_position(contract_id)
         prev_delay, prev_ld = self._previous_delay(contract_id)
         body = f"""
 <p><a href='/contracts/{contract_id}'>← {esc(contract["name"])}</a></p>
-<h1>مستخلص جديد — New payment claim</h1>
+<h1>New payment claim</h1>
 {legacy_mismatch_warning(per_item)}
 <form method='post' action='/contracts/{contract_id}/claims'>
 <div class='grid'>
-<div><label>من تاريخ — Period from *</label>
-<input name='period_from' required placeholder='YYYY-MM-DD أو DD/MM/YYYY'></div>
-<div><label>إلى تاريخ — Period to *</label>
-<input name='period_to' required placeholder='YYYY-MM-DD أو DD/MM/YYYY'></div>
-<div><label>تاريخ شهادة الإتمام — Completion certificate date</label>
+<div><label>Period from *</label>
+<input name='period_from' required placeholder='YYYY-MM-DD or DD/MM/YYYY'></div>
+<div><label>Period to *</label>
+<input name='period_to' required placeholder='YYYY-MM-DD or DD/MM/YYYY'></div>
+<div><label>Completion certificate date</label>
 <input name='completion_certificate_date'
- placeholder='YYYY-MM-DD أو DD/MM/YYYY'>
-<small>مطلوب في المستخلص الختامي؛ أيام التأخير هتتحسب منه مقابل
-تاريخ الإتمام التعاقدي.</small></div>
-<div><label>أيام التأخير التراكمية — Delay days to date</label>
+ placeholder='YYYY-MM-DD or DD/MM/YYYY'>
+<small>Required on the final claim; delay days will be computed
+from it against the contractual completion date.</small></div>
+<div><label>Delay days to date</label>
 <input name='delay_days' inputmode='decimal'
- placeholder='اكتب نفس السابق المعتمد لو مفيش تغيير'>
-<small>السابق المعتمد: {fmt_plain(prev_delay)} يوم
-(غرامة مخصومة تراكميًا {fmt(prev_ld)} {esc(contract["currency"])}) —
-previous certified cumulative delay. اكتب نفس الرقم لو مفيش تغيير؛
-أي نقص عنه تصحيح بيرجّع غرامة اتخصمت ولازم له سبب مكتوب تحت.
-لو سجلت شهادة الإتمام وسيبت الخانة فاضية، البرنامج هيحسب
-الأيام منها ويعرضها. لو كتبت رقم مختلف عن المحسوب، اكتب سبب
-التصحيح تحت.</small></div>
-<div><label>أيام التعجيل المدفوعة — Paid acceleration days (GCC 52.1)</label>
+ placeholder='Write the same previous certified figure if nothing changed'>
+<small>Previous certified: {fmt_plain(prev_delay)} days
+(cumulative deducted damages {fmt(prev_ld)} {esc(contract["currency"])}) —
+previous certified cumulative delay. Write the same number if
+nothing changed; any decrease from it is a correction that
+returns damages already deducted and needs a written reason below.
+If you recorded the completion certificate and left the field
+blank, the program will compute the days from it and show them.
+If you write a number different from the computed one, write the
+correction reason below.</small></div>
+<div><label>Paid acceleration days (GCC 52.1)</label>
 <input name='acceleration_days_paid' inputmode='numeric'
- placeholder='اكتب 0 لو مفيش — write 0 if none'>
-<small>مطلوبة في الختامي لو الإتمام بدري وفيه مكافأة؛ بتتخصم من أيام
-الإنهاء المبكر. Required on an early final claim with a bonus.</small></div>
-<div><label>سبب تصحيح أيام التأخير / المكافأة — Delay/bonus correction reason</label>
+ placeholder='write 0 if none'>
+<small>Required on the final claim if completion is early and
+there is a bonus; deducted from the early-completion days.
+Required on an early final claim with a bonus.</small></div>
+<div><label>Delay/bonus correction reason</label>
 <input name='delay_days_reason'
- placeholder='مثال: مدّ معتمد — approved extension of time'></div>
-<div><label>صرف محتجز بمبلغ (لو يدوي بس — لو طريقة الصرف يدوية) —
-Manual retention release{" *" if contract["retention_release_mode"] == "manual" else ""}</label>
+ placeholder='Example: approved extension of time'></div>
+<div><label>Manual retention release amount (manual only — if the
+release mode is manual){" *" if contract["retention_release_mode"] == "manual" else ""}</label>
 <input name='retention_release'{
             " required" if contract["retention_release_mode"] == "manual" else ""
         } inputmode='decimal'
- placeholder='اكتب 0 لو مفيش صرف'></div>
-<div><label>استرداد دفعة بمبلغ (لو يدوي بس — لو طريقة الاسترداد يدوية) —
-Manual advance recovery{" *" if contract["advance_recovery_method"] == "manual" else ""}</label>
+ placeholder='Write 0 if there is no release'></div>
+<div><label>Manual advance recovery amount (manual only — if the
+recovery method is manual){" *" if contract["advance_recovery_method"] == "manual" else ""}</label>
 <input name='advance_recovery'{
             " required" if contract["advance_recovery_method"] == "manual" else ""
         } inputmode='decimal'
- placeholder='اكتب 0 لو الاسترداد مش يدوي'></div>
-<div><label>مبلغ فروق أسعار متفاوض عليه / تصحيح مؤشر — Negotiated price amount / index correction</label>
-<input name='price_adjustment_manual' inputmode='decimal' placeholder='اكتب 0 لو مفيش'>
-<small>للمبلغ المتفاوض عليه (FAR) أو سطر تصحيح مؤشر في المستخلص
-التالي؛ المعادلة GCC 49 بتتحسب من إعدادات العقد.</small></div>
-<div><label>سبب مبلغ فروق الأسعار — Price amount reason</label>
-<input name='price_adjustment_reason' placeholder='مرجع الاتفاق أو إشعار تصحيح المؤشر'></div>
-<div><label>أعدّه مهندس المكتب الفني — Prepared by (engineer) *</label>
+ placeholder='Write 0 if recovery is not manual'></div>
+<div><label>Negotiated price amount / index correction</label>
+<input name='price_adjustment_manual' inputmode='decimal' placeholder='Write 0 if none'>
+<small>For the negotiated amount (FAR) or an index-correction
+line in the next claim; the GCC 49 formula is computed from the
+contract settings.</small></div>
+<div><label>Price amount reason</label>
+<input name='price_adjustment_reason' placeholder='Agreement reference or index-correction notice'></div>
+<div><label>Prepared by (engineer), technical office *</label>
 <input name='prepared_by' value='{esc(contract.get("engineer") or "")}'>
-<small>الاسم ظاهر هنا وتقدر تغيّره؛ بيتحفظ على المستخلص ده زي ما هو
-وقت التقديم ومش هيتغير لو اتغير اسم العقد بعدين. Shown here and
+<small>The name is shown here and you can change it; it is frozen
+on this claim as it is at submission and will not change if the
+contract name changes later. Shown here and
 editable; frozen on this claim at submission.</small></div>
-<div><label>استشاري المالك — Consultant *</label>
+<div><label>Owner's consultant — Consultant *</label>
 <input name='consultant_name' value='{esc(contract["consultant"])}'>
-<small>ظاهر وقابل للتعديل، وبيتحفظ على المستخلص ده. Shown, editable,
+<small>Shown, editable,
 frozen on this claim.</small></div>
-<div><label>سبب تصحيح كمية سالبة — Negative-quantity correction reason</label>
+<div><label>Negative-quantity correction reason</label>
 <input name='correction_reason'
- placeholder='مطلوب لو كمية حالية سالبة (GCC 44.6)'>
-<small>لو كمية بند نقصت عن السابق المعتمد، اكتب السبب هنا.
+ placeholder='Required if a current quantity is negative (GCC 44.6)'>
+<small>If an item quantity decreased below the previous
+certified, write the reason here.
 Required when a current quantity is negative.</small></div>
-<div><label>مستخلص ختامي؟ — Final claim?</label>
+<div><label>Final claim?</label>
 {
             _select(
                 "is_final",
                 [
-                    ("no", "مستخلص شهري — interim claim"),
-                    ("yes", "مستخلص ختامي — final claim"),
-                    ("retention_release", "صرف باقي المحتجز بعد فترة الضمان — retention release after defects period"),
+                    ("no", "interim claim"),
+                    ("yes", "final claim"),
+                    ("retention_release", "retention release after defects period"),
                 ],
             )
         }</div>
 </div>
 {self._claim_form_fields(contract, per_item)}
-<button type='submit'>إنشاء المستخلص كمسودة — Create draft claim</button>
+<button type='submit'>Create draft claim</button>
 </form>"""
-        return page("مستخلص جديد", body)
+        return page("New claim", body)

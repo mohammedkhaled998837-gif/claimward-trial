@@ -182,7 +182,7 @@ class OldFileUpgrade4090Test(ReviewBlockerBase):
                 self.assertEqual(status, 200)
                 page = payload.decode()
                 self.assertIn("VO-4090d", page)
-                self.assertIn("مش كفاية", page)
+                self.assertIn("certified record in this older file is not enough", page)
             finally:
                 reopened.close()
 

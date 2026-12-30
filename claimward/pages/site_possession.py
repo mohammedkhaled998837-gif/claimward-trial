@@ -25,32 +25,34 @@ class SitePossessionMixin(PageHost):
         )
         blocks = [self._possession_block(r, as_of) for r in rows]
         body = f"""
-<h1>تسليم الموقع — Possession of the site</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>المالك يسلّم المقاول كل أجزاء الموقع، ولو جزء ما اتسلّمش في
-التاريخ المذكور في الشروط الخاصة PCC يعتبر المالك أخّر بداية
-الأنشطة المرتبطة وده حدث تعويض Compensation Event (GCC 20.1).
-المصدر: SPD Small Works Sep 2025 GCC 20.1
+<h1>Possession of the site</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Employer shall give the Contractor possession of all parts
+of the Site, and if a part is not given by the date stated in
+the PCC, the Employer is deemed to have delayed the start of the
+related activities and that is a Compensation Event (GCC 20.1).
+Source: SPD Small Works Sep 2025 GCC 20.1
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-تاريخ الـPCC يتقري من العقد ويتكتب زي ما هو — مفيش تاريخ
-افتراضي — وتاريخ التسليم الفعلي يتسجل لما يحصل.</p>
-<p>الأجزاء Parts: standing {counts["standing"]} | given {counts["given"]} |
+The PCC date is read from the contract and written as it is —
+there is no default date — and the actual given date is
+recorded when it happens.</p>
+<p>Parts: standing {counts["standing"]} | given {counts["given"]} |
 not given {counts["not_given"]} | given late {counts["given_late"]} |
 {overdue} | Compensation Events {counts["compensation_events"]}</p>
 <form method='get' action='/contracts/{contract_id}/site-possession'>
-<label>الحالة بتاريخ As of</label>
+<label>As of</label>
 <input name='as_of' value='{esc(as_of_raw)}' placeholder='YYYY-MM-DD'>
-<button class='secondary'>اعرض — Show</button></form>
-{"".join(blocks) or "<p>لسه مفيش أجزاء موقع مسجلة — no site parts recorded yet.</p>"}
-<div class='card'><h2>جزء موقع جديد — New site part</h2>
+<button class='secondary'>Show</button></form>
+{"".join(blocks) or "<p>no site parts recorded yet.</p>"}
+<div class='card'><h2>New site part</h2>
 <form method='post' action='/contracts/{contract_id}/site-possession'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>الجزء Part of the Site *</label><input name='part' required></div>
-<div><label>تاريخ التسليم في الـPCC — PCC date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Part of the Site *</label><input name='part' required></div>
+<div><label>PCC date *</label>
 <input name='pcc_date' placeholder='YYYY-MM-DD' required></div>
-</div><button>سجل الجزء — Record part</button></form></div>"""
-        return page("تسليم الموقع", body)
+</div><button>Record part</button></form></div>"""
+        return page("Possession of the site", body)
 
     def _possession_block(self, r: dict[str, Any], as_of: date | None) -> str:
         standing = r["status"] == "standing"
@@ -59,40 +61,40 @@ not given {counts["not_given"]} | given late {counts["given_late"]} |
             late = (date.fromisoformat(r["given_date"]) - pcc).days
             if late > 0:
                 state = (
-                    f"اتسلّم given {esc(r['given_date'])} — {late} day(s) late"
+                    f"given {esc(r['given_date'])} — {late} day(s) late"
                     " after its PCC date: a Compensation Event (GCC 20.1)"
                 )
             else:
-                state = f"اتسلّم given {esc(r['given_date'])} — on time"
+                state = f"given {esc(r['given_date'])} — on time"
         elif as_of is not None and pcc < as_of:
             past = (as_of - pcc).days
             state = (
-                f"لسه ما اتسلّمش not given — {past} day(s) past its PCC date"
+                f"not given — {past} day(s) past its PCC date"
                 f" as of {as_of.isoformat()}: a Compensation Event (GCC 20.1)"
             )
         elif as_of is not None:
-            state = f"لسه ما اتسلّمش not given as of {as_of.isoformat()}"
+            state = f"not given as of {as_of.isoformat()}"
         else:
-            state = "لسه ما اتسلّمش not given (choose an as-of date to judge it against its PCC date)"
+            state = "not given (choose an as-of date to judge it against its PCC date)"
         action = "cancel" if standing else "restore"
-        label = "الغِ الجزء بسبب — Cancel part" if standing else "استرجع الجزء بسبب — Restore part"
+        label = "Cancel part" if standing else "Restore part"
         return f"""
 <div class='card'><h2>{esc(r["reference"])}</h2>
-<p>الحالة Status: <strong>{"واقف — standing" if standing else "ملغي بسبب — cancelled"}</strong><br>
-الجزء Part: {esc(r["part"])} | تاريخ الـPCC — PCC date: {esc(r["pcc_date"])}<br>
+<p>Status: <strong>{"standing" if standing else "cancelled"}</strong><br>
+Part: {esc(r["part"])} | PCC date: {esc(r["pcc_date"])}<br>
 {state}</p>
 <form method='post' action='/site-possession/{r["id"]}/given'>
-<input name='given_date' placeholder='تاريخ التسليم الفعلي Given date YYYY-MM-DD' required>
-<button class='secondary'>سجل التسليم — Record possession given</button></form>
+<input name='given_date' placeholder='Given date YYYY-MM-DD' required>
+<button class='secondary'>Record possession given</button></form>
 <form method='post' action='/site-possession/{r["id"]}/withdraw-given'>
-<input name='reason' placeholder='سبب سحب التسليم — withdrawal reason' required>
-<button class='secondary'>اسحب التسليم — Withdraw given</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw given</button></form>
 <form method='post' action='/site-possession/{r["id"]}/correct'>
 <input name='part' value='{esc(r["part"])}' required>
-<input name='reason' placeholder='سبب التصحيح — correction reason' required>
-<button class='secondary'>صحّح الجزء — Correct part</button></form>
+<input name='reason' placeholder='correction reason' required>
+<button class='secondary'>Correct part</button></form>
 <form method='post' action='/site-possession/{r["id"]}/{action}'>
-<input name='reason' placeholder='سبب مكتوب — written reason' required>
+<input name='reason' placeholder='written reason' required>
 <button class='secondary'>{label}</button></form>
 <p><small>{esc(r["history"])}</small></p></div>"""
 

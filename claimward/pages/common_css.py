@@ -64,5 +64,5 @@ th,.err,.ok,.warn{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 th,td,.card{border-color:#5f7089}
 a{color:#1c2430;text-decoration:none}}
 @page{margin:14mm 12mm;
-@bottom-center{content:"Claimward — صفحة " counter(page) " من " counter(pages)}}
+@bottom-center{content:"Claimward — page " counter(page) " of " counter(pages)}}
 """

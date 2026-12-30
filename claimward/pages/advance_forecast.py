@@ -21,26 +21,21 @@ class AdvanceForecastMixin(PageHost):
         rows = self.store.list_advance_forecast(contract_id)
         lines = {line["reference"]: line for line in totals["lines"]}
         balance_note = (
-            "من آخر مستخلص معتمد — from the latest certified claim"
+            "from the latest certified claim"
             if totals["balance_recorded"]
-            else "لسه مفيش مستخلص معتمد، فالرصيد هو الدفعة المسجلة في إعدادات العقد كلها — "
-            "no certified claim yet, the balance is the whole advance recorded in the contract settings"
+            else "no certified claim yet, the balance is the whole advance recorded in the contract settings"
         )
         full_note = ""
         if totals["fully_recovered_at"]:
             full_note = (
-                "<p class='warn'>الدفعة بتسترد بالكامل عند "
-                f"{esc(totals['fully_recovered_at'])} — advance fully recovered at "
+                "<p class='warn'>advance fully recovered at "
                 f"{esc(totals['fully_recovered_at'])}; later future claims recover nothing.</p>"
             )
         blocks = []
         for r in rows:
             line = lines.get(r["reference"]) if r["status"] == "standing" else None
             computed = (
-                f"الاسترداد المتوقع Expected recovery: {line['recovery']} | "
-                f"الرصيد بعده Balance after: {line['balance_after']}<br>"
-                if line
-                else ""
+                f"Expected recovery: {line['recovery']} | Balance after: {line['balance_after']}<br>" if line else ""
             )
             if r["status"] == "standing":
                 forms = f"""
@@ -48,64 +43,65 @@ class AdvanceForecastMixin(PageHost):
 <input name='expected_date' value='{esc(r["expected_date"])}' required>
 <input name='expected_gross' value='{esc(r["expected_gross"])}' required>
 <input name='manual_recovery' value='{esc(r["manual_recovery"] or "")}'
- placeholder='استرداد يدوي — manual recovery (manual method only)'>
-<input name='reason' placeholder='سبب التصحيح' required>
-<button class='secondary'>صحّح بسبب — Correct</button></form>
+ placeholder='manual recovery (manual method only)'>
+<input name='reason' placeholder='Correction reason' required>
+<button class='secondary'>Correct</button></form>
 <form method='post' action='/advance-forecast/{r["id"]}/cancel'>
-<input name='reason' placeholder='سبب الإلغاء' required>
-<button class='secondary'>الغي بسبب — Cancel</button></form>"""
+<input name='reason' placeholder='Cancellation reason' required>
+<button class='secondary'>Cancel</button></form>"""
             else:
                 forms = f"""
 <form method='post' action='/advance-forecast/{r["id"]}/restore'>
-<input name='reason' placeholder='سبب الاسترجاع' required>
-<button class='secondary'>استرجع بسبب — Restore</button></form>"""
+<input name='reason' placeholder='Restore reason' required>
+<button class='secondary'>Restore</button></form>"""
             blocks.append(f"""
 <div class='card'><h2>{esc(r["reference"])} — {esc(r["label"])}</h2>
-<p>نهاية الفترة المتوقعة Expected period end: {esc(r["expected_date"])} |
-الإجمالي المتوقع Expected gross: {esc(r["expected_gross"])} {esc(contract["currency"])}
-{f" (ملغي — {esc(r['status'])})" if r["status"] != "standing" else ""}<br>
+<p>Expected period end: {esc(r["expected_date"])} |
+Expected gross: {esc(r["expected_gross"])} {esc(contract["currency"])}
+{f" ({esc(r['status'])})" if r["status"] != "standing" else ""}<br>
 {computed}</p>
 {forms}
 <p><small>{esc(r["history"])}</small></p></div>""")
         body = f"""
-<h1>توقع استرداد الدفعة المقدمة — Advance recovery forecast</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a> |
-<a href='/contracts/{contract_id}/advance-forecast.csv'>تصدير CSV — Export</a></p>
-<p>الدفعة المقدمة في GCC 53 وطريقة استردادها زي ما العقد بيقول
-ومسجلة في إعدادات العقد، لكن إجمالي كل مستخلص جاي المهندس بيكتبه
-بنفسه من توقعه — البرنامج ما بيخترعش إجمالي، والخانة الفاضية
-بتترفض باسمها. الاسترداد في كل مستخلص جاي بيتحسب بطريقة العقد
-المسجلة ({esc(totals["method"])}) وبتقريب العقد، ومقفول عند الرصيد
-الباقي فالدفعة ما بتستردش مرتين، والمستخلص اللي بيكمل الاسترداد
-بيتمسّى. الرصيد الحالي من آخر مستخلص معتمد. لو طريقة العقد يدوية،
-مبلغ الاسترداد اليدوي لكل مستخلص جاي مطلوب وبيترفض فاضي، وكتابته
-مع طريقة تانية بتترفض بدل ما تتجاهل في صمت. تصحيح التاريخ/الإجمالي
-والإلغاء والاسترجاع بسبب والتاريخ محفوظ.
-(Balance now from the latest certified claim; each future gross is
-written by the user; recovery follows the contract's recorded method
-and rounding, capped at the outstanding balance.)</p>
-<p>رصيد الدفعة الحالي Advance balance now: {totals["balance_now"]} {esc(contract["currency"])}
+<h1>Advance recovery forecast</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a> |
+<a href='/contracts/{contract_id}/advance-forecast.csv'>Export CSV</a></p>
+<p>The advance payment in GCC 53 and its recovery method are as the
+contract states and as recorded in the contract settings, but the
+gross of each future claim is written by the engineer himself from
+his forecast — the program does not invent a gross, and an empty
+field is refused by name. Recovery in each future claim is
+calculated by the contract's recorded method
+({esc(totals["method"])}) and with the contract's rounding, capped
+at the remaining balance so the advance is not recovered twice, and
+the claim that completes the recovery is named. The current balance
+is from the latest certified claim. If the contract method is
+manual, a manual recovery amount for each future claim is required
+and is refused empty, and entering it with another method is
+refused rather than silently ignored. Correction of the date/gross,
+cancellation and restore are by reason and the history is kept.</p>
+<p>Advance balance now: {totals["balance_now"]} {esc(contract["currency"])}
 ({balance_note})<br>
-واقفة Standing: {totals["standing"]} |
-ملغية Cancelled: {totals["cancelled"]} |
-إجمالي جاي Future gross: {totals["future_gross"]} |
-استرداد متوقع Future recovery: {totals["future_recovery"]} |
-الباقي بعد التوقع Remaining: {totals["remaining"]}</p>
+Standing: {totals["standing"]} |
+Cancelled: {totals["cancelled"]} |
+Future gross: {totals["future_gross"]} |
+Future recovery: {totals["future_recovery"]} |
+Remaining: {totals["remaining"]}</p>
 {full_note}
-{"".join(blocks) or "<p>لسه مفيش مستخلصات جاية مسجلة.</p>"}
-<div class='card'><h2>مستخلص جاي جديد — New expected claim</h2>
+{"".join(blocks) or "<p>No future claims recorded yet.</p>"}
+<div class='card'><h2>New expected claim</h2>
 <form method='post' action='/contracts/{contract_id}/advance-forecast'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>الوصف Label *</label>
-<input name='label' placeholder='مستخلص فبراير المتوقع — expected February claim' required></div>
-<div><label>نهاية الفترة المتوقعة Expected period end *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Label *</label>
+<input name='label' placeholder='expected February claim' required></div>
+<div><label>Expected period end *</label>
 <input name='expected_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>الإجمالي المتوقع Expected gross *</label><input name='expected_gross' required></div>
-<div><label>استرداد يدوي Manual recovery (manual method only)</label>
+<div><label>Expected gross *</label><input name='expected_gross' required></div>
+<div><label>Manual recovery (manual method only)</label>
 <input name='manual_recovery'></div>
-</div><button>سجل المستخلص الجاي — Record</button></form></div>"""
-        return page("توقع استرداد الدفعة المقدمة", body)
+</div><button>Record</button></form></div>"""
+        return page("Advance recovery forecast", body)
 
     def create_advance_forecast(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

@@ -21,41 +21,40 @@ class VariationActionsMixin(PageHost):
     ) -> tuple[int, str, bytes, dict[str, str]]:
         contract = self.store.get_contract(contract_id)
         if not contract:
-            return error_page(["العقد غير موجود"], status=404)
+            return error_page(["Contract not found"], status=404)
         filename, data = files.get("variation_file", ("", b""))
         if not filename:
-            return error_page(["اختار ملف أمر التغيير", "0 imported"], f"/contracts/{contract_id}")
+            return error_page(["Choose the variation order file", "0 imported"], f"/contracts/{contract_id}")
         encoding = _first(form, "encoding")
         if not filename.lower().endswith(".xlsx") and encoding not in importing.ENCODINGS:
             return error_page(
-                ["اختر ترميز الملف صراحة: UTF-8 أو Windows-1256", "0 imported — ما دخلش حاجة"],
+                ["Choose the file encoding explicitly: UTF-8 or Windows-1256", "0 imported — nothing was imported"],
                 f"/contracts/{contract_id}",
             )
         sha256 = importing.file_hash(data)
         if self.store.file_already_imported(contract_id, "variation", sha256):
             return error_page(
                 [
-                    "الملف ده اتستورد قبل كده — already imported; applying it again would double the variation",
-                    "0 imported — ما دخلش حاجة جديدة",
+                    "This file was already imported — applying it again would double the variation",
+                    "0 imported — nothing new was imported",
                 ],
                 f"/contracts/{contract_id}",
             )
         vo, errors, info = importing.parse_variation(filename, data, encoding=encoding or "utf-8")
         if errors or not vo or not vo["lines"]:
             return error_page(
-                [f"سطر {e['row']}: {e['message']}" for e in errors] + ["0 imported — ما اتسجلش أمر تغيير"],
+                [f"Row {e['row']}: {e['message']}" for e in errors] + ["0 imported — no variation order was recorded"],
                 f"/contracts/{contract_id}",
             )
         existing_numbers = {v["number"] for v in self.store.list_variations(contract_id)}
         if vo["number"] in existing_numbers:
             return error_page(
                 [
-                    f"أمر تغيير برقم {vo['number']} موجود أصلًا — a variation "
-                    "with this number already exists (a withdrawn VO "
-                    "keeps its number reserved); amend it or record the "
-                    "correction under a new number instead of importing "
-                    "it twice",
-                    "0 imported — ما دخلش حاجة جديدة",
+                    f"Variation order number {vo['number']} already exists "
+                    "(a withdrawn VO keeps its number reserved); amend it "
+                    "or record the correction under a new number instead "
+                    "of importing it twice",
+                    "0 imported — nothing new was imported",
                 ],
                 f"/contracts/{contract_id}",
             )
@@ -75,16 +74,16 @@ class VariationActionsMixin(PageHost):
                 else:
                     return error_page(
                         [
-                            f"بند أمر التغيير بيستخدم كود موجود "
-                            f"{line['code']} بفئة جديدة {line['rate']} بدل "
-                            f"فئة المقايسة {existing_item['rate']} — قرار "
-                            f"مطلوب (GCC 42): كمية إضافية من البند الحالي "
-                            f"بفئة المقايسة = {fmt(qty * Decimal(existing_item['rate']))}، "
-                            f"أو بند جديد بكود خاص به بالفئة المعتمدة = "
-                            f"{fmt(qty * Decimal(line['rate']))}، أو تغيير "
-                            f"فئة معتمد للبند الحالي. اختر الحل في نموذج "
-                            f"الاستيراد أو غيّر الكود في الملف.",
-                            "0 imported — ما اتضافش أي بند أمر تغيير",
+                            f"The variation order line uses existing code "
+                            f"{line['code']} at a new rate {line['rate']} instead of "
+                            f"the BOQ rate {existing_item['rate']} — a decision is "
+                            f"required (GCC 42): additional quantity of the current item "
+                            f"at the BOQ rate = {fmt(qty * Decimal(existing_item['rate']))}, "
+                            f"or a new item with its own code at the approved rate = "
+                            f"{fmt(qty * Decimal(line['rate']))}, or an approved rate "
+                            f"change for the current item. Choose the resolution in the "
+                            f"import form or change the code in the file.",
+                            "0 imported — no variation order item was added",
                         ],
                         f"/contracts/{contract_id}",
                     )
@@ -96,19 +95,24 @@ class VariationActionsMixin(PageHost):
                         existing_item, Decimal(line["qty_delta"]), Decimal(line["rate"])
                     )
                     if question:
-                        return error_page([question, "0 imported — ما اتسجلش أمر تغيير"], f"/contracts/{contract_id}")
+                        return error_page(
+                            [question, "0 imported — no variation order was recorded"], f"/contracts/{contract_id}"
+                        )
         line_errors: list[str] = []
         for line in vo["lines"]:
             if line["code"] in existing_codes:
                 if Decimal(existing_items[line["code"]]["boq_qty"]) + Decimal(line["qty_delta"]) < 0:
-                    line_errors.append(f"سطر {line['row']}: كمية البند {line['code']} بعد أمر التغيير هتبقى سالبة")
+                    line_errors.append(
+                        f"Row {line['row']}: quantity of item {line['code']} "
+                        "after the variation order would become negative"
+                    )
             else:
                 if not line["description"] or not line["unit"]:
-                    line_errors.append(f"سطر {line['row']}: بند جديد {line['code']} محتاج بيان ووحدة")
+                    line_errors.append(f"Row {line['row']}: new item {line['code']} needs a description and a unit")
                 if line["rate"] is None:
-                    line_errors.append(f"سطر {line['row']}: بند جديد {line['code']} محتاج فئة")
+                    line_errors.append(f"Row {line['row']}: new item {line['code']} needs a rate")
                 if Decimal(line["qty_delta"]) <= 0:
-                    line_errors.append(f"سطر {line['row']}: كمية البند الجديد {line['code']} لازم تكون موجبة")
+                    line_errors.append(f"Row {line['row']}: quantity of new item {line['code']} must be positive")
         if line_errors:
             return error_page(line_errors + ["0 imported"], f"/contracts/{contract_id}")
         try:
@@ -136,13 +140,14 @@ class VariationActionsMixin(PageHost):
     ) -> tuple[int, str, bytes, dict[str, str]]:
         vo = self.store.get_variation(vo_id)
         if not vo:
-            return error_page(["أمر التغيير غير موجود"], status=404)
+            return error_page(["Variation order not found"], status=404)
         reason = _first(form or {}, "withdraw_reason").strip()
         if not reason:
             return error_page(
                 [
-                    "سبب سحب أمر التغيير مطلوب — withdrawing a variation "
-                    "order needs a written reason; nothing was withdrawn"
+                    "A variation order withdrawal reason is required — "
+                    "withdrawing a variation order needs a written reason; "
+                    "nothing was withdrawn"
                 ],
                 f"/contracts/{vo['contract_id']}",
             )
@@ -156,11 +161,10 @@ class VariationActionsMixin(PageHost):
         if not withdrawn:
             return error_page(
                 [
-                    "مش هينفع سحب أمر التغيير دلوقتي: يا إما مسحوب أصلًا، "
-                    "يا فيه مستخلص مقدّم أو معتمد واقف عليه. صحّح المستخلص "
-                    "الأول (نسخة مصححة) أو عدّل أمر التغيير. — cannot "
-                    "withdraw: already withdrawn, or a submitted/certified "
-                    "claim stands on it"
+                    "Cannot withdraw the variation order now: either it is "
+                    "already withdrawn, or a submitted or certified claim "
+                    "stands on it. Correct the claim first (corrected "
+                    "version) or amend the variation order."
                 ],
                 f"/contracts/{vo['contract_id']}",
             )
@@ -170,15 +174,12 @@ class VariationActionsMixin(PageHost):
     def amend_variation(self, vo_id: int, form: dict[str, Any]) -> tuple[int, str, bytes, dict[str, str]]:
         vo = self.store.get_variation(vo_id)
         if not vo:
-            return error_page(["أمر التغيير غير موجود"], status=404)
+            return error_page(["Variation order not found"], status=404)
         approval_date = _first(form, "approval_date").strip()
         approval_ref = _first(form, "approval_ref").strip()
         errors: list[str] = []
         if vo["approved"] and (not approval_date or not approval_ref):
-            errors.append(
-                "أمر التغيير المعتمد بيحتفظ بتاريخ اعتماده ومرجعه — "
-                "an approved VO keeps its approval date and reference"
-            )
+            errors.append("An approved variation order keeps its approval date and reference")
         if approval_date:
             try:
                 approval_date = importing.parse_date(approval_date, "approval date")
@@ -186,9 +187,10 @@ class VariationActionsMixin(PageHost):
                 errors.append(str(exc))
         full = next((v for v in self.store.list_variations(vo["contract_id"]) if v["id"] == vo_id), vo)
         # A line field under a noncanonical spelling of a real line
-        # (line_qty_01, line_qty_١, line_rate_+1), or naming a line
-        # that is not on this VO, must never vanish silently while
-        # the canonical value saves: it is refused by name, nothing
+        # (line_qty_01, an Arabic-Indic digit spelling, line_rate_+1),
+        # or naming a line that is not on this VO, must never vanish
+        # silently while the canonical value saves: it is refused by
+        # name, nothing
         # is saved.  A blank such field entered nothing and stays
         # harmless.  Ids compare as text, so a 5000-digit field is
         # refused by name instead of crashing int() conversion.
@@ -207,11 +209,9 @@ class VariationActionsMixin(PageHost):
             if not entered or parsed[1] in known_ids:
                 continue
             errors.append(
-                f"خانة {field} فيها قيمة {entered} لسطر {parsed[1]}، "
-                f"والسطر ده مش موجود في أمر التغيير ده — variation "
-                f"line field {field}={entered} names line {parsed[1]}, "
-                f"which does not exist on this variation order; the "
-                f"value would vanish unnamed. Nothing was saved."
+                f"Field {field} has value {entered} for line {parsed[1]}, "
+                f"and that line does not exist on this variation order; "
+                f"the value would vanish unnamed. Nothing was saved."
             )
         line_edits: dict[int, tuple[Decimal, Decimal | None]] = {}
         for line in full.get("lines", []):
@@ -219,7 +219,8 @@ class VariationActionsMixin(PageHost):
             rate_raw = _first(form, f"line_rate_{line['id']}").strip()
             if not qty_raw:
                 errors.append(
-                    f"سطر {line['code']}: خانة الكمية فاضية — a blank quantity is an error and is never filled in"
+                    f"Line {line['code']}: the quantity field is blank — "
+                    "a blank quantity is an error and is never filled in"
                 )
                 continue
             try:
@@ -259,10 +260,10 @@ class VariationActionsMixin(PageHost):
         if not self.store.delete_boq_items(contract_id):
             return error_page(
                 [
-                    "مش هينفع عكس استيراد المقايسة: فيه مستخلصات أو أوامر "
-                    "تغيير مبنية عليها. احذف المسودات واسحب أوامر التغيير "
-                    "الأول، أو صحّح البنود بند بند. — cannot reverse: "
-                    "claims or variations stand on this BOQ"
+                    "Cannot reverse the BOQ import: claims or variation "
+                    "orders are built on it. Delete the drafts and withdraw "
+                    "the variation orders first, or correct the items one "
+                    "by one."
                 ],
                 f"/contracts/{contract_id}",
             )
@@ -276,7 +277,7 @@ class VariationActionsMixin(PageHost):
             return error_page([str(exc)], f"/contracts/{contract_id}")
         if not deleted:
             return error_page(
-                ["البند مستخدم في مستخلص — item is used in a claim; correct the claim instead"],
+                ["Item is used in a claim; correct the claim instead"],
                 f"/contracts/{contract_id}",
             )
         self.store.audit(contract_id, "item_deleted", f"item {item_id}")

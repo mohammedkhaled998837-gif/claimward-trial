@@ -14,3 +14,10 @@ named not yet submitted with no due day invented. Totals are
 per month and currency, never mixed, with the local wage
 share derived. Correction and cancel/restore with a written
 reason, history preserved.)
+
+No minimum age is invented here. The same worker in another month
+is a new record. Totals by month and currency include workers,
+hours, wages and local wages, and the local wage share is named
+undefined if wages are zero. Restore is rechecked against
+duplication of month and worker.
+Source: SPD Small Works, September 2025, GCC 9.4.16.

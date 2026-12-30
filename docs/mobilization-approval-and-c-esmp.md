@@ -22,3 +22,15 @@ chosen as-of date. Withdrawal, correction, cancel and restore
 keep history with a written reason. Source: SPD Small Works Sep
 2025 GCC 16.2
 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
+
+From the contract page, "Mobilization approval and C-ESMP review":
+the Project Manager's decision (approval or rejection, an explicit
+choice) is recorded with its date. If no approved update is
+recorded, the program says so and does not guess a due date. A
+duplicate reference, even differing only in letter case, spaces or
+invisible characters, or a decision before the submission or over a
+recorded decision is refused by name with nothing recorded.
+Withdrawal of the decision or the mobilization, correcting the
+description, cancellation and restore require a written reason with
+the history preserved, and an archived contract refuses all of
+these actions by name.

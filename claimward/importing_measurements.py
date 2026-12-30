@@ -1,4 +1,4 @@
-"""Measurement-file parsing and measurement-sheet sanity.
+"""measurement-file parsing and measurement-sheet sanity.
 
 One row per item per claim; the cumulative quantity must reconcile
 with the previous certified position, a negative current quantity is
@@ -50,7 +50,7 @@ def sheet_field_errors(location: object, dimensions: object, count: object, meas
         text = str(value or "")
         if len(text) > MAX_SHEET_SHORT_CHARS:
             errors.append(
-                f"رفض — ملف الحصر: {label} في ورقة الحصر {len(text)} حرف، فوق حد {MAX_SHEET_SHORT_CHARS} حرف؛ قصّره ومفيش حاجة اتحفظت. measurement sheet {label} is {len(text)} characters, "
+                f"measurement sheet {label} is {len(text)} characters, "
                 f"over the {MAX_SHEET_SHORT_CHARS}-character limit; "
                 "shorten it, nothing was saved"
             )
@@ -59,26 +59,26 @@ def sheet_field_errors(location: object, dimensions: object, count: object, meas
         count_value = _sheet_decimal(count_text)
         if count_value is None:
             errors.append(
-                f"رفض — ملف الحصر: العدد {count_text!r} مش رقم؛ اكتب العدد رقم صريح أو سيبه فاضي ومفيش حاجة اتحفظت. measurement sheet count {count_text!r} is not a "
+                f"measurement sheet count {count_text!r} is not a "
                 "number; write the count as a plain number or leave "
                 "it empty, nothing was saved"
             )
         elif count_value <= 0:
             errors.append(
-                f"رفض — ملف الحصر: العدد {count_text} مش موجب؛ عدد القطع ما يكونش صفر ولا سالب ومفيش حاجة اتحفظت. measurement sheet count {count_text} is not "
+                f"measurement sheet count {count_text} is not "
                 "positive; a count of pieces cannot be zero or "
                 "negative, nothing was saved"
             )
         elif count_value != count_value.to_integral_value():
             errors.append(
-                f"رفض — ملف الحصر: العدد {count_text} مش رقم صحيح؛ عدد القطع ما يكونش كسر ومفيش حاجة اتحفظت. measurement sheet count {count_text} is not a "
+                f"measurement sheet count {count_text} is not a "
                 "whole number; a count of pieces cannot be a "
                 "fraction, nothing was saved"
             )
         elif count_value > MAX_SHEET_COUNT:
             shown = count_text if len(count_text) <= 30 else (f"{len(count_text)} characters")
             errors.append(
-                f"رفض — ملف الحصر: العدد {shown} فوق حد {MAX_SHEET_COUNT} لعدد القطع؛ صحح العدد ومفيش حاجة اتحفظت. measurement sheet count {shown} is over the "
+                f"measurement sheet count {shown} is over the "
                 f"{MAX_SHEET_COUNT} limit for a count of pieces; "
                 "correct the count, nothing was saved"
             )
@@ -154,14 +154,14 @@ def parse_measurements(
         errors.append(
             {
                 "row": 1,
-                "message": "رفض — ملف الحصر: عمود item_code (كود البند) ناقص. missing column: item_code (كود البند)",
+                "message": "missing column: item_code",
             }
         )
     if "current_qty" not in mapping:
         errors.append(
             {
                 "row": 1,
-                "message": "رفض — ملف الحصر: عمود quantity_current (كمية حالية) ناقص. missing column: quantity_current (كمية حالية)",
+                "message": "missing column: quantity_current",
             }
         )
     if errors:
@@ -177,14 +177,12 @@ def parse_measurements(
         code = _code_text(_cell(raw, mapping, "code"))
         row_errors = []
         if not code:
-            row_errors.append("رفض — ملف الحصر: item_code ناقص — الخانة فاضية. missing item_code — empty cell")
+            row_errors.append("missing item_code — empty cell")
         elif _code_key(code) not in known:
-            row_errors.append(
-                f"رفض — ملف الحصر: item_code {code!r} مش معروف (مش في المقايسة ولا أي أمر تغيير معتمد). unknown item_code {code!r} (not in the BOQ or any approved variation order)"
-            )
+            row_errors.append(f"unknown item_code {code!r} (not in the BOQ or any approved variation order)")
         elif known[_code_key(code)] is None:
             row_errors.append(
-                f"رفض — ملف الحصر: item_code {code!r} ملتبس: العقد فيه بنود بتختلف بس في حالة الحروف أو المسافات أو حروف العرض الصفري؛ صلّح أكواد البنود قبل استيراد الحصر. ambiguous item_code {code!r}: this contract already "
+                f"ambiguous item_code {code!r}: this contract already "
                 "holds items differing only in letter case, spaces or "
                 "zero-width characters; fix the "
                 "item codes before importing measurements"
@@ -198,15 +196,13 @@ def parse_measurements(
                 # Reported even when the row has other errors too: all
                 # errors at once.
                 row_errors.append(
-                    f"رفض — ملف الحصر: البند {code!r} متكرر في ملف الحصر في المستخلص ده، وأول مرة في سطر {seen[code]}. duplicate measurement for item {code!r} in this claim (first occurrence row {seen[code]})"
+                    f"duplicate measurement for item {code!r} in this claim (first occurrence row {seen[code]})"
                 )
             else:
                 seen[code] = offset
         claim_no = _cell(raw, mapping, "claim_no")
         if "claim_no" in mapping and claim_no is None:
-            row_errors.append(
-                "رفض — ملف الحصر: claim_no ناقص — الخانة فاضية ومش هيتستنتج رقم المستخلص الجاي. missing claim_no — empty cell, never inferred as the next claim number"
-            )
+            row_errors.append("missing claim_no — empty cell, never inferred as the next claim number")
         if claim_no is not None:
             try:
                 claim_no_value = int(parse_file_number(claim_no, "claim_no"))
@@ -216,7 +212,7 @@ def parse_measurements(
             if claim_no_value is not None:
                 if expected_claim_no is not None and claim_no_value != expected_claim_no:
                     row_errors.append(
-                        f"رفض — ملف الحصر: claim_no {claim_no} مش مطابق للمستخلص {expected_claim_no} اللي الملف بيستورد فيه. claim_no {claim_no} does not match claim {expected_claim_no} this file is being imported into"
+                        f"claim_no {claim_no} does not match claim {expected_claim_no} this file is being imported into"
                     )
                 elif expected_claim_no is None:
                     # Checking a file before any claim exists: the file
@@ -225,47 +221,41 @@ def parse_measurements(
                         file_claim_no = claim_no_value
                     elif claim_no_value != file_claim_no:
                         row_errors.append(
-                            f"رفض — ملف الحصر: claim_no {claim_no} مختلف عن claim_no {file_claim_no} اللي قبله في الملف؛ ملف الحصر الواحد لمستخلص واحد. claim_no {claim_no} differs from claim_no "
+                            f"claim_no {claim_no} differs from claim_no "
                             f"{file_claim_no} earlier in this file; one "
                             "measurement file carries one claim"
                         )
         current = cum = None
         try:
-            current = parse_file_number(_cell(raw, mapping, "current_qty"), "quantity_current (كمية حالية)")
+            current = parse_file_number(_cell(raw, mapping, "current_qty"), "quantity_current")
         except ValueError as exc:
             row_errors.append(str(exc))
         if "cum_qty" in mapping and _cell(raw, mapping, "cum_qty") is None:
-            row_errors.append(
-                "رفض — ملف الحصر: cumulative_measured_quantity ناقص — الخانة فاضية ومش هيتنسخ من الحالي. missing cumulative_measured_quantity — empty cell, never copied from current"
-            )
+            row_errors.append("missing cumulative_measured_quantity — empty cell, never copied from current")
         if _cell(raw, mapping, "cum_qty") is not None:
             try:
                 cum = parse_file_number(_cell(raw, mapping, "cum_qty"), "cumulative_measured_quantity")
                 if cum < 0:
                     row_errors.append(
-                        f"رفض — ملف الحصر: الكمية التراكمية {cum} تحت الصفر — التراجع ما يعدّيش اللي اتعتمد قبل كده. cumulative quantity {cum} is below zero — a "
+                        f"cumulative quantity {cum} is below zero — a "
                         "reversal cannot exceed what was previously "
                         "certified"
                     )
             except ValueError as exc:
                 row_errors.append(str(exc))
         if current is not None and cum is not None and cum < current:
-            row_errors.append(
-                f"رفض — ملف الحصر: cumulative_measured_quantity ({cum}) أقل من quantity_current ({current}). cumulative_measured_quantity ({cum}) less than quantity_current ({current})"
-            )
+            row_errors.append(f"cumulative_measured_quantity ({cum}) less than quantity_current ({current})")
         if current is not None and cum is not None and code in previous_quantities:
             expected_cum = Decimal(previous_quantities[code]) + current
             if cum != expected_cum:
                 row_errors.append(
-                    f"رفض — ملف الحصر: التراكمي cumulative_measured_quantity ({cum}) لا يساوي السابق المعتمد ({previous_quantities[code]}) + الحالي quantity_current ({current}) = {expected_cum}. cumulative_measured_quantity ({cum}) does not equal "
+                    f"cumulative_measured_quantity ({cum}) does not equal "
                     f"previous certified ({previous_quantities[code]}) + "
                     f"quantity_current ({current}) = {expected_cum}"
                 )
         measured_on = ""
         if "measured_on" in mapping and _cell(raw, mapping, "measured_on") is None:
-            row_errors.append(
-                "رفض — ملف الحصر: measured_date ناقص — الخانة فاضية ومش هتتملي بتاريخ النهارده. missing measured_date — empty cell, never filled with today's date"
-            )
+            row_errors.append("missing measured_date — empty cell, never filled with today's date")
         if _cell(raw, mapping, "measured_on") is not None:
             try:
                 measured_on = parse_date(_cell(raw, mapping, "measured_on"), "measured_date")
@@ -277,7 +267,7 @@ def parse_measurements(
             # Same cap the screen form enforces: a paste accident in
             # the file is refused by name, not stored silently.
             row_errors.append(
-                f"رفض — ملف الحصر: ملاحظات ورقة الحصر {notes_length} حرف، فوق حد {MAX_TITLE_CHARS} حرف؛ قصّرها ومفيش حاجة اتحفظت. measurement sheet notes are {notes_length} characters, "
+                f"measurement sheet notes are {notes_length} characters, "
                 f"over the {MAX_TITLE_CHARS}-character limit; "
                 "shorten them, nothing was saved"
             )
@@ -311,13 +301,13 @@ def parse_measurements(
                 needs_confirmation = True
             elif reconciles:
                 row_errors.append(
-                    "رفض — ملف الحصر: quantity_current السالب محتاج سبب مكتوب: اكتب سبب السالب في الملاحظات (notes) — تصحيح شغل معتمد قبل كده (GCC 44.6) لازم يقول ليه. negative quantity_current requires a written reason "
+                    "negative quantity_current requires a written reason "
                     "(notes) — correction of previously certified work "
                     "(GCC 44.6) must say why"
                 )
             elif cum is None or cum >= 0:
                 row_errors.append(
-                    f"رفض — ملف الحصر: quantity_current السالب ({current}) للبند {code!r} مش متطابق مع الكمية المعتمدة قبل كده؛ تراجع شغل معتمد لازم يبيّن السابق + الحالي = التراكمي مع سبب مكتوب (GCC 44.6). negative quantity_current ({current}) for item "
+                    f"negative quantity_current ({current}) for item "
                     f"{code!r} does not reconcile with the previous "
                     "certified quantity; a reversal of previously "
                     "certified work must state previous + current = "
@@ -346,7 +336,7 @@ def parse_measurements(
         errors.append(
             {
                 "row": 0,
-                "message": "رفض — ملف الحصر: مفيش سطور حصر في الملف — 0 اتستورد. no measurement rows found — 0 imported",
+                "message": "no measurement rows found — 0 imported",
             }
         )
     return rows, errors, info

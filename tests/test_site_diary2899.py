@@ -22,6 +22,8 @@ DAY1 = {
     "work_done": ["excavation axis A, concrete axis B"],
     "resources": ["labor|carpenters|10|8|8\nlabor|steel fixers|5|8|0\nequipment|crane|1|8|2\nequipment|mixer|2|6|3"],
 }
+# Arabic resource name below is user data: it proves a
+# Windows-1256 diary file keeps Arabic names exactly as written.
 DAY2_CSV = (
     "diary_date;weather;stopped_hours;work_done;resource_kind;"
     "resource_name;count;hours_each;idle_hours\n"

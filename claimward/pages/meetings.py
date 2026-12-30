@@ -12,15 +12,15 @@ from ..store_meetings import ENTRY_FIELDS
 from .common import Form, PageHost, Query, Response, _first, _safe_csv_cell, error_page, esc, page, redirect
 from .register import open_register_page
 
-_REQUIRED_AR = {
-    "project_manager": "طلبها مدير المشروع — required by the Project Manager",
-    "contractor": "طلبها المقاول — required by the Contractor",
+_REQUIRED_LABELS = {
+    "project_manager": "required by the Project Manager",
+    "contractor": "required by the Contractor",
 }
-_RESPONSIBLE_AR = {
-    "project_manager": "مدير المشروع — Project Manager",
-    "contractor": "المقاول — Contractor",
-    "employer": "المالك — Employer",
-    "other_named": "طرف آخر مسمى في الفعل — other named party",
+_RESPONSIBLE_LABELS = {
+    "project_manager": "Project Manager",
+    "contractor": "Contractor",
+    "employer": "Employer",
+    "other_named": "other party named in the action",
 }
 _FIELDS = ENTRY_FIELDS
 
@@ -44,120 +44,126 @@ class MeetingsMixin(PageHost):
             else "overdue not counted (choose an as-of date)"
         )
         blocks = [self._meeting_block(m, as_of) for m in rows]
-        required_options = "".join(f"<option value='{k}'>{esc(v)}</option>" for k, v in _REQUIRED_AR.items())
+        required_options = "".join(f"<option value='{k}'>{esc(v)}</option>" for k, v in _REQUIRED_LABELS.items())
         body = f"""
-<h1>اجتماعات الإدارة — Management meetings</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>مدير المشروع أو المقاول يقدر يطلب من التاني حضور اجتماع إدارة،
-وشغله مراجعة خطط الشغل اللي فاضل والتعامل مع الأمور المثارة بإجراء
-الإنذار المبكر (GCC 34.1). ومدير المشروع يسجل شغل الاجتماعات
-ويدي نسخ من السجل للحاضرين وللمالك، ومسؤولية الأطراف عن الأفعال
-المطلوبة يقررها مدير المشروع في الاجتماع أو بعده ويقولها كتابة
-لكل اللي حضروا (GCC 34.2). المصدر: SPD Small Works Sep 2025 GCC 34
+<h1>Management meetings</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>The Project Manager or the Contractor may require the other to
+attend a management meeting, whose business is to review the
+plans for the remaining work and to deal with matters raised by
+the early warning procedure (GCC 34.1). The Project Manager
+records the business of the meetings and gives copies of the
+record to those who attended and to the Employer, and the
+responsibility of the parties for the actions to be taken is
+decided by the Project Manager at the meeting or after it and
+told in writing to all who attended (GCC 34.2).
+Source: SPD Small Works Sep 2025 GCC 34
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-مفيش اختيار افتراضي: اختر مين طلب الاجتماع ومين المسؤول عن كل فعل
-وسجّل كل حاجة زي ما حصلت. كل فعل له مالك مسمى بالاسم تكتبه إنت،
-ويمكن ربطه ببند مقايسة واحد من بنود العقد (كود مش موجود بيترفض
-بالاسم، والفاضي معناه مش مربوط وبيتمسى كده). التأخير بيتحكم عليه
-بس عند تاريخ عرض تكتبه، وتصدير CSV بيطلب التاريخ ده.</p>
-<p>الأفعال Actions: open {counts["open"]} | done {counts["done"]} | {overdue}</p>
+There is no default choice: choose who required the meeting and
+who is responsible for each action, and record everything as it
+happened. Each action has an owner named by name, written by you,
+and may be linked to one BOQ item of the contract (a code that
+does not exist is refused by name, and blank means not linked and
+is named as such). Overdue is judged only at an as-of date you
+write, and the CSV export requires that date.</p>
+<p>Actions: open {counts["open"]} | done {counts["done"]} | {overdue}</p>
 {owner_lines}
-<p><a href='/contracts/{contract_id}/meetings.csv?as_of={esc(as_of_raw)}'>تصدير CSV — Export actions</a></p>
+<p><a href='/contracts/{contract_id}/meetings.csv?as_of={esc(as_of_raw)}'>Export actions</a></p>
 <form method='get' action='/contracts/{contract_id}/meetings'>
-<label>الحالة بتاريخ As of</label>
+<label>As of</label>
 <input name='as_of' value='{esc(as_of_raw)}' placeholder='YYYY-MM-DD'>
-<button class='secondary'>اعرض — Show</button></form>
-{"".join(blocks) or "<p>لسه مفيش اجتماعات مسجلة — no management meetings recorded yet.</p>"}
-<div class='card'><h2>اجتماع جديد — New management meeting</h2>
+<button class='secondary'>Show</button></form>
+{"".join(blocks) or "<p>no management meetings recorded yet.</p>"}
+<div class='card'><h2>New management meeting</h2>
 <form method='post' action='/contracts/{contract_id}/meetings'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>مين طلبها Required by *</label>
-<select name='required_by' required><option value=''>— اختر — choose —</option>{required_options}</select></div>
-<div><label>تاريخ الاجتماع Meeting date *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Required by *</label>
+<select name='required_by' required><option value=''>— choose —</option>{required_options}</select></div>
+<div><label>Meeting date *</label>
 <input name='meeting_date' placeholder='YYYY-MM-DD' required></div>
-<div><label>شغل الاجتماع Business *</label><input name='business' required></div>
-</div><button>سجل الاجتماع — Record meeting</button></form></div>"""
-        return page("اجتماعات الإدارة", body)
+<div><label>Business *</label><input name='business' required></div>
+</div><button>Record meeting</button></form></div>"""
+        return page("Management meetings", body)
 
     def _meeting_block(self, m: dict[str, Any], as_of: date | None) -> str:
         standing = m["status"] == "standing"
         if m["record_provided_date"]:
-            record = f"نسخة السجل اتسلمت للحاضرين والمالك record copy provided {esc(m['record_provided_date'])}"
+            record = f"record copy provided to those who attended and the Employer {esc(m['record_provided_date'])}"
         elif as_of is not None:
             waited = (as_of - date.fromisoformat(m["meeting_date"])).days
-            record = f"مستني نسخة السجل awaiting record copy {waited} days as of {as_of.isoformat()}"
+            record = f"awaiting record copy {waited} days as of {as_of.isoformat()}"
         else:
-            record = "مستني نسخة السجل awaiting record copy (choose an as-of date to count the wait)"
+            record = "awaiting record copy (choose an as-of date to count the wait)"
         actions = "".join(self._meeting_action_block(a, as_of) for a in self.store.list_meeting_actions(m["id"]))
-        responsible_options = "".join(f"<option value='{k}'>{esc(v)}</option>" for k, v in _RESPONSIBLE_AR.items())
+        responsible_options = "".join(f"<option value='{k}'>{esc(v)}</option>" for k, v in _RESPONSIBLE_LABELS.items())
         action = "cancel" if standing else "restore"
-        label = "الغِ الاجتماع بسبب — Cancel meeting" if standing else "استرجع الاجتماع بسبب — Restore meeting"
+        label = "Cancel meeting with reason" if standing else "Restore meeting with reason"
         return f"""
 <div class='card'><h2>{esc(m["reference"])}</h2>
-<p>الحالة Status: <strong>{"واقف — standing" if standing else "ملغي بسبب — cancelled"}</strong><br>
-{esc(_REQUIRED_AR.get(m["required_by"], m["required_by"]))} |
-التاريخ Date: {esc(m["meeting_date"])}<br>
+<p>Status: <strong>{"standing" if standing else "cancelled with reason"}</strong><br>
+{esc(_REQUIRED_LABELS.get(m["required_by"], m["required_by"]))} |
+Date: {esc(m["meeting_date"])}<br>
 {esc(m["business"])}<br>{record}</p>
 {actions}
 <form method='post' action='/meetings/{m["id"]}/record'>
-<input name='record_provided_date' placeholder='تاريخ تسليم نسخة السجل Record copy date YYYY-MM-DD' required>
-<button class='secondary'>سجل تسليم النسخة — Record copy provided</button></form>
+<input name='record_provided_date' placeholder='Record copy date YYYY-MM-DD' required>
+<button class='secondary'>Record copy provided</button></form>
 <form method='post' action='/meetings/{m["id"]}/withdraw-record'>
-<input name='reason' placeholder='سبب سحب التسليم — withdrawal reason' required>
-<button class='secondary'>اسحب التسليم — Withdraw record copy</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw record copy</button></form>
 <form method='post' action='/meetings/{m["id"]}/actions'>
-<input name='reference' placeholder='مرجع الفعل Action reference' required>
-<input name='action' placeholder='الفعل المطلوب Action to be taken' required>
-<select name='responsible' required><option value=''>— المسؤول — responsible —</option>{responsible_options}</select>
-<input name='owner_name' placeholder='المالك بالاسم Owner (named person)' required>
-<input name='boq_item_code' placeholder='كود بند المقايسة BOQ item code (blank = not linked)'>
-<input name='decided_date' placeholder='تاريخ القرار كتابة Decided in writing YYYY-MM-DD' required>
-<input name='due_date' placeholder='الميعاد Due date YYYY-MM-DD' required>
-<button class='secondary'>سجل فعل — Record action</button></form>
+<input name='reference' placeholder='Action reference' required>
+<input name='action' placeholder='Action to be taken' required>
+<select name='responsible' required><option value=''>— responsible —</option>{responsible_options}</select>
+<input name='owner_name' placeholder='Owner (named person)' required>
+<input name='boq_item_code' placeholder='BOQ item code (blank = not linked)'>
+<input name='decided_date' placeholder='Decided in writing YYYY-MM-DD' required>
+<input name='due_date' placeholder='Due date YYYY-MM-DD' required>
+<button class='secondary'>Record action</button></form>
 <form method='post' action='/meetings/{m["id"]}/correct'>
 <input name='business' value='{esc(m["business"])}' required>
-<input name='reason' placeholder='سبب التصحيح — correction reason' required>
-<button class='secondary'>صحّح الشغل — Correct business</button></form>
+<input name='reason' placeholder='correction reason' required>
+<button class='secondary'>Correct business</button></form>
 <form method='post' action='/meetings/{m["id"]}/{action}'>
-<input name='reason' placeholder='سبب مكتوب — written reason' required>
+<input name='reason' placeholder='written reason' required>
 <button class='secondary'>{label}</button></form>
 <p><small>{esc(m["history"])}</small></p></div>"""
 
     def _meeting_action_block(self, a: dict[str, Any], as_of: date | None) -> str:
         standing = a["status"] == "standing"
         if a["done_date"]:
-            state = f"اتعمل done {esc(a['done_date'])}"
+            state = f"done {esc(a['done_date'])}"
         elif as_of is not None and a["due_date"] < as_of.isoformat():
             late = (as_of - date.fromisoformat(a["due_date"])).days
-            state = f"مفتوح open — overdue by {late} day(s) as of {as_of.isoformat()}"
+            state = f"open — overdue by {late} day(s) as of {as_of.isoformat()}"
         else:
-            state = "مفتوح open"
+            state = "open"
         action = "cancel" if standing else "restore"
-        label = "الغِ الفعل بسبب — Cancel action" if standing else "استرجع الفعل بسبب — Restore action"
+        label = "Cancel action with reason" if standing else "Restore action with reason"
         return f"""
 <div class='card'><h3>{esc(a["reference"])}</h3>
 <p>{esc(a["action"])}<br>
-المسؤول Responsible: {esc(_RESPONSIBLE_AR.get(a["responsible"], a["responsible"]))} |
-المالك Owner: {esc(a["owner_name"] or "owner not recorded")} |
-بند المقايسة BOQ item: {esc(a["boq_item_code"] or "not linked")} |
-اتقرر كتابة Decided in writing: {esc(a["decided_date"])} |
-الميعاد Due: {esc(a["due_date"])}<br>
-الحالة Status: <strong>{"واقف — standing" if standing else "ملغي بسبب — cancelled"}</strong> | {state}</p>
+Responsible: {esc(_RESPONSIBLE_LABELS.get(a["responsible"], a["responsible"]))} |
+Owner: {esc(a["owner_name"] or "owner not recorded")} |
+BOQ item: {esc(a["boq_item_code"] or "not linked")} |
+Decided in writing: {esc(a["decided_date"])} |
+Due: {esc(a["due_date"])}<br>
+Status: <strong>{"standing" if standing else "cancelled with reason"}</strong> | {state}</p>
 <form method='post' action='/meeting-actions/{a["id"]}/correct'>
-<input name='owner_name' value='{esc(a["owner_name"] or "")}' placeholder='المالك Owner' required>
-<input name='boq_item_code' value='{esc(a["boq_item_code"] or "")}' placeholder='كود بند المقايسة BOQ item code (blank = not linked)'>
-<input name='due_date' value='{esc(a["due_date"])}' placeholder='الميعاد Due YYYY-MM-DD' required>
-<input name='reason' placeholder='سبب التصحيح — correction reason' required>
-<button class='secondary'>صحّح المالك/البند/الميعاد — Correct owner/BOQ/due</button></form>
+<input name='owner_name' value='{esc(a["owner_name"] or "")}' placeholder='Owner' required>
+<input name='boq_item_code' value='{esc(a["boq_item_code"] or "")}' placeholder='BOQ item code (blank = not linked)'>
+<input name='due_date' value='{esc(a["due_date"])}' placeholder='Due YYYY-MM-DD' required>
+<input name='reason' placeholder='correction reason' required>
+<button class='secondary'>Correct owner/BOQ/due</button></form>
 <form method='post' action='/meeting-actions/{a["id"]}/done'>
-<input name='done_date' placeholder='تاريخ الإتمام Done date YYYY-MM-DD' required>
-<button class='secondary'>سجل الإتمام — Mark done</button></form>
+<input name='done_date' placeholder='Done date YYYY-MM-DD' required>
+<button class='secondary'>Mark done</button></form>
 <form method='post' action='/meeting-actions/{a["id"]}/withdraw-done'>
-<input name='reason' placeholder='سبب سحب الإتمام — withdrawal reason' required>
-<button class='secondary'>اسحب الإتمام — Withdraw done</button></form>
+<input name='reason' placeholder='withdrawal reason' required>
+<button class='secondary'>Withdraw done</button></form>
 <form method='post' action='/meeting-actions/{a["id"]}/{action}'>
-<input name='reason' placeholder='سبب مكتوب — written reason' required>
+<input name='reason' placeholder='written reason' required>
 <button class='secondary'>{label}</button></form>
 <p><small>{esc(a["history"])}</small></p></div>"""
 

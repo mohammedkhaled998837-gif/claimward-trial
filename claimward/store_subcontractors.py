@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from .domain import from_jsonable
 from .money import ZERO
 from .store_contracts import identity_key, name_too_long, reason_too_long
+from .store_identity import present
 
 if TYPE_CHECKING:
     from .store import Store
@@ -67,7 +68,7 @@ def _create_subcontract(self: Store, contract_id: int, fields: dict[str, Any]) -
         text_fields=("scope_ar", "scope_en"),
     )
     if name_errors:
-        raise ValueError("رفض — مقاول الباطن. " + "; ".join(name_errors))
+        raise ValueError("Refused — subcontractor. " + "; ".join(name_errors))
     # Identity ignores case, surrounding spaces, zero-width chars and
     # accent composition: 'SUB358', ' sub358 ' and
     # 'SUB<ZWSP>358' are one subcontract, never three splitting its
@@ -83,7 +84,7 @@ def _create_subcontract(self: Store, contract_id: int, fields: dict[str, Any]) -
     )
     if existing is not None:
         raise ValueError(
-            f"رفض — مقاول الباطن: كود الباطن {fields['code']} هو نفس الباطن الموجود {existing} في العقد ده (حالة الحروف والمسافات وحروف العرض الصفري ما تعملش باطن جديد) ومفيش حاجة اتحفظت. subcontract code {fields['code']} is the same as existing "
+            f"Refused — subcontractor: subcontract code {fields['code']} is the same as existing "
             f"subcontract {existing} on this contract (letter case, "
             "spaces and zero-width characters do not make a new "
             "subcontract); nothing was saved"
@@ -115,7 +116,7 @@ def _add_sub_item(self: Store, sub_id: int, fields: dict[str, Any]) -> int | Non
         text_fields=("description_ar", "description_en"),
     )
     if text_errors:
-        raise ValueError("رفض — مقاول الباطن: نص عدّى حد الطول. " + "; ".join(text_errors))
+        raise ValueError("Refused — subcontractor: text past the length limit. " + "; ".join(text_errors))
     code_key = identity_key(fields["code"])
     existing = next(
         (
@@ -127,7 +128,7 @@ def _add_sub_item(self: Store, sub_id: int, fields: dict[str, Any]) -> int | Non
     )
     if existing is not None:
         raise ValueError(
-            f"رفض — مقاول الباطن: بند الباطن {fields['code']} هو نفس البند الموجود {existing} في الباطن ده (حالة الحروف والمسافات وحروف العرض الصفري ما تعملش بند جديد) ومفيش حاجة اتحفظت. subcontract item {fields['code']} is the same as existing "
+            f"Refused — subcontractor: subcontract item {fields['code']} is the same as existing "
             f"item {existing} on this subcontract (letter case, spaces "
             "and zero-width characters do not make a new item); "
             "nothing was saved"
@@ -165,11 +166,9 @@ def _create_sub_claim(self: Store, sub_id: int, period_from: str, period_to: str
         (sub_id, period_to, period_from),
     ).fetchone()
     if overlap:
-        raise ValueError(
-            f"رفض — مقاول الباطن: الفترة بتتداخل مع مستخلص باطن {overlap['number']} ومفيش حاجة اتحفظت. period overlaps sub-claim {overlap['number']}; nothing saved"
-        )
+        raise ValueError(f"Refused — subcontractor: period overlaps sub-claim {overlap['number']}; nothing was saved")
     sub = self.get_subcontract(sub_id)
-    assert sub is not None
+    sub = present(sub, "subcontractor")
     number = sub["next_claim_number"]
     with self.conn:
         cur = self.conn.execute(
@@ -205,7 +204,7 @@ def _list_sub_claims(self: Store, sub_id: int) -> list[dict[str, Any]]:
 def _set_sub_quantities(self: Store, claim_id: int, quantities: Mapping[int, tuple[Decimal, str]]) -> None:
     sheet_errors = [e for e in (name_too_long("sheet reference", sheet) for _qty, sheet in quantities.values()) if e]
     if sheet_errors:
-        raise ValueError("رفض — مقاول الباطن. " + "; ".join(sheet_errors))
+        raise ValueError("Refused — subcontractor. " + "; ".join(sheet_errors))
     with self.conn:
         for item_id, (qty, sheet) in quantities.items():
             self.conn.execute(
@@ -241,9 +240,9 @@ def _add_sub_deduction(self: Store, claim_id: int, fields: dict[str, Any]) -> in
     if reason_error:
         text_errors.append(reason_error)
     if text_errors:
-        raise ValueError("رفض — مقاول الباطن: نص عدّى حد الطول. " + "; ".join(text_errors))
+        raise ValueError("Refused — subcontractor: text past the length limit. " + "; ".join(text_errors))
     claim = self.get_sub_claim(claim_id)
-    assert claim is not None
+    claim = present(claim, "claim")
     for other in self.list_sub_claims(claim["subcontract_id"]):
         if other["status"] in ("superseded", "cancelled"):
             continue
@@ -252,7 +251,7 @@ def _add_sub_deduction(self: Store, claim_id: int, fields: dict[str, Any]) -> in
                 continue
             if identity_key(existing["reference"]) == identity_key(fields["reference"]):
                 raise ValueError(
-                    f"رفض — مقاول الباطن: المرجع {existing['reference']} مسجل قبل كده في مستخلص باطن {other['number']} في الباطن ده؛ تسجيله تاني هيخصم مرتين. reference {existing['reference']} already recorded "
+                    f"Refused — subcontractor: reference {existing['reference']} already recorded "
                     f"on sub-claim {other['number']} of this subcontract; "
                     "recording it again would deduct twice"
                 )
@@ -265,7 +264,8 @@ def _add_sub_deduction(self: Store, claim_id: int, fields: dict[str, Any]) -> in
                 and identity_key(existing["reason"]) == identity_key(fields["reason"])
             ):
                 raise ValueError(
-                    "رفض — مقاول الباطن: خصم مطابق مسجل قبل كده في مستخلص الباطن ده؛ تسجيله تاني هيخصم مرتين. identical deduction already recorded on this sub-claim; recording it again would deduct twice"
+                    "Refused — subcontractor: identical deduction already recorded on this sub-claim; "
+                    "recording it again would deduct twice"
                 )
             if (
                 other["id"] == claim_id
@@ -275,7 +275,7 @@ def _add_sub_deduction(self: Store, claim_id: int, fields: dict[str, Any]) -> in
                 and not (fields.get("duplicate_confirmed") and str(fields.get("duplicate_note") or "").strip())
             ):
                 raise ValueError(
-                    f"رفض — مقاول الباطن: الخصم {existing['reference']} ({existing['reason']}، إشعار {existing['notice_date']}، {existing['amount']}) بيخصم المبلغ ده قبل كده في مستخلص الباطن ده؛ تسجيله تاني بيخصم مرتين وأكّد صراحة بملاحظة مستند مختلف لو هو مستند تاني فعلًا. deduction {existing['reference']} ({existing['reason']}, "
+                    f"Refused — subcontractor: deduction {existing['reference']} ({existing['reason']}, "
                     f"notice {existing['notice_date']}, "
                     f"{existing['amount']}) already deducts this amount "
                     "on this sub-claim; recording it again deducts twice. "
@@ -316,14 +316,25 @@ def _delete_sub_deduction(self: Store, deduction_id: int, reason: str = "") -> N
     if too_long:
         raise ValueError(too_long)
     if not str(reason or "").strip():
-        raise ValueError("رفض — مقاول الباطن: سحب خصم محتاج سبب مكتوب. withdrawing a deduction needs a written reason")
+        raise ValueError("Refused — subcontractor: withdrawing a deduction needs a written reason")
     with self.conn:
         self.conn.execute(
             "UPDATE sub_deductions SET withdrawn_reason=? WHERE id=?", (str(reason).strip(), deduction_id)
         )
 
 
+_SUB_CLAIM_STATUS_FIELDS = frozenset(
+    {"certified_date", "main_received_date", "certifier", "snapshot_json", "over_allocation_reason"}
+)
+
+
 def _set_sub_claim_status(self: Store, claim_id: int, status: str, **fields: Any) -> None:
+    unknown = sorted(set(fields) - _SUB_CLAIM_STATUS_FIELDS)
+    if unknown:
+        raise ValueError(
+            f"sub-claim field {unknown[0]} is not in the closed list "
+            f"{sorted(_SUB_CLAIM_STATUS_FIELDS)} — refused, nothing changed"
+        )
     sets = ["status=?"]
     values: list[Any] = [status]
     for key, value in fields.items():
@@ -340,7 +351,7 @@ def _add_sub_payment(self: Store, claim_id: int, amount: Decimal, paid_date: str
         raise ValueError(too_long)
     with self.immediate():
         claim = self.get_sub_claim(claim_id)
-        assert claim is not None
+        claim = present(claim, "claim")
         for other in self.list_sub_claims(claim["subcontract_id"]):
             if other["status"] == "superseded":
                 continue
@@ -350,7 +361,7 @@ def _add_sub_payment(self: Store, claim_id: int, amount: Decimal, paid_date: str
                 # spay394 and SPAY<ZWSP>394 are one payment.
                 if identity_key(existing["reference"]) == identity_key(reference) and not existing["reversed"]:
                     raise ValueError(
-                        f"رفض — مقاول الباطن: مرجع الدفعة {existing['reference']} مسجل قبل كده في مستخلص باطن {other['number']}؛ تسجيله تاني هيدفع مرتين. payment reference {existing['reference']} "
+                        f"Refused — subcontractor: payment reference {existing['reference']} "
                         "already recorded on "
                         f"sub-claim {other['number']}; recording it again "
                         "would pay twice"
@@ -452,7 +463,7 @@ def _supersede_sub_claim(self: Store, claim_id: int, reason: str) -> int | None:
             fresh = self.get_sub_claim(claim_id)
             if not fresh or fresh["status"] != "certified":
                 return None
-            assert claim is not None
+            claim = present(claim, "claim")
             # Same claim month corrected: its written penalty follows;
             # old certified snapshots carry it there.  A certified
             # claim with no snapshot recorded no penalty in one, so

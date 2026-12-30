@@ -13,9 +13,9 @@ from ..store_bonds import bond_alerts
 from .common import Form, PageHost, Response, _first, _safe_csv_cell, error_page, esc, page, redirect
 
 _KIND_LABEL = {
-    "performance": "ضمان أداء Performance",
-    "advance": "ضمان دفعة مقدمة Advance",
-    "retention": "ضمان استبدال محتجز Retention",
+    "performance": "Performance",
+    "advance": "Advance",
+    "retention": "Retention",
 }
 
 
@@ -51,64 +51,62 @@ class BondsMixin(PageHost):
                 for cur, t in sorted(totals.items())
             )
             summary = f"""
-<div class='card'><h2>الإجماليات في {as_of.isoformat()} — Totals as of {as_of.isoformat()},
-تنبيه خلال {within} يوم — alert within {within} days</h2>
-<table><tr><th>العملة Currency</th><th>قائم Standing</th>
-<th>منتهي Expired</th><th>مستحق خلال الأفق Due within horizon</th></tr>
+<div class='card'><h2>Totals as of {as_of.isoformat()},
+alert within {within} days</h2>
+<table><tr><th>Currency</th><th>Standing</th>
+<th>Expired</th><th>Due within horizon</th></tr>
 {totals_html}</table></div>"""
         else:
             rows = [dict(b, days_to_expiry=None, days_to_claim=None, alert="") for b in bonds]
             summary = (
-                "<p>اكتب تاريخ اليوم وأفق التنبيه بالأيام عشان التنبيهات تتحسب — "
-                "مفيش أفق افتراضي. Write the as-of date and the alert horizon "
-                "in days; no default horizon is assumed.</p>"
+                "<p>Write the as-of date and the alert horizon "
+                "in days so the alerts are calculated; no default horizon is assumed.</p>"
             )
         blocks = "".join(self._bond_block(contract_id, row) for row in rows)
         body = f"""
-<h1>الكفالات والضمانات — Bonds and guarantees</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>سجل واحد لكل الضمانات: أداء (GCC 54.1)، دفعة مقدمة (GCC 53.1)،
-واستبدال محتجز (GCC 50.2). تاريخ الانتهاء وآخر ميعاد مطالبة زي ما
-مكتوبين في صياغة الضمان وانت تنقلهم — البرنامج ما بيخترعش ميعاد.
+<h1>Bonds and guarantees</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>One register over all guarantees: performance (GCC 54.1),
+advance (GCC 53.1), and retention substitution (GCC 50.2).
+Expiry and claim deadline are copied by you from the bond
+wording; no deadline is invented.
 (One register over performance, advance and retention-substitution
 guarantees. Expiry and claim deadline are copied by you from the
 bond wording; no deadline is invented.)</p>
 <form method='get' action='/contracts/{contract_id}/bonds'>
 <div class='grid'>
-<div><label>في تاريخ As of *</label><input name='as_of' required></div>
-<div><label>تنبيه خلال (يوم) Alert within (days) *</label>
+<div><label>As of *</label><input name='as_of' required></div>
+<div><label>Alert within (days) *</label>
 <input name='within_days' required></div>
-</div><button>احسب التنبيهات — Show alerts</button></form>
+</div><button>Show alerts</button></form>
 {summary}
-{blocks or "<p>لسه مفيش ضمانات مسجلة — no bonds recorded yet.</p>"}"""
-        return page("الكفالات والضمانات", body)
+{blocks or "<p>no bonds recorded yet.</p>"}"""
+        return page("Bonds and guarantees", body)
 
     def _bond_block(self, contract_id: int, row: dict[str, Any]) -> str:
         days_expiry = row["days_to_expiry"] if row["days_to_expiry"] is not None else "—"
         days_claim = row["days_to_claim"] if row["days_to_claim"] is not None else "—"
         expiry_input = (
-            "<div><label>تاريخ انتهاء الضمان Guarantee expiry</label><input name='expiry_date'></div>"
-            if row["kind"] == "retention"
-            else ""
+            "<div><label>Guarantee expiry</label><input name='expiry_date'></div>" if row["kind"] == "retention" else ""
         )
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {_KIND_LABEL[row["kind"]]}</h2>
-<p>البنك/الضامن Issuer: {esc(row["issuer"])} |
-المبلغ Amount: <strong>{fmt(row["amount"])} {esc(row["currency"])}</strong> |
-الحالة Status: {esc(row["status"])}<br>
-الانتهاء Expiry: {esc(row["expiry_date"] or "not recorded")} ({days_expiry} يوم days) |
-آخر ميعاد مطالبة Claim deadline: {esc(row["claim_deadline"] or "not recorded")}
-({days_claim} يوم days)<br>
+<p>Issuer: {esc(row["issuer"])} |
+Amount: <strong>{fmt(row["amount"])} {esc(row["currency"])}</strong> |
+Status: {esc(row["status"])}<br>
+Expiry: {esc(row["expiry_date"] or "not recorded")} ({days_expiry} days) |
+Claim deadline: {esc(row["claim_deadline"] or "not recorded")}
+({days_claim} days)<br>
 <strong>{esc(row["alert"])}</strong></p>
 <form method='post' action='/contracts/{contract_id}/bonds/deadline'>
 <input type='hidden' name='kind' value='{row["kind"]}'>
 <input type='hidden' name='bond_id' value='{row["id"]}'>
 <div class='grid'>
-<div><label>آخر ميعاد مطالبة Claim deadline *</label>
+<div><label>Claim deadline *</label>
 <input name='claim_deadline' required></div>
 {expiry_input}
-<div><label>السبب Reason *</label><input name='reason' required></div>
-</div><button>سجل الميعاد — Record deadline</button></form></div>"""
+<div><label>Reason *</label><input name='reason' required></div>
+</div><button>Record deadline</button></form></div>"""
 
     def bonds_csv(self, contract_id: int, query: dict[str, str]) -> Response:
         if not self.store.get_contract(contract_id):

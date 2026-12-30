@@ -17,6 +17,7 @@ from ..money import (
     fmt,
     parse_decimal,
 )
+from ..store_identity import present
 from .common import PageHost, _first, error_page, esc, redirect
 
 
@@ -25,8 +26,7 @@ class PaymentsMixin(PageHost):
         cid = contract["id"]
         certified = [c for c in self.store.list_claims(cid) if c["status"] == "certified"]
         alloc_inputs = "".join(
-            f"<label>تخصيص لمستخلص {c['number']} — allocate to claim "
-            f"{c['number']}</label><input name='alloc_{c['id']}' "
+            f"<label>allocate to claim {c['number']}</label><input name='alloc_{c['id']}' "
             "inputmode='decimal' placeholder='0'>"
             for c in certified
         )
@@ -34,29 +34,29 @@ class PaymentsMixin(PageHost):
         _seen_alloc: dict[int, Decimal] = {}
         for pay in self.store.list_payments(cid):
             alloc_text = ", ".join(f"claim {a['claim_id']}: {fmt(a['amount'])}" for a in pay["allocations"])
-            state = f"معكوسة reversed: {esc(pay['reverse_reason'])}" if pay["reversed"] else "سارية active"
+            state = f"reversed: {esc(pay['reverse_reason'])}" if pay["reversed"] else "active"
             actions = ""
             if not pay["reversed"]:
                 correct_inputs = "".join(
-                    f"<label>مستخلص {c['number']}</label><input name='alloc_{c['id']}' inputmode='decimal'>"
+                    f"<label>claim {c['number']}</label><input name='alloc_{c['id']}' inputmode='decimal'>"
                     for c in certified
                 )
                 actions = (
                     f"<form method='post' action='/contracts/{cid}/payments/"
-                    f"{pay['id']}/reverse'><label>سبب العكس — reverse "
+                    f"{pay['id']}/reverse'><label>reverse "
                     "reason *</label><input name='reason' required>"
-                    "<button class='secondary'>عكس الدفعة — Reverse "
+                    "<button class='secondary'>Reverse "
                     "payment</button></form>"
                     f"<form method='post' action='/contracts/{cid}/payments/"
                     f"{pay['id']}/correct'>{correct_inputs}"
-                    "<label>سبب تصحيح التخصيص — correction reason *</label>"
+                    "<label>correction reason *</label>"
                     "<input name='reason' required>"
-                    "<button class='secondary'>تصحيح التخصيص — Correct "
+                    "<button class='secondary'>Correct "
                     "allocation</button></form>"
                 )
-            interest_text = "فائدة التأخير مش مسجلة — interest not recorded"
+            interest_text = "interest not recorded"
             if contract.get("interest_enabled") == "no":
-                interest_text = "مفيش فائدة متفق عليها — no interest agreed"
+                interest_text = "no interest agreed"
             elif contract.get("interest_enabled") == "yes" and not pay["reversed"]:
                 from datetime import date as _date
                 from datetime import timedelta as _td
@@ -119,7 +119,7 @@ class PaymentsMixin(PageHost):
                         Rounding(contract["rounding_rule"]),
                     )
                     _total_interest += _int
-                    _parts.append(f"claim {_cl['number']}: {_days} يوم تأخير، فائدة {fmt(_int)}")
+                    _parts.append(f"claim {_cl['number']}: {_days} days late, interest {fmt(_int)}")
                     if _increase_paid > ZERO:
                         _inc_int = late_interest(
                             _increase_paid,
@@ -130,13 +130,14 @@ class PaymentsMixin(PageHost):
                         )
                         _total_interest += _inc_int
                         _parts.append(
-                            f"claim {_cl['number']} زيادة GCC 45.2: {fmt(_increase_paid)} "
-                            f"x {_increase_days} يوم من استحقاق الشهادة الأصلية، فائدة {fmt(_inc_int)}"
+                            f"claim {_cl['number']} increase GCC 45.2: {fmt(_increase_paid)} "
+                            f"x {_increase_days} days from the original certificate due date, "
+                            f"interest {fmt(_inc_int)}"
                         )
                 interest_text = (
-                    "؛ ".join(_parts) + f" — إجمالي الفائدة {fmt(_total_interest)} {esc(contract['currency'])}"
+                    "; ".join(_parts) + f" — total interest {fmt(_total_interest)} {esc(contract['currency'])}"
                     if _parts
-                    else "تاريخ الشهادة/الاستحقاق مش مسجل — due date not recorded"
+                    else "certificate/due date not recorded"
                 )
             if not pay["reversed"]:
                 for _a in pay["allocations"]:
@@ -149,27 +150,27 @@ class PaymentsMixin(PageHost):
                 f"<td>{state}{actions}</td></tr>"
             )
         archived = contract.get("archived")
-        return f"""<div class='card'><h2>دفعات المالك — Owner payments</h2>
-<p><small>كل دفعة بمرجعها، وتخصيصها على مستخلصات معتمدة لازم يجمع
-مبلغها بالظبط؛ مفيش تخصيص تلقائي. الدفعة المكررة بنفس المرجع بتترفض
-والإجماليات ما بتتغيرش. Each payment has a reference; allocations to
-certified claims must sum exactly to it; no automatic allocation.</small></p>
-<table><tr><th>المرجع Reference</th><th>التاريخ Date</th><th>المبلغ Amount</th>
-<th>التخصيص Allocation</th><th>فائدة التأخير Late interest</th><th>الحالة State</th></tr>{rows}</table>
+        return f"""<div class='card'><h2>Owner payments</h2>
+<p><small>Each payment has its reference; its allocation to
+certified claims must sum exactly to its amount; there is no
+automatic allocation. A duplicate payment with the same reference
+is refused and the totals do not change.</small></p>
+<table><tr><th>Reference</th><th>Date</th><th>Amount</th>
+<th>Allocation</th><th>Late interest</th><th>State</th></tr>{rows}</table>
 <form method='post' action='/contracts/{cid}/payments'><div class='grid'>
-<div><label>مرجع الدفعة — Payment reference *</label>
+<div><label>Payment reference *</label>
 <input name='reference' required></div>
-<div><label>تاريخ الدفع — Date paid *</label>
+<div><label>Date paid *</label>
 <input name='date_paid' required placeholder='YYYY-MM-DD'></div>
-<div><label>المبلغ — Amount *</label>
+<div><label>Amount *</label>
 <input name='amount' required inputmode='decimal'></div></div>
 {alloc_inputs}
-<button>تسجيل الدفعة — Record payment</button></form>
+<button>Record payment</button></form>
 <form method='post' action='/contracts/{cid}/archive'>
-<label>{"سبب إلغاء الأرشفة — unarchive reason" if archived else "سبب الأرشفة — archive reason"} *</label>
+<label>{"unarchive reason" if archived else "archive reason"} *</label>
 <input name='reason' required>
 <input type='hidden' name='archived' value='{"0" if archived else "1"}'>
-<button class='secondary'>{"إلغاء الأرشفة — Unarchive" if archived else "أرشفة العقد — Archive contract"}</button>
+<button class='secondary'>{"Unarchive" if archived else "Archive contract"}</button>
 </form></div>"""
 
     def _allocations_from_form(self, contract_id: int, form: dict[str, Any]) -> list[tuple[int, Decimal]]:
@@ -177,7 +178,8 @@ certified claims must sum exactly to it; no automatic allocation.</small></p>
         known_ids = {str(claim["id"]) for claim in claims}
         # An allocation field for a claim that does not exist on this
         # contract (alloc_999394), or under a noncanonical spelling
-        # of a real one (alloc_01, alloc_١), is refused by name,
+        # of a real one (alloc_01, or an Arabic-Indic digit), is
+        # refused by name,
         # never folded into a bare sum mismatch.  A blank such field
         # entered nothing, so it stays harmless.
         for field in sorted(form):
@@ -194,7 +196,7 @@ certified claims must sum exactly to it; no automatic allocation.</small></p>
             if not entered or digits in known_ids:
                 continue
             # A non-digit suffix with a typed value was refused above.
-            assert digits is not None
+            digits = present(digits, "allocation field number")
             # An id beyond SQLite's int64 range cannot name a claim;
             # comparing as text keeps it out of the database lookup,
             # which would raise OverflowError and drop the request
@@ -205,7 +207,6 @@ certified claims must sum exactly to it; no automatic allocation.</small></p>
             other = None if beyond_int64 else self.store.get_claim(int(digits))
             if other:
                 raise ValueError(
-                    f"خانة التوزيع {field}={entered} بتسمي مستخلص بتاع عقد تاني؛ مفيش حاجة اتحفظت — "
                     f"allocation field {field}={entered} names "
                     f"claim {other['number']} (id {other['id']}), "
                     f"which belongs to another contract (contract "
@@ -213,7 +214,6 @@ certified claims must sum exactly to it; no automatic allocation.</small></p>
                     f"{contract_id}; nothing was saved"
                 )
             raise ValueError(
-                f"خانة التوزيع {field}={entered} بتسمي مستخلص مش موجود على العقد ده؛ مفيش حاجة اتحفظت — "
                 f"allocation field {field}={entered} names claim "
                 f"{digits}, which does not exist on this "
                 f"contract; nothing was saved"
@@ -247,10 +247,7 @@ certified claims must sum exactly to it; no automatic allocation.</small></p>
             pay["id"] == payment_id for pay in self.store.list_payments(contract_id)
         ):
             return error_page(
-                [
-                    f"الدفعة {payment_id} مش موجودة على العقد {contract_id}؛ مفيش حاجة اتغيرت — "
-                    f"payment {payment_id} not found on contract {contract_id} — not found, nothing changed"
-                ],
+                [f"payment {payment_id} not found on contract {contract_id} — not found, nothing changed"],
                 f"/contracts/{contract_id}",
                 status=404,
             )
@@ -307,10 +304,10 @@ certified claims must sum exactly to it; no automatic allocation.</small></p>
             main_cum = per_item.get(code, {}).get("cum_qty", ZERO)
             if qty > main_cum:
                 warnings.append(
-                    f"تحذير: المعتمد لمقاولين الباطن على بند {code} هو "
-                    f"{qty} أكبر من المعتمد الرئيسي الحالي {main_cum} "
-                    f"(زيادة {qty - main_cum}) — الرئيسي اتخفّض بعد "
-                    "اعتماد الباطن، راجع قبل دفع جديد. Allocation "
-                    "exceeds current main certified cumulative."
+                    f"Warning: the subcontractor certified quantity on item {code} is "
+                    f"{qty}, greater than the current main certified cumulative {main_cum} "
+                    f"(excess {qty - main_cum}) — the main certified quantity was reduced "
+                    "after the subcontractor certification; review before a new payment. "
+                    "Allocation exceeds current main certified cumulative."
                 )
         return "".join(f"<div class='err'>{esc(w)}</div>" for w in warnings)

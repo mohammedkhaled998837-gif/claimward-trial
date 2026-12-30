@@ -43,10 +43,10 @@ class ClaimEventsMixin(PageHost):
             try:
                 totals = prolongation_totals(ev["lines"], contract["rounding_rule"])
                 totals_html = (
-                    f"مطلوب claimed <span class='num'>"
-                    f"{fmt(totals['claimed'])}</span> | مقيّم assessed "
+                    f"claimed <span class='num'>"
+                    f"{fmt(totals['claimed'])}</span> | assessed "
                     f"<span class='num'>{fmt(totals['assessed'])}</span>"
-                    f" | الفرق difference <span class='num'>"
+                    f" | difference <span class='num'>"
                     f"{fmt(totals['difference'])}</span> "
                     f"{esc(contract['currency'])}"
                 )
@@ -78,89 +78,92 @@ class ClaimEventsMixin(PageHost):
 <div class='card'><h2>{esc(ev["number"])} — {esc(ev["title_ar"])}
 {esc(ev["title_en"])}</h2>
 {bad_html}
-<p>السبب Cause: {esc(ev["cause"])} | الحدث Event:
+<p>Cause: {esc(ev["cause"])} | Event:
 {esc(ev["event_start"])} → {esc(ev["event_end"])}<br>
-الإخطار Notice: {esc(ev["notice_date"])} ({esc(ev["notice_reference"])})
+Notice: {esc(ev["notice_date"])} ({esc(ev["notice_reference"])})
 — {esc(notice)}<br>
-مدة إضافية EOT: مطلوب claimed {esc(ev["eot_days_claimed"])} يوم،
-معتمد granted {esc(ev["eot_days_granted"])} يوم |
-الحالة Status: {esc(ev["status"])} {esc(ev["decision"])}
+EOT: claimed {esc(ev["eot_days_claimed"])} days,
+granted {esc(ev["eot_days_granted"])} days |
+Status: {esc(ev["status"])} {esc(ev["decision"])}
 {esc(ev["decision_reference"])} |
-تاريخ القرار Decision date: {esc(ev["decision_date"] or "—")}<br>
-تكاليف إطالة Prolongation: {totals_html}
-— الأعمدة ما بتندمجش، والمعتمد بس يدخل
-فلوس المستخلص بسطر مسمى برقم المطالبة
+Decision date: {esc(ev["decision_date"] or "—")}<br>
+Prolongation: {totals_html}
+— the columns are never merged, and only the certified amount
+enters the claim money as a line named with the claim number
 (certified {esc(ev["certified_amount"] or "—")} in claim
 {esc(ev["certified_in_claim"] or "—")}).</p>
-<table><tr><th>البند Line</th><th>كمية Qty</th><th>فئة Rate</th>
-<th>كمية مقيمة</th><th>فئة مقيمة</th><th>أساس التقييم</th>
-<th>دليل Evidence</th></tr>{lines}</table>
+<table><tr><th>Line</th><th>Qty</th><th>Rate</th>
+<th>Assessed qty</th><th>Assessed rate</th><th>Assessment basis</th>
+<th>Evidence</th></tr>{lines}</table>
 <form method='post' action='/claim-events/{ev["id"]}/lines'>
-<input name='description_ar' placeholder='بيان عربي' required>
+<input name='description_ar' placeholder='Description AR' required>
 <input name='description_en' placeholder='Description EN'>
-<input name='quantity' placeholder='كمية' required>
-<input name='rate' placeholder='فئة' required>
-<input name='assessed_quantity' placeholder='كمية مقيمة' required>
-<input name='assessed_rate' placeholder='فئة مقيمة' required>
-<input name='assessed_basis' placeholder='أساس التقييم' required>
-<input name='evidence_reference' placeholder='مرجع الدليل' required>
+<input name='quantity' placeholder='Quantity' required>
+<input name='rate' placeholder='Rate' required>
+<input name='assessed_quantity' placeholder='Assessed quantity' required>
+<input name='assessed_rate' placeholder='Assessed rate' required>
+<input name='assessed_basis' placeholder='Assessment basis' required>
+<input name='evidence_reference' placeholder='Evidence reference' required>
 <label><input type='checkbox' name='confirm_sanity' value='1'>
-أؤكد القيمة حتى لو أكبر من 10 أضعاف العقد — confirm over 10x</label>
-<button>ضيف سطر إطالة — Add prolongation line</button></form>
+I confirm the value even if it is more than 10 times the contract — confirm over 10x</label>
+<button>Add prolongation line</button></form>
 <form method='post' action='/claim-events/{ev["id"]}/decide'>
-{_select("decision", [("granted", "مقبولة granted"), ("partly", "جزئيًا partly"), ("rejected", "مرفوضة rejected")])}
-<input name='eot_days_granted' placeholder='أيام معتمدة' required>
+{_select("decision", [("granted", "granted"), ("partly", "partly"), ("rejected", "rejected")])}
+<input name='eot_days_granted' placeholder='Granted days' required>
 <input name='decision_date' placeholder='YYYY-MM-DD' required>
-<input name='decision_reference' placeholder='مرجع القرار' required>
-<input name='certified_amount' placeholder='مبلغ معتمد'>
-<input name='certified_in_claim' placeholder='في مستخلص رقم'>
+<input name='decision_reference' placeholder='Decision reference' required>
+<input name='certified_amount' placeholder='Certified amount'>
+<input name='certified_in_claim' placeholder='In claim number'>
 <input name='certified_override_reason'
- placeholder='سبب مسمى لو المعتمد أعلى من المقيم'>
+ placeholder='Named reason if the certified amount is higher than the assessed amount'>
 <input name='eot_override_reason'
- placeholder='سبب مسمى لو الأيام المعتمدة أعلى من المطلوبة'>
-<button>سجل القرار — Record decision</button></form>
+ placeholder='Named reason if the granted days are higher than the claimed days'>
+<button>Record decision</button></form>
 <form method='post' action='/claim-events/{ev["id"]}/withdraw'>
-<input name='reason' placeholder='سبب السحب' required>
-<button class='secondary'>اسحب بسبب — Withdraw</button></form>
+<input name='reason' placeholder='Withdrawal reason' required>
+<button class='secondary'>Withdraw with a reason</button></form>
 <form method='post' action='/claim-events/{ev["id"]}/reopen'>
-<input name='reason' placeholder='حقيقة جديدة' required>
-<button class='secondary'>افتح تاني — Reopen</button></form>
+<input name='reason' placeholder='New fact' required>
+<button class='secondary'>Reopen</button></form>
 <p><small>{esc(ev["history"])}</small></p></div>""")
         body = f"""
-<h1>سجل المطالبات والإطالة — Claims &amp; prolongation register</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>الإخطار وميعاده: البرنامج بيحسب الأيام المنقضية وبيقول في الميعاد
-ولا متأخر، ومش بيقرر الاستحقاق. المصادر: SPD GCC 46/44.5/51
-وFAR 52.249-10(b) (إخطار كتابي خلال 10 أيام في بند FAR — الرقم اللي
-تدخله من عقدك هو اللي بيتحسب). حدود FAR لفروق الأسعار: 52.216-2
-و52.216-4 الزيادة المجمعة حدها 10% من سعر الوحدة الأصلي، و52.216-4
-مفيش تعديل لو صافي التغيير أقل من 3% من إجمالي قيمة العقد؛ الحد
-بيتسمى لما يضرب.</p>
-{"".join(blocks) or "<p>لسه مفيش مطالبات مسجلة.</p>"}
-<div class='card'><h2>مطالبة جديدة — New claim event</h2>
+<h1>Claims &amp; prolongation register</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Notice and its deadline: the program computes the elapsed days
+and says whether it is in time or late, and does not decide
+entitlement. Sources: SPD GCC 46/44.5/51
+and FAR 52.249-10(b) (written notice within 10 days in the FAR
+clause — the number you enter from your contract is the one
+computed). FAR limits for price differences: 52.216-2
+and 52.216-4 the aggregate increase is capped at 10% of the
+original unit price, and 52.216-4
+no adjustment if the net change is less than 3% of the total
+contract value; the limit is named when it is hit.</p>
+{"".join(blocks) or "<p>No claim events recorded yet.</p>"}
+<div class='card'><h2>New claim event</h2>
 <form method='post' action='/contracts/{contract_id}/claim-events'>
 <div class='grid'>
-<div><label>رقم المطالبة Number *</label><input name='number' required></div>
-<div><label>العنوان عربي Title AR</label><input name='title_ar'></div>
-<div><label>العنوان EN Title</label><input name='title_en'></div>
-<div><label>السبب Cause (من قائمتك)</label><input name='cause'></div>
-<div><label>بداية الحدث Event start *</label>
+<div><label>Number *</label><input name='number' required></div>
+<div><label>Title AR</label><input name='title_ar'></div>
+<div><label>Title EN</label><input name='title_en'></div>
+<div><label>Cause (from your list)</label><input name='cause'></div>
+<div><label>Event start *</label>
 <input name='event_start' placeholder='YYYY-MM-DD' required></div>
-<div><label>نهاية الحدث Event end</label>
+<div><label>Event end</label>
 <input name='event_end' placeholder='YYYY-MM-DD'></div>
-<div><label>تاريخ الإخطار Notice date</label>
+<div><label>Notice date</label>
 <input name='notice_date' placeholder='YYYY-MM-DD'></div>
-<div><label>مرجع الإخطار Notice reference</label>
+<div><label>Notice reference</label>
 <input name='notice_reference'></div>
-<div><label>ميعاد الإخطار بالأيام Window days (من عقدك)</label>
+<div><label>Notice window days (from your contract)</label>
 <input name='notice_window_days' inputmode='numeric'></div>
-<div><label>مدة إضافية مطلوبة EOT days claimed</label>
+<div><label>EOT days claimed</label>
 <input name='eot_days_claimed' inputmode='numeric'></div>
-<div><label>قاعدة مسماة لو الإخطار قبل الحدث
-Notice-before-event rule (من عقدك)</label>
+<div><label>Named rule if the notice is before the event
+Notice-before-event rule (from your contract)</label>
 <input name='notice_before_event_rule'></div>
-</div><button>سجل المطالبة — Record claim event</button></form></div>"""
-        return page("المطالبات والإطالة", body)
+</div><button>Record claim event</button></form></div>"""
+        return page("Claims and prolongation", body)
 
     def create_claim_event(self, contract_id: int, form: Form) -> Response:
         fields: dict[str, Any] = {

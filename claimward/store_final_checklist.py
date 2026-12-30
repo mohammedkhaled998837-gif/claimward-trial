@@ -39,20 +39,17 @@ def _final_checklist_blockers(self: Store, contract_id: int) -> dict[str, list[s
     advance = Decimal(summary.get("advance_balance", ZERO))
     blockers: dict[str, list[str]] = {}
     if outstanding > 0:
-        blockers["payments"] = [
-            f"unpaid certified amount {fmt(outstanding)} still outstanding — فيه مبلغ معتمد لسه ما اتدفعش"
-        ]
+        blockers["payments"] = [f"unpaid certified amount {fmt(outstanding)} still outstanding"]
     elif outstanding < 0:
-        blockers["payments"] = [f"overpaid by {fmt(-outstanding)} against certified net — المدفوع زيادة عن المعتمد"]
+        blockers["payments"] = [f"overpaid by {fmt(-outstanding)} against certified net"]
     if held != 0:
-        blockers["retention"] = [f"retention still held {fmt(held)} — المحتجز لسه ما اتصرفش"]
+        blockers["retention"] = [f"retention still held {fmt(held)}"]
     if advance != 0:
-        blockers["advance"] = [f"advance balance still owed {fmt(advance)} — رصيد الدفعة المقدمة لسه ما استردش"]
+        blockers["advance"] = [f"advance balance still owed {fmt(advance)}"]
     open_events = [ev for ev in self.list_claim_events(contract_id) if ev["status"] != "decided"]
     if open_events:
         blockers["claim_events"] = [
-            f"claim event {ev['number']} still {ev['status']} (not decided) — المطالبة لسه ما اتقررتش"
-            for ev in open_events
+            f"claim event {ev['number']} still {ev['status']} (not decided)" for ev in open_events
         ]
     return blockers
 
@@ -92,7 +89,7 @@ def _set_final_checklist_item(self: Store, contract_id: int, item_key: str, fiel
     pm_date = (fields.get("pm_response_date") or "").strip()
     errors = []
     if status not in ("open", "done", "not_applicable"):
-        errors.append("status must be chosen: open, done, or not_applicable — الحالة لازم تتختار")
+        errors.append("status must be chosen: open, done, or not_applicable")
     for label, value in (("recorded date", recorded), ("PM response date", pm_date)):
         if value:
             try:
@@ -110,13 +107,13 @@ def _set_final_checklist_item(self: Store, contract_id: int, item_key: str, fiel
         )
     if status == "done":
         if not evidence:
-            errors.append("evidence reference is required for done — مرجع الدليل مطلوب")
+            errors.append("evidence reference is required for done")
         if not recorded:
-            errors.append("recorded date is required for done — التاريخ مطلوب")
+            errors.append("recorded date is required for done")
     if status == "not_applicable" and not reason:
-        errors.append("reason is required for not-applicable — سبب عدم الانطباق مطلوب")
+        errors.append("reason is required for not-applicable")
     if status == "open" and not reason:
-        errors.append("reason is required to reopen — سبب إعادة الفتح مطلوب")
+        errors.append("reason is required to reopen")
     if pm_kind and pm_kind not in ("certificate", "corrections"):
         errors.append("PM response must be certificate or corrections")
     if bool(pm_kind) != bool(pm_date):
@@ -128,7 +125,7 @@ def _set_final_checklist_item(self: Store, contract_id: int, item_key: str, fiel
             errors.append(
                 f"cannot mark {item_key} {status} while a live "
                 f"blocker is open: {blocker}; settle it first, "
-                "nothing was recorded — البند ما يتمش والمانع مفتوح"
+                "nothing was recorded"
             )
     if errors:
         raise ValueError("; ".join(errors))

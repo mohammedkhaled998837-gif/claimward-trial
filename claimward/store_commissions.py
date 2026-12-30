@@ -42,19 +42,19 @@ if TYPE_CHECKING:
     from .store import Store
 
 KINDS = {
-    "commission": "commission — عمولة",
-    "gratuity": "gratuity — إكرامية",
-    "fee": "fee — أتعاب",
+    "commission": "commission",
+    "gratuity": "gratuity",
+    "fee": "fee",
 }
 
 STAGES = {
-    "bidding": "bidding process — عملية العطاء",
-    "execution": "execution of the Contract — تنفيذ العقد",
+    "bidding": "bidding process",
+    "execution": "execution of the Contract",
 }
 
 PAYMENT_STATES = {
-    "paid": "paid — اتدفعت",
-    "to_be_paid": "to be paid — لسه هتتدفع",
+    "paid": "paid",
+    "to_be_paid": "to be paid",
 }
 
 

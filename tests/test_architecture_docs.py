@@ -1,7 +1,7 @@
 """Architecture/observability documentation guard.
 
-The architecture chapter (docs/architecture-and-observability.md,
-with the Arabic text in docs/README.ar.md) must describe the observability the program really
+The architecture chapter (docs/architecture-and-observability.md)
+must describe the observability the program really
 has — health, metrics, structured logs, and local in-process error
 tracking — and must not claim an external error-tracking service.
 """
@@ -12,18 +12,13 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HEADING = "## المعمارية والمراقبة — Architecture and observability"
 EN_HEADING = "# Architecture and observability"
 
 
 def chapter_text() -> str:
     english = (ROOT / "docs" / "architecture-and-observability.md").read_text(encoding="utf-8")
-    arabic = (ROOT / "docs" / "README.ar.md").read_text(encoding="utf-8")
     assert english.count(EN_HEADING) == 1
-    assert arabic.count(HEADING) == 1
-    english_section = english.split(EN_HEADING, 1)[1]
-    arabic_section = arabic.split(HEADING, 1)[1].split("\n## ", 1)[0]
-    return english_section + arabic_section
+    return english.split(EN_HEADING, 1)[1]
 
 
 class ArchitectureDocsTest(unittest.TestCase):
@@ -48,12 +43,11 @@ class ArchitectureDocsTest(unittest.TestCase):
             "claimward_unexpected_errors_by_type_total",
             "claimward_database_up",
             "claimward_process_uptime_seconds",
-            "آخر 50",
-            "the last 50",
+            "the last 50 unexpected errors",
             "no external service",
-            "من غير خدمة خارجية",
+            "no exception\n  message, form contents, or record name",
             "exception type only",
-            "بنوع الاستثناء بس",
+            "reset when the process restarts",
         ):
             self.assertIn(needle, section)
         # No external error-tracking service is used; do not claim one.

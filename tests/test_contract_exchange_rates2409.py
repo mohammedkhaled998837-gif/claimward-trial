@@ -15,6 +15,7 @@ from claimward.store import Store
 from claimward.web import App
 from tests.test_web_day import CONTRACT_FORM
 
+# Arabic stays: this is user-entered currency data, not program text.
 EGP = "جنيه مصري EGP"
 
 

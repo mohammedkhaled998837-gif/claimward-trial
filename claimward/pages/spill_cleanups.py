@@ -13,23 +13,23 @@ _CORRECT_FIELDS = ENTRY_FIELDS[2:]
 
 def _spill_inputs() -> str:
     return """
-<div><label>المادة المنسكبة Material spilled *</label>
+<div><label>Material spilled *</label>
 <input name='material_spilled' required></div>
-<div><label>المكان Location *</label>
+<div><label>Location *</label>
 <input name='location' required></div>
-<div><label>الكمية زي ما اتكتبت Amount as typed *</label>
+<div><label>Amount as typed *</label>
 <input name='amount' required></div>
-<div><label>الإجراءات المتاخدة Actions taken *</label>
+<div><label>Actions taken *</label>
 <input name='actions_taken' required></div>
-<div><label>التخلص من المادة Material disposal *</label>
+<div><label>Material disposal *</label>
 <input name='material_disposal' required></div>
-<div><label>التلوث Contamination *</label>
+<div><label>Contamination *</label>
 <select name='contamination' required>
-<option value=''>اختر — choose</option>
-<option value='water'>تلوث مية — water contamination</option>
-<option value='soil'>تلوث تربة — soil contamination</option>
-<option value='water_and_soil'>مية وتربة — water and soil</option>
-<option value='no_contamination'>مفيش تلوث مية أو تربة — no water or soil contamination</option>
+<option value=''>choose</option>
+<option value='water'>water contamination</option>
+<option value='soil'>soil contamination</option>
+<option value='water_and_soil'>water and soil</option>
+<option value='no_contamination'>no water or soil contamination</option>
 </select></div>"""
 
 
@@ -42,64 +42,59 @@ class SpillCleanupsMixin(PageHost):
         totals = self.store.spill_cleanups_totals(contract_id)
         blocks = [self._spill_cleanups_block(row) for row in rows]
         body = f"""
-<h1>تنظيف الانسكابات — Spill clean-ups</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتشمل، تحت إجراءات التخفيف البيئية
-ومشاكلها: تنظيف الانسكابات إن وجدت: المادة المنسكبة
-والمكان والكمية والإجراءات المتاخدة والتخلص من المادة
-(كل الانسكابات اللي بتسبب تلوث مية أو تربة تتبلغ)
-(Appendix B(m)(v)). كل سجل تنظيف انسكاب واحد: المرجع
-وفترة التقرير والمادة والمكان والكمية زي ما اتكتبت
-(مفيش وحدة أو تحويل بيتخترع) والإجراءات والتخلص
-بيتكتبوا زي ما هما. التلوث صريح من غير افتراضي: مية،
-تربة، مية وتربة، أو مفيش تلوث مية أو تربة وبيتمسّى
-كده ضد البند.
-المصدر: World Bank SPD Small Works Appendix B(m)(v)
-(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
-(Progress reports give, under environmental mitigations
-and issues, spill clean-ups, if any: material spilled,
-location, amount, actions taken, material disposal
-(report all spills that result in water or soil
-contamination), Appendix B(m)(v).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>تلوث مية Water</th>
-<th>تلوث تربة Soil</th><th>مية وتربة Water and soil</th>
-<th>مفيش تلوث No contamination</th></tr>
+<h1>Spill clean-ups</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports include, under environmental
+mitigation measures and their issues: spill clean-ups, if
+any: the material spilled, the location, the amount, the
+actions taken, and the disposal of the material (all
+spills that cause water or soil contamination are
+reported) (Appendix B(m)(v)). Each record is one spill
+clean-up: the reference, the reporting period, the
+material, the location, and the amount as typed (no unit
+or conversion is invented), and the actions and disposal
+are written as they are. Contamination is explicit with no
+default: water, soil, water and soil, or no water or soil
+contamination, and it is named as such against the clause.
+Source: World Bank SPD Small Works Appendix B(m)(v)
+(&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).</p>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Water</th>
+<th>Soil</th><th>Water and soil</th>
+<th>No contamination</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["water"]}</td>
 <td class='num'>{totals["soil"]}</td>
 <td class='num'>{totals["water_and_soil"]}</td>
 <td class='num'>{totals["no_contamination"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات تنظيف انسكابات — no spill clean-up records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no spill clean-up records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/spill-cleanups'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
 {_spill_inputs()}
 </div>
-<button>سجل — Record spill clean-up</button></form></div>"""
-        return page("تنظيف الانسكابات", body)
+<button>Record spill clean-up</button></form></div>"""
+        return page("Spill clean-ups", body)
 
     def _spill_cleanups_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
-<p>فترة التقرير Reporting period: {esc(row["reporting_period"])}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(spill_cleanups_standing(row))}</strong></p>
+<p>Reporting period: {esc(row["reporting_period"])}<br>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(spill_cleanups_standing(row))}</strong></p>
 <form method='post' action='/spill-cleanups/{row["id"]}/correct'>
 <div class='grid'>
 {_spill_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح الانسكاب — Correct spill clean-up</button></form>
+<button class='secondary'>Correct spill clean-up</button></form>
 <form method='post' action='/spill-cleanups/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

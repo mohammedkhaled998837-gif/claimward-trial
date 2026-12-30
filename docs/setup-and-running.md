@@ -12,7 +12,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m claimward
 ```
 
-`GET /healthz` يرد `{"status": "ok", "database": "ok"}`.
+`GET /healthz` answers `{"status": "ok", "database": "ok"}`.
 Source: <https://www.w3.org/TR/WCAG21/#contrast-minimum>
 
 Then open <http://127.0.0.1:8762>. Override the port with
@@ -49,7 +49,7 @@ is refused by name, nothing is saved, and you retry from the screen.
 
 ## Requirements and first command
 
-`requirements.lock`، ثم `.venv/bin/python -m claimward`
+`requirements.lock`, then `.venv/bin/python -m claimward`
 
 Python 3.10 or newer is required (CI checks 3.10, 3.11 and
 3.12). The first thing a new user types, from the program
@@ -71,7 +71,7 @@ package, the first command `claimward --help` prints usage and
   with devcontainer support; `.devcontainer/devcontainer.json`
   provides Python 3.12, installs both lock files into `.venv`,
   and forwards port 8762.)
-  بعض `.venv/bin/pip install -r requirements.lock -r requirements-dev.lock`
+  Some setups use `.venv/bin/pip install -r requirements.lock -r requirements-dev.lock`
   (For development, the full-test environment installs both locks
   together: `.venv/bin/pip install -r requirements.lock -r requirements-dev.lock`,
   then run the tests as in the Tests section below; the dev lock
@@ -79,7 +79,7 @@ package, the first command `claimward --help` prints usage and
   `openpyxl`, `et-xmlfile` and `structlog` at the same versions as
   the runtime lock, since the tests import them.)
 
-(`CLAIMWARD_HOST` و`CLAIMWARD_PORT` و`CLAIMWARD_DB`)،
+(`CLAIMWARD_HOST`, `CLAIMWARD_PORT` and `CLAIMWARD_DB`),
 (Those three variables are the only ones the
 program reads; they are documented with their defaults in
 `.env.example`, and there is no hidden fourth one.)
@@ -107,3 +107,10 @@ must pass CI first. Updating a dependency by hand means: change
 the pinned version in `pyproject.toml`, bring all three lock files
 to the same versions, run `pip-audit -r requirements.lock` and
 the tests, then merge.
+On Windows, the same three steps use `py -3.12 -m venv .venv`,
+`.venv\Scripts\pip install -r requirements.lock`, and
+`.venv\Scripts\python -m claimward`, as shown above.
+
+- **Docker Compose**: run `docker compose up --build`, then open
+  <http://127.0.0.1:8762>. The database sits on the volume named
+  `claimward-data`, so it survives rebuilding the container.

@@ -34,7 +34,6 @@ def target_authority_problem(raw_path: str, host: str) -> str | None:
     if parsed.scheme not in ("", "http") or parsed.netloc.lower() != host.strip().lower():
         shown = f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme else f"//{parsed.netloc}"
         return (
-            f"سلطة عنوان الطلب ({shown}) مختلفة عن Host — "
             f"request-target authority ({shown}) does not match the "
             "Host header; send the ordinary path on this local "
             "address; nothing was saved"
@@ -101,11 +100,7 @@ class WebSecurityMixin:
         if len(values) < 2 or (not identical_too and len(set(values)) < 2):
             return None
         shown = ", ".join(repr(value[:80]) for value in values)
-        return (
-            f"ترويسة {name.capitalize()} وصلت أكتر من مرة ({shown}) — "
-            f"duplicate {name.capitalize()} header ({shown}): send it once; "
-            "nothing was saved"
-        )
+        return f"duplicate {name.capitalize()} header ({shown}): send it once; nothing was saved"
 
     @classmethod
     def _foreign_host_problem(cls, headers: dict[str, Any] | None) -> str | None:
@@ -127,7 +122,7 @@ class WebSecurityMixin:
             # HTTP/1.1 requires exactly one Host field line (RFC
             # 9112 section 3.2); a request without one, or with an
             # empty one, is not a local request read generously.
-            return "ترويسة Host ناقصة أو فاضية — missing or empty Host header: send exactly one Host; nothing was saved"
+            return "missing or empty Host header: send exactly one Host; nothing was saved"
         match = re.fullmatch(r"(127\.0\.0\.1|localhost|\[::1\])(?::(\d+))?", host, re.IGNORECASE)
         if not match or (match.group(2) is not None and not 1 <= int(match.group(2)) <= 65535):
             return f"foreign Host rejected: {host}"
@@ -178,10 +173,7 @@ class WebSecurityMixin:
         parameter and its conflicting values instead of silently
         keeping the first and discarding the rest.  A repeat
         carrying the identical value is unambiguous."""
-        if kind == "query":
-            arabic, english = "معامل الرابط", "query parameter"
-        else:
-            arabic, english = "الخانة", "field"
+        english = "query parameter" if kind == "query" else "field"
         errors: list[str] = []
         for name, values in (form or {}).items():
             if not isinstance(values, list) or len(values) < 2:
@@ -193,8 +185,7 @@ class WebSecurityMixin:
             if len(distinct) > 1:
                 shown = ", ".join(repr(str(value)[:60]) for value in distinct)
                 errors.append(
-                    f"{arabic} {name} وصلت أكتر من مرة بقيم مختلفة "
-                    f"({shown}) — {english} {name} was sent more than "
+                    f"{english} {name} was sent more than "
                     f"once with different values ({shown}); send it "
                     f"once with the one value meant; nothing was saved"
                 )

@@ -31,24 +31,13 @@ class ClaimSubmitMixin(PageHost):
         try:
             _, result = self.compute_for_claim(claim)
         except Exception as exc:
-            return [
-                "حساب المستخلص فشل، فمقارنة كشوف الحصر واقفة: "
-                f"{exc} — claim calculation failed ({exc}); "
-                f"nothing was {action}."
-            ]
+            return [f"claim calculation failed ({exc}); nothing was {action}."]
         errors = []
         for line in result["lines"]:
             total = totals.get(line["item_id"])
             if total is not None and total != line["current_qty"]:
                 errors.append(
-                    f"كشوف حصر البند {line['code']} مجموعها "
-                    f"{fmt_qty(total)} {line['unit']}، وكمية "
-                    f"المستخلص الحالية للبند "
-                    f"{fmt_qty(line['current_qty'])} {line['unit']} — "
-                    "الدليل والفلوس مش متطابقين. صلّح الكمية أو "
-                    "الكشوف، ولو الفرق مقصود (جزء بس اتحصر، أو "
-                    "اتقاس أكتر من المطلوب) علّم "
-                    "confirm_sheet_mismatch صراحة. Measurement "
+                    "Measurement "
                     f"sheets for item {line['code']} total "
                     f"{fmt_qty(total)} {line['unit']} but the claim's "
                     f"current quantity is "
@@ -77,9 +66,6 @@ class ClaimSubmitMixin(PageHost):
         if revised_value <= 0 or abs(manual) <= revised_value or _first(form or {}, "confirm_sanity") == "1":
             return []
         return [
-            f"مبلغ فروق الأسعار اليدوي {fmt(manual)} أكبر من قيمة "
-            f"العقد المعدّلة كلها {fmt(revised_value)} — راجع "
-            "الأصفار، ولو المبلغ صحيح أكّد صراحة confirm_sanity. "
             f"Manual price adjustment {fmt(manual)} exceeds the "
             f"whole revised contract value {fmt(revised_value)}; "
             "check extra zeros or confirm_sanity explicitly. "
@@ -89,11 +75,9 @@ class ClaimSubmitMixin(PageHost):
     def submit_claim(self, claim_id: int, form: Form | None = None) -> Response:
         claim = self.store.get_claim(claim_id)
         if not claim:
-            return error_page(
-                [f"المستخلص {claim_id} غير موجود — claim {claim_id} not found; nothing was submitted"], status=404
-            )
+            return error_page([f"claim {claim_id} not found; nothing was submitted"], status=404)
         if claim["status"] != "draft":
-            return error_page(["المستخلص مش مسودة"], f"/claims/{claim_id}")
+            return error_page(["The claim is not a draft"], f"/claims/{claim_id}")
         claimed = self._snapshot(claim, "claimed") or {}
         contract = claimed.get("meta", {}).get("contract_snapshot") or self.store.get_contract(claim["contract_id"])
         self._ensure_defect_deduction_lines(claim)
@@ -126,16 +110,11 @@ class ClaimSubmitMixin(PageHost):
         errors += self._claim_delay_errors(claim, contract)
         if not (claim.get("prepared_by") or "").strip():
             errors.append(
-                "اسم مهندس المكتب الفني اللي أعدّ المستخلص مطلوب — "
                 "prepared_by (the engineer who prepared this claim) is "
                 "required; enter it on the draft. Nothing was submitted."
             )
         if not (claim.get("consultant_name") or "").strip():
-            errors.append(
-                "اسم استشاري المالك على المستخلص مطلوب — "
-                "consultant_name is required; enter it on the draft. "
-                "Nothing was submitted."
-            )
+            errors.append("consultant_name is required; enter it on the draft. Nothing was submitted.")
         errors += self._negative_correction_errors(
             contract,
             self.store.claim_quantities(claim_id),
@@ -151,8 +130,7 @@ class ClaimSubmitMixin(PageHost):
             # sanity guard below and submit unchecked figures.
             gross_current = None
             errors.append(
-                "حساب المستخلص فشل، فالتقديم واقف لحد ما الحساب "
-                f"يتصلّح: {exc} — claim calculation failed ({exc}); "
+                f"claim calculation failed ({exc}); "
                 "submission is refused until the figures compute, "
                 "nothing was submitted."
             )
@@ -163,19 +141,12 @@ class ClaimSubmitMixin(PageHost):
             and gross_current > revised_value * 10
             and _first(form or {}, "confirm_sanity") != "1"
         ):
-            errors.append(
-                f"قيمة المستخلص {fmt(gross_current)} أكبر من 10 أضعاف "
-                f"قيمة العقد {fmt(revised_value)} — راجع الأصفار، ولو "
-                "صحيحة أكّد صراحة confirm_sanity. Claim gross exceeds "
-                "10x contract value; confirm explicitly. Nothing submitted."
-            )
+            errors.append("Claim gross exceeds 10x contract value; confirm explicitly. Nothing submitted.")
         errors += self._manual_price_sanity_errors(claim, revised_value, form, "submitted")
         submitted_date = _first(form or {}, "submitted_date").strip()
         if not submitted_date:
             errors.append(
-                "تاريخ التقديم المسجل مطلوب — submitted_date is "
-                "required; record the date the claim was actually "
-                "submitted. Nothing was submitted."
+                "submitted_date is required; record the date the claim was actually submitted. Nothing was submitted."
             )
         else:
             try:
@@ -185,8 +156,6 @@ class ClaimSubmitMixin(PageHost):
             else:
                 if submitted_date < claim["period_from"]:
                     errors.append(
-                        f"تاريخ التقديم المسجل {submitted_date} قبل "
-                        f"بداية فترة المستخلص {claim['period_from']} — "
                         f"submitted_date {submitted_date} is before the "
                         f"claim period start {claim['period_from']}; "
                         "correct the recorded date. Nothing was "
@@ -195,9 +164,7 @@ class ClaimSubmitMixin(PageHost):
         missing = self._missing_quantity_codes(claim)
         if missing and _first(form or {}, "confirm_no_work") != "1":
             errors.append(
-                f"بنود كميتها مش مدخلة: {', '.join(missing)} — اكتب "
-                f"كميتها (0 لو مفيش شغل الشهر ده) أو أكّد إنها من غير "
-                f"شغل عند التقديم. Quantities not entered for items "
+                f"Quantities not entered for items "
                 f"{', '.join(missing)}; enter them (0 for no work) or "
                 f"confirm no work. Nothing was submitted."
             )
@@ -208,10 +175,6 @@ class ClaimSubmitMixin(PageHost):
         if result["summary"]["ld_this"] < 0 and not (claim.get("delay_days_reason") or "").strip():
             return error_page(
                 [
-                    f"المستخلص ده بيرجّع {fmt(-result['summary']['ld_this'])} "
-                    f"{contract['currency']} من غرامة تأخير اتخصمت واعتمدت "
-                    f"قبل كده من غير سبب مكتوب — اكتب سبب التصحيح (مدّ "
-                    f"معتمد EOT مثلًا) في خانة سبب تصحيح أيام التأخير. "
                     f"This claim refunds "
                     f"{fmt(-result['summary']['ld_this'])} of delay damages "
                     f"already deducted, with no written reason; nothing was "
@@ -225,8 +188,6 @@ class ClaimSubmitMixin(PageHost):
         ):
             return error_page(
                 [
-                    "المستخلص ده بيقلل مكافأة إنهاء مبكر اعتمدت قبل كده من غير سبب "
-                    "تصحيح مكتوب — اكتب السبب في خانة سبب تصحيح أيام التأخير/المكافأة. "
                     "This claim reduces an already-certified early-completion bonus "
                     "with no written correction reason; nothing was submitted."
                 ],
@@ -246,11 +207,9 @@ class ClaimSubmitMixin(PageHost):
     def certify_claim(self, claim_id: int, form: Form | None = None) -> Response:
         claim = self.store.get_claim(claim_id)
         if not claim:
-            return error_page(
-                [f"المستخلص {claim_id} غير موجود — claim {claim_id} not found; nothing was certified"], status=404
-            )
+            return error_page([f"claim {claim_id} not found; nothing was certified"], status=404)
         if claim["status"] != "submitted":
-            return error_page(["الاعتماد بعد التقديم — submit before certifying"], f"/claims/{claim_id}")
+            return error_page(["submit before certifying"], f"/claims/{claim_id}")
         claimed = self._snapshot(claim, "claimed") or {}
         contract = claimed.get("meta", {}).get("contract_snapshot") or self.store.get_contract(claim["contract_id"])
         errors = self._sequence_errors(claim)
@@ -291,7 +250,7 @@ class ClaimSubmitMixin(PageHost):
         certificate_date = _first(form or {}, "certificate_date").strip()
         if not certificate_date:
             errors.append(
-                "تاريخ الشهادة المسجل مطلوب — certificate_date is "
+                "certificate_date is "
                 "required; payment due is counted from the recorded "
                 "certificate date, never from a button press. "
                 "Nothing was certified."
@@ -305,8 +264,6 @@ class ClaimSubmitMixin(PageHost):
                 recorded_submitted = claim.get("submitted_date") or ""
                 if recorded_submitted and certificate_date < recorded_submitted:
                     errors.append(
-                        f"تاريخ الشهادة المسجل {certificate_date} قبل "
-                        f"تاريخ التقديم المسجل {recorded_submitted} — "
                         f"certificate_date {certificate_date} is before "
                         f"the recorded submitted_date "
                         f"{recorded_submitted}; correct the recorded "
@@ -323,10 +280,7 @@ class ClaimSubmitMixin(PageHost):
         if result["summary"]["ld_this"] < 0 and not (claim.get("delay_days_reason") or "").strip():
             return error_page(
                 [
-                    f"المستخلص ده بيرجّع {fmt(-result['summary']['ld_this'])} "
-                    f"{contract['currency']} من غرامة تأخير اتخصمت واعتمدت "
-                    f"قبل كده من غير سبب مكتوب — اكتب سبب التصحيح (مدّ "
-                    f"معتمد EOT مثلًا) قبل الاعتماد. This claim refunds "
+                    f"This claim refunds "
                     f"{fmt(-result['summary']['ld_this'])} of delay damages "
                     f"already deducted, with no written reason; nothing was "
                     f"certified."
@@ -339,8 +293,7 @@ class ClaimSubmitMixin(PageHost):
         ):
             return error_page(
                 [
-                    "المستخلص ده بيقلل مكافأة إنهاء مبكر اعتمدت قبل كده من غير سبب "
-                    "تصحيح مكتوب — اكتب السبب قبل الاعتماد. This claim reduces an "
+                    "This claim reduces an "
                     "already-certified early-completion bonus with no written "
                     "correction reason; nothing was certified."
                 ],
@@ -353,10 +306,6 @@ class ClaimSubmitMixin(PageHost):
         if net_current < 0 and _first(form or {}, "confirm_negative_net") != "1":
             return error_page(
                 [
-                    f"صافي المستخلص المعتمد سالب {fmt(net_current)} "
-                    f"{contract['currency']} — الخصم أكبر من قيمة "
-                    "المستخلص. راجع الخصم، ولو الصافي السالب مقصود "
-                    "علّم confirm_negative_net في نموذج الاعتماد. "
                     f"Certified net is negative ({fmt(net_current)}); "
                     "confirm_negative_net explicitly or correct the "
                     "deduction. Nothing was certified."
@@ -383,12 +332,6 @@ class ClaimSubmitMixin(PageHost):
             if paid_on_original > net_current and _first(form or {}, "confirm_overpaid") != "1":
                 return error_page(
                     [
-                        f"اتدفع {fmt(paid_on_original)} "
-                        f"{contract['currency']} على النسخة الأصلية، "
-                        f"والصافي المصحح {fmt(net_current)} بس — يعني "
-                        f"مدفوع زيادة {fmt(paid_on_original - net_current)} "
-                        "مستحق الرد. راجع الكميات، ولو التصحيح مقصود "
-                        "علّم confirm_overpaid في نموذج الاعتماد. "
                         f"Already paid {fmt(paid_on_original)} against "
                         f"the original; the corrected net is "
                         f"{fmt(net_current)}, overpaid by "
@@ -401,7 +344,7 @@ class ClaimSubmitMixin(PageHost):
         negative = [line["code"] for line in result["lines"] if line["cum_qty"] < 0]
         if negative:
             return error_page(
-                [f"خصم الكمية عدّى الكمية المطلوبة في بنود: {', '.join(negative)} — deduction exceeds claimed quantity"],
+                [f"deduction exceeds claimed quantity in items: {', '.join(negative)}"],
                 f"/claims/{claim_id}",
             )
         try:

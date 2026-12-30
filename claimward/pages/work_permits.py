@@ -13,14 +13,14 @@ _CORRECT_FIELDS = ENTRY_FIELDS[3:]
 
 def _actions_inputs() -> str:
     return """
-<div><label>حالة الإجراءات Actions state *</label>
+<div><label>Actions state *</label>
 <select name='actions_state' required>
-<option value=''>اختر — choose</option>
-<option value='actions_taken'>اتاخدت إجراءات للي لسه ما اتستلمش — actions taken for those not received</option>
-<option value='not_yet'>الإجراءات لسه ما اتسجلتش — actions not yet recorded</option>
-<option value='all_received'>كل المطلوب اتستلم — all required received</option>
+<option value=''>choose</option>
+<option value='actions_taken'>actions taken for those not received</option>
+<option value='not_yet'>actions not yet recorded</option>
+<option value='all_received'>all required received</option>
 </select></div>
-<div><label>الإجراءات المتاخدة Actions taken</label>
+<div><label>Actions taken</label>
 <input name='actions_taken'></div>"""
 
 
@@ -33,30 +33,34 @@ class WorkPermitsMixin(PageHost):
         totals = self.store.work_permit_totals(contract_id)
         blocks = [self._work_permit_block(row) for row in rows]
         body = f"""
-<h1>تصاريح العمل — Work permits</h1>
-<p><a href='/contracts/{contract_id}'>← العقد Contract</a></p>
-<p>تقارير التقدم بتشمل حالة كل التصاريح والاتفاقات: تصاريح العمل
-عددها المطلوب وعددها المستلم والإجراءات المتاخدة للي لسه ما
-اتستلمش (Appendix B(d)(i)). كل سجل فترة تقرير واحدة: المرجع
-وفترة التقرير بيتكتبوا زي ما هما، والعدد المطلوب والعدد
-المستلم أعداد صحيحة زي ما اتكتبت (المطلوب واحد على الأقل
-والمستلم من صفر للمطلوب، والمستلم فوق المطلوب بيترفض
-بالاسم)، واللي لسه ما اتستلمش بيتحسب المطلوب ناقص المستلم
-ومفيش حاجة بتتخترع. حالة الإجراءات صريحة من غير افتراضي:
-اتاخدت إجراءات بنصها وبتقف بس طول ما فيه تصاريح لسه؛ أو
-الإجراءات لسه ما اتسجلتش من غير نص وبتتمسّى كده ضد البند
-والبند ما قالش فترة فمفيش فترة بتتخترع؛ أو كل المطلوب اتستلم
-من غير نص وبتقف بس لما اللي لسه صفر.
-المصدر: World Bank SPD Small Works Appendix B(d)(i)
+<h1>Work permits</h1>
+<p><a href='/contracts/{contract_id}'>← Contract</a></p>
+<p>Progress reports include the status of all permits and
+agreements: work permits, the number required, the number
+received and the actions taken for those not yet received
+(Appendix B(d)(i)). Each record is one reporting period: the
+reference and reporting period are written as they are, and
+the number required and number received are whole numbers as
+written (required at least one and received from zero to the
+required number, and received above required is rejected by
+name), and those not yet received are calculated as required
+minus received and nothing is invented. The actions state is
+explicit with no default: actions taken, with its text, and
+it stands only while there are still permits outstanding; or
+actions not yet recorded, with no text, and it is named as
+such against the clause and the clause did not state a period
+so no period is invented; or all required received, with no
+text, and it stands only when those outstanding are zero.
+Source: World Bank SPD Small Works Appendix B(d)(i)
 (&lt;https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt&gt;).
 (Progress reports include the status of all permits and
 agreements: work permits — number required, number received,
 actions taken for those not received, Appendix B(d)(i).)</p>
-<div class='card'><h2>الإجماليات — Totals</h2>
-<table><tr><th>واقفة Standing</th><th>مطلوب Required</th>
-<th>مستلم Received</th><th>لسه Not received</th>
-<th>كلها اتستلمت All received</th><th>إجراءات Actions taken</th>
-<th>لسه Not yet recorded</th></tr>
+<div class='card'><h2>Totals</h2>
+<table><tr><th>Standing</th><th>Required</th>
+<th>Received</th><th>Not received</th>
+<th>All received</th><th>Actions taken</th>
+<th>Not yet recorded</th></tr>
 <tr><td class='num'>{totals["standing"]}</td>
 <td class='num'>{totals["required"]}</td>
 <td class='num'>{totals["received"]}</td>
@@ -64,43 +68,41 @@ actions taken for those not received, Appendix B(d)(i).)</p>
 <td class='num'>{totals["all_received"]}</td>
 <td class='num'>{totals["actions_taken"]}</td>
 <td class='num'>{totals["not_yet"]}</td></tr></table></div>
-{"".join(blocks) or "<p>لسه مفيش سجلات تصاريح عمل — no work permits records yet.</p>"}
-<div class='card'><h2>سجل جديد — New record</h2>
+{"".join(blocks) or "<p>no work permits records yet.</p>"}
+<div class='card'><h2>New record</h2>
 <form method='post' action='/contracts/{contract_id}/work-permits'>
 <div class='grid'>
-<div><label>المرجع Reference *</label><input name='reference' required></div>
-<div><label>فترة التقرير Reporting period *</label>
+<div><label>Reference *</label><input name='reference' required></div>
+<div><label>Reporting period *</label>
 <input name='reporting_period' required></div>
-<div><label>العدد المطلوب Number required *</label>
+<div><label>Number required *</label>
 <input name='number_required' required></div>
-<div><label>العدد المستلم Number received *</label>
+<div><label>Number received *</label>
 <input name='number_received' required></div>
 {_actions_inputs()}
 </div>
-<button>سجل — Record work permits</button></form></div>"""
-        return page("تصاريح العمل", body)
+<button>Record work permits</button></form></div>"""
+        return page("Work permits", body)
 
     def _work_permit_block(self, row: dict[str, Any]) -> str:
         action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = (
-            "الغِ السجل بسبب — Cancel entry" if action_name == "cancel" else "استرجع السجل بسبب — Restore entry"
-        )
+        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
-<p>المطلوب Required: {row["number_required"]}، المستلم
+<p>Required: {row["number_required"]},
 Received: {row["number_received"]}<br>
-الحالة Status: <strong>{esc(row["status"])}</strong><br>
-الوضع Standing: <strong>{esc(work_permit_standing(row))}</strong></p>
+Status: <strong>{esc(row["status"])}</strong><br>
+Standing: <strong>{esc(work_permit_standing(row))}</strong></p>
 <form method='post' action='/work-permits/{row["id"]}/correct'>
 <div class='grid'>
-<div><label>العدد المستلم Number received *</label>
+<div><label>Number received *</label>
 <input name='number_received' required></div>
 {_actions_inputs()}
-<div><label>سبب التصحيح Reason *</label><input name='reason' required></div>
+<div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>صحح المستلم والإجراءات — Correct received and actions</button></form>
+<button class='secondary'>Correct received and actions</button></form>
 <form method='post' action='/work-permits/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='السبب Reason' required>
+<input name='reason' placeholder='Reason' required>
 <button class='secondary'>{action_label}</button></form>
 <p><small>{esc(row["history"])}</small></p></div>"""
 

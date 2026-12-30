@@ -43,7 +43,7 @@ class WeekFiveBackupPrintTest(WeekFiveTest):
                 self.assertIn(total, html)
                 # Paper is dated, screen is not cluttered: the line is
                 # print-only and names today's date.
-                self.assertIn(f"class='printonly'>طُبع في — Printed on {today}", html)
+                self.assertIn(f"class='printonly'>Printed on {today}", html)
                 self.assertRegex(html, r"\.printonly\{display:none\}")
                 self.assertRegex(html, r"@media print\{.*?\.printonly\{display:block")
                 self.assertRegex(html, r"@media print\{.*?form\{display:none\}")

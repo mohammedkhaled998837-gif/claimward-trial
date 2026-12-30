@@ -58,11 +58,7 @@ class WithholdingsMixin(StoreHost):
     ) -> int | None:
         claim = self.get_claim(claim_id)
         if not claim or claim["status"] != "submitted":
-            raise ValueError(
-                "حجز مبلغ يتسجل على مستخلص مقدّم ولسه ما اعتمدش — "
-                "withholding is recorded on a submitted, uncertified "
-                "claim; nothing was recorded"
-            )
+            raise ValueError("withholding is recorded on a submitted, uncertified claim; nothing was recorded")
         errors = [
             e
             for e in (
@@ -73,25 +69,17 @@ class WithholdingsMixin(StoreHost):
             if e
         ]
         if obligation_kind not in WITHHOLDING_KINDS:
-            errors.append(
-                "نوع الالتزام لازم يختار صراحة — choose the obligation "
-                "kind (GCC 44.7, 44.8, 44.9 or a named other); "
-                "nothing is preselected"
-            )
+            errors.append("choose the obligation kind (GCC 44.7, 44.8, 44.9 or a named other); nothing is preselected")
         if obligation_kind == "other" and not obligation_name.strip():
-            errors.append(
-                "الالتزام الآخر لازم يتسمى — a withholding under 'other' must name the obligation it is held for"
-            )
+            errors.append("a withholding under 'other' must name the obligation it is held for")
         if not reason.strip():
-            errors.append("سبب الحجز لازم يتكتب — a withholding needs a written reason")
+            errors.append("a withholding needs a written reason")
         if not release_condition.strip():
             errors.append(
-                "شرط الإفراج لازم يتكتب — a withholding needs its "
-                "release condition: what must be performed for the "
-                "money to come back"
+                "a withholding needs its release condition: what must be performed for the money to come back"
             )
         if Decimal(amount) <= 0:
-            errors.append("مبلغ الحجز لازم يكون أكبر من صفر — withholding amount must be more than zero")
+            errors.append("withholding amount must be more than zero")
         if errors:
             raise ValueError("; ".join(errors))
         for row in self.list_withholdings(claim["contract_id"]):
@@ -105,8 +93,7 @@ class WithholdingsMixin(StoreHost):
                 and identity_key(row["release_condition"]) == identity_key(release_condition)
             ):
                 raise ValueError(
-                    "نفس الحجز مسجل أصلًا على المستخلص ده — the same "
-                    "withholding (amount, obligation, reason and "
+                    "the same withholding (amount, obligation, reason and "
                     "release condition) is already recorded on this "
                     "claim; recording it again would hold the money "
                     "twice. Add a distinguishing reference to the "
@@ -134,9 +121,7 @@ class WithholdingsMixin(StoreHost):
         claim = self.get_claim(claim_id)
         row = self.get_withholding(withholding_id)
         if not claim or not row or row["contract_id"] != claim["contract_id"]:
-            raise ValueError(
-                "الحجز مش من العقد ده — this withholding does not belong to this claim's contract; nothing was changed"
-            )
+            raise ValueError("this withholding does not belong to this claim's contract; nothing was changed")
         return claim, row
 
     def withdraw_withholding(self, claim_id: int, withholding_id: int) -> None:
@@ -145,8 +130,7 @@ class WithholdingsMixin(StoreHost):
         claim, row = self._withholding_for_action(claim_id, withholding_id)
         if claim["status"] != "submitted" or claim["number"] != row["claim_number"] or row["status"] != "held":
             raise ValueError(
-                "الحجز يتلغي من مستخلصه المقدّم قبل الاعتماد بس — a "
-                "withholding is withdrawn only from its own submitted "
+                "a withholding is withdrawn only from its own submitted "
                 "claim before certification; after certification the "
                 "way back is a release in a later claim. Nothing was "
                 "changed"
@@ -163,9 +147,8 @@ class WithholdingsMixin(StoreHost):
                 reason_too_long("withholding release note", release_note),
                 None
                 if release_note.strip()
-                else "فعل الإفراج لازم يتسمى — a release needs the named act: "
-                "what was performed, with its evidence reference",
-                None if release_date.strip() else "تاريخ الإفراج المسجل مطلوب — release_date is required",
+                else "a release needs the named act: what was performed, with its evidence reference",
+                None if release_date.strip() else "release_date is required",
             )
             if e
         ]
@@ -173,29 +156,23 @@ class WithholdingsMixin(StoreHost):
             raise ValueError("; ".join(errors))
         if claim["status"] != "submitted":
             raise ValueError(
-                "الإفراج يتسجل على مستخلص مقدّم ولسه ما اعتمدش — a "
-                "release is recorded on a submitted, uncertified claim "
+                "a release is recorded on a submitted, uncertified claim "
                 "so it is credited in that certificate; nothing was "
                 "changed"
             )
         if row["status"] != "held":
             raise ValueError(
-                f"الحجز حالته {row['status']} مش محتجَز — this "
-                f"withholding is {row['status']}, not held, so it "
-                "cannot be released again; nothing was changed"
+                f"this withholding is {row['status']}, not held, so it cannot be released again; nothing was changed"
             )
         if row["claim_number"] >= claim["number"]:
             raise ValueError(
-                "الإفراج يكون في مستخلص بعد مستخلص الحجز — a "
-                "withholding is released in a claim after the claim "
-                "it was held from; nothing was changed"
+                "a withholding is released in a claim after the claim it was held from; nothing was changed"
             )
         versions = [c for c in self.list_claims(claim["contract_id"]) if c["number"] == row["claim_number"]]
         certified = [c for c in versions if c["status"] == "certified"]
         if not certified or any(c["status"] in ("draft", "submitted") for c in versions):
             raise ValueError(
-                "مستخلص الحجز لسه ما اعتمدش أو تصحيحه شغال — the "
-                "claim this was held from is not certified yet, or a "
+                "the claim this was held from is not certified yet, or a "
                 "corrected version of it is in progress, so the held "
                 "amount is not settled; nothing was changed"
             )
@@ -212,15 +189,11 @@ class WithholdingsMixin(StoreHost):
             held_from_date = date.fromisoformat(held_from)
         except ValueError:
             raise ValueError(
-                f"تاريخ الإفراج {release_date.strip()} مش تاريخ صالح — "
-                f"release_date {release_date.strip()} is not a valid "
-                "date (YYYY-MM-DD); nothing was changed"
+                f"release_date {release_date.strip()} is not a valid date (YYYY-MM-DD); nothing was changed"
             ) from None
         if released_on < held_from_date:
             raise ValueError(
-                f"تاريخ الإفراج {released_on.isoformat()} قبل شهادة "
-                f"المستخلص المحجوز منه {held_from} — release_date "
-                f"{released_on.isoformat()} is before the certificate "
+                f"release_date {released_on.isoformat()} is before the certificate "
                 f"this money was held from ({held_from}, claim "
                 f"{row['claim_number']}), so it cannot have released "
                 "it; nothing was changed"
@@ -234,8 +207,7 @@ class WithholdingsMixin(StoreHost):
             )
             if cur.rowcount != 1:
                 raise ValueError(
-                    "الحجز اتفرج عنه أصلًا — this withholding was "
-                    "already released; releasing it again would pay "
+                    "this withholding was already released; releasing it again would pay "
                     "the held money twice. Nothing was changed"
                 )
 
@@ -247,9 +219,7 @@ class WithholdingsMixin(StoreHost):
             or row["released_claim_number"] != claim["number"]
         ):
             raise ValueError(
-                "إلغاء الإفراج من مستخلص الإفراج المقدّم قبل الاعتماد "
-                "بس — a release is undone only from its own submitted "
-                "claim before certification; nothing was changed"
+                "a release is undone only from its own submitted claim before certification; nothing was changed"
             )
         with self.conn:
             self.conn.execute(

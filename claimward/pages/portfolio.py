@@ -17,18 +17,18 @@ from .common import PageHost, _safe_csv_cell, error_page, esc, page
 class PortfolioMixin(PageHost):
     def portfolio_page(self, query: dict[str, str]) -> tuple[int, str, bytes, dict[str, str]]:
         as_of = (query.get("as_of") or "").strip()
-        form = f"""<h1>كل العقود — Portfolio</h1>
+        form = f"""<h1>Portfolio</h1>
 <form method='get' action='/portfolio'>
-<label>حتى تاريخ — As of date *</label>
+<label>As of date *</label>
 <input name='as_of' value='{esc(as_of)}' placeholder='YYYY-MM-DD'>
 <label><input type='checkbox' name='archived' value='1'
 {" checked" if query.get("archived") else ""}>
-إظهار المؤرشفة — include archived</label>
-<button>عرض — Show</button></form>"""
+include archived</label>
+<button>Show</button></form>"""
         if not as_of:
             return page(
-                "كل العقود",
-                form + "<p>اختر تاريخ العرض — choose an as-of date; nothing is assumed and nothing is computed.</p>",
+                "Portfolio",
+                form + "<p>choose an as-of date; nothing is assumed and nothing is computed.</p>",
             )
         try:
             date.fromisoformat(as_of)
@@ -40,7 +40,7 @@ class PortfolioMixin(PageHost):
             return error_page([str(exc)], "/portfolio")
         blocks = [
             form,
-            f"<p>حتى {esc(as_of)} — as of {esc(as_of)}; "
+            f"<p>as of {esc(as_of)}; "
             f"archived {'included' if data['include_archived'] else 'excluded'}"
             f" | <a href='/portfolio.csv?as_of={esc(as_of)}'>CSV</a></p>",
         ]
@@ -51,7 +51,7 @@ class PortfolioMixin(PageHost):
                     continue
                 c = row["contract"]
                 tranches = "".join(
-                    f"<tr><td>مستخلص {t['claim_number']}</td>"
+                    f"<tr><td>Claim {t['claim_number']}</td>"
                     f"<td>{esc(t['certificate_date'])}</td>"
                     f"<td>{esc(t['due_date'])}</td>"
                     f"<td class='num'>{fmt(t['net_payable'])}</td>"
@@ -84,15 +84,15 @@ class PortfolioMixin(PageHost):
                     f"<tr><td colspan='19'><table>{tranches}</table></td></tr>"
                 )
             blocks.append(
-                f"<h2>{esc(currency)}</h2><table><tr><th>العقد Contract</th>"
-                "<th>المالك Owner</th><th>المرحلة Stage</th><th>المهندس</th>"
-                "<th>الاستشاري</th><th>الأصلي Original</th>"
-                "<th>المعدّل Revised</th><th>معتمد Certified</th>"
-                "<th>%</th><th>مطالب Claimed</th><th>محتجز Held</th>"
-                "<th>دفعة باقية Advance</th><th>غرامة Damages</th>"
-                "<th>صافي Net</th><th>مدفوع Paid</th><th>باقي Outstanding</th>"
-                "<th>متأخر Overdue</th><th>مش مستحق Not yet due</th>"
-                f"<th>التالي Next</th></tr>{rows}"
+                f"<h2>{esc(currency)}</h2><table><tr><th>Contract</th>"
+                "<th>Owner</th><th>Stage</th><th>Engineer</th>"
+                "<th>Consultant</th><th>Original</th>"
+                "<th>Revised</th><th>Certified</th>"
+                "<th>%</th><th>Claimed</th><th>Held</th>"
+                "<th>Advance</th><th>Damages</th>"
+                "<th>Net</th><th>Paid</th><th>Outstanding</th>"
+                "<th>Overdue</th><th>Not yet due</th>"
+                f"<th>Next</th></tr>{rows}"
                 f"<tr><td colspan='5'>{esc(currency)} subtotal</td>"
                 f"<td class='num'>{fmt(sub['original'])}</td>"
                 f"<td class='num'>{fmt(sub['revised'])}</td>"
@@ -107,10 +107,10 @@ class PortfolioMixin(PageHost):
                 f"<td class='num'>{fmt(sub['outstanding'])}</td>"
                 f"<td class='num'>{fmt(sub['overdue'])}</td>"
                 f"<td class='num'>{fmt(sub['not_yet_due'])}</td><td></td></tr>"
-                "</table><p>مفيش إجمالي عبر العملات — no total across "
+                "</table><p>no total across "
                 "currencies.</p>"
             )
-        return page("كل العقود", "".join(blocks))
+        return page("Portfolio", "".join(blocks))
 
     def portfolio_csv(self, query: dict[str, str]) -> tuple[int, str, bytes, dict[str, str]]:
         as_of = (query.get("as_of") or "").strip()
@@ -165,13 +165,13 @@ class PortfolioMixin(PageHost):
 
     def workload_page(self, query: dict[str, str]) -> tuple[int, str, bytes, dict[str, str]]:
         as_of = (query.get("as_of") or "").strip()
-        form = f"""<h1>حمل الشغل — Workload</h1>
+        form = f"""<h1>Workload</h1>
 <form method='get' action='/workload'>
-<label>حتى تاريخ — As of date *</label>
+<label>As of date *</label>
 <input name='as_of' value='{esc(as_of)}' placeholder='YYYY-MM-DD'>
-<button>عرض — Show</button></form>"""
+<button>Show</button></form>"""
         if not as_of:
-            return page("حمل الشغل", form + "<p>اختر تاريخ العرض — choose an as-of date.</p>")
+            return page("Workload", form + "<p>choose an as-of date.</p>")
         try:
             date.fromisoformat(as_of)
         except ValueError:
@@ -191,53 +191,49 @@ class PortfolioMixin(PageHost):
             for r in people
         )
         return page(
-            "حمل الشغل",
-            form + f"<p>حتى {esc(as_of)} — as of {esc(as_of)}</p><table>"
-            "<tr><th>الدور Role</th><th>الاسم Name</th>"
-            "<th>عقود Contracts</th><th>مسودات Drafts</th>"
-            "<th>منتظر اعتماد Awaiting</th><th>أقدم انتظار أيام</th>"
-            "<th>شرائح متأخرة Overdue tranches</th>"
-            "<th>مواعيد 90 يوم Deadlines</th></tr>"
+            "Workload",
+            form + f"<p>as of {esc(as_of)}</p><table>"
+            "<tr><th>Role</th><th>Name</th>"
+            "<th>Contracts</th><th>Drafts</th>"
+            "<th>Awaiting</th><th>Oldest waiting days</th>"
+            "<th>Overdue tranches</th>"
+            "<th>Deadlines 90 days</th></tr>"
             f"{rows}</table>",
         )
 
     def _sub_totals_block(self, contract_id: int, as_of: str) -> str:
         if not as_of:
-            return (
-                "<div class='card'><p>اختر تاريخ العرض — choose an "
-                "as-of date to see totals; nothing is assumed.</p></div>"
-            )
+            return "<div class='card'><p>choose an as-of date to see totals; nothing is assumed.</p></div>"
         totals_all = self.store.subcontractor_totals(contract_id, as_of)
         blocks = []
         for currency, totals in sorted(totals_all["by_currency"].items()):
             labels = [
-                ("معتمد Certified to subcontractors", "certified_gross"),
-                ("محتجز Retention held", "retention_held"),
-                ("دفعة مستردة Advance recovered", "advance_recovered"),
-                ("خصومات مستحقات Back-charges", "back_charges"),
-                ("صافي مستحق Net payable", "net_payable"),
-                ("مدفوع Paid", "paid"),
-                ("باقي Outstanding", "outstanding"),
+                ("Certified to subcontractors", "certified_gross"),
+                ("Retention held", "retention_held"),
+                ("Advance recovered", "advance_recovered"),
+                ("Back-charges", "back_charges"),
+                ("Net payable", "net_payable"),
+                ("Paid", "paid"),
+                ("Outstanding", "outstanding"),
             ]
             if totals["overpaid"] > ZERO:
                 # Negative outstanding is money owed back, named as
                 # such; gross per subcontractor, never netted against
                 # amounts still owed to other subcontractors.
-                labels.append(("مدفوع زيادة مستحق الرد Overpaid — owed back", "overpaid"))
-            labels += [("متأخر Overdue", "overdue"), ("مرحّل Carried forward", "carried_forward")]
+                labels.append(("Overpaid — owed back", "overpaid"))
+            labels += [("Overdue", "overdue"), ("Carried forward", "carried_forward")]
             rows = "".join(
                 f"<tr><td>{esc(label)}</td><td class='num'>{fmt(totals[key])}</td></tr>" for label, key in labels
             )
             blocks.append(
-                f"<div class='card'><h2>إجماليات {esc(currency)} حتى "
-                f"{esc(as_of)} — Subcontractor totals {esc(currency)} "
+                f"<div class='card'><h2>Subcontractor totals {esc(currency)} "
                 f"as of {esc(as_of)}</h2><table>{rows}</table>"
                 "<p>due date not yet computable: "
                 f"<span class='num'>{fmt(totals['not_yet_computable'])}</span></p></div>"
             )
         blocks.append(
-            "<div class='card'><p>قيمة البنود الرئيسية المرتبطة المعتمدة "
+            "<div class='card'><p>"
             "Linked main certified value (never added to subcontract "
             f"cost): <span class='num'>{fmt(totals_all['main_certified_value'])}</span></p></div>"
         )
-        return "".join(blocks) or "<div class='card'>لا تعاقدات باطن بعد</div>"
+        return "".join(blocks) or "<div class='card'>No subcontractors yet</div>"

@@ -219,6 +219,25 @@ class ChildLabor2220Test(unittest.TestCase):
         self.assertEqual(status, 400, payload.decode())
         self.assertEqual(len(self.store.list_child_labor(self.cid)), 5)
 
+    def test_arabic_data_stays_and_program_text_is_english(self):
+        # Arabic stays in this test because it proves user data (an Arabic
+        # person name and Arabic numerals) is stored and shown unchanged
+        # while every program label around it is English.
+        status, _, payload, _ = self.create(
+            reference=["CL-AR"],
+            person_name=["عامل صغير"],
+            age_years=["١٦"],
+            minimum_age=["١٤"],
+        )
+        self.assertEqual(status, 303, payload.decode())
+        status, _, payload, _ = self.get(f"/contracts/{self.cid}/child-labor")
+        self.assertEqual(status, 200)
+        page = payload.decode()
+        self.assertIn("عامل صغير", page)
+        self.assertIn("<h1>Child labor checks</h1>", page)
+        self.assertIn("Age 16", page)
+        self.assertNotIn("فحص تشغيل الأطفال", page)
+
 
 if __name__ == "__main__":
     unittest.main()

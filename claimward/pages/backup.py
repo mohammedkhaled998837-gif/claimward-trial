@@ -45,7 +45,7 @@ class BackupMixin(PageHost):
         filename, data = files.get("backup_file", ("", b""))
         if not filename or not data.startswith(b"SQLite format 3"):
             return error_page(
-                [f"الملف {filename} مش قاعدة SQLite صالحة — {filename} is not a valid backup; nothing restored"],
+                [f"{filename} is not a valid backup; nothing restored"],
                 "/",
             )
         fd, path = tempfile.mkstemp(dir=os.environ.get("TMPDIR") or None, suffix=".sqlite3")
@@ -59,10 +59,7 @@ class BackupMixin(PageHost):
             if integrity != "ok":
                 probe.close()
                 return error_page(
-                    [
-                        f"النسخة {filename} تالفة: فحص السلامة قال {integrity}؛ مفيش حاجة اتاسترجعت — "
-                        f"backup {filename} integrity_check: {integrity}; nothing restored"
-                    ],
+                    [f"backup {filename} integrity_check: {integrity}; nothing restored"],
                     "/",
                 )
             # A row pointing at a parent that does not exist (the file
@@ -74,8 +71,6 @@ class BackupMixin(PageHost):
                 tables = ", ".join(sorted({str(row[0]) for row in orphans}))
                 return error_page(
                     [
-                        f"النسخة {filename} فيها {len(orphans)} سجل يتيم في {tables} "
-                        "بيشاور على سجلات مش موجودة؛ مفيش حاجة اتاسترجعت — "
                         f"backup {filename} has {len(orphans)} orphan row(s) in {tables} "
                         "pointing at records that do not exist; nothing restored"
                     ],
@@ -106,11 +101,7 @@ class BackupMixin(PageHost):
             if not schema_ok:
                 probe.close()
                 return error_page(
-                    [
-                        f"الملف {filename} مش قاعدة بيانات Claimward (البنية مش مطابقة)؛ "
-                        "مفيش حاجة اتاسترجعت — "
-                        f"backup {filename} is not a Claimward database (schema does not match); nothing restored"
-                    ],
+                    [f"backup {filename} is not a Claimward database (schema does not match); nothing restored"],
                     "/",
                 )
 
@@ -174,36 +165,33 @@ class BackupMixin(PageHost):
             current_hash = content_hash(self.store.conn)
             probe.close()
             if backup_hash != current_hash and _first(form, "confirm_rollback") != "1":
-                # Every count named in Arabic and English beside its
+                # Every count named in English beside its
                 # backup/current pair, never a bare tuple of numbers.
                 labels = (
-                    "عقود contracts",
-                    "مستخلصات معتمدة certified claims",
-                    "أعلى رقم مستخلص max claim number",
-                    "خصومات deductions",
-                    "سجل تدقيق audit trail",
-                    "مواد بالموقع materials on site",
-                    "يومية موقع site diary",
-                    "أعمال مؤقتة temporary works",
-                    "مواقف تكلفة cost positions",
-                    "أوامر شراء purchase orders",
-                    "عقود باطن subcontracts",
-                    "مستخلصات باطن sub-claims",
-                    "دفعات باطن sub-payments",
-                    "خصومات باطن sub-deductions",
-                    "مبالغ محجوزة withholdings",
-                    "أقساط دفعة مقدمة advance instalments",
-                    "مستخلصات باطن معتمدة certified sub-claims",
+                    "contracts",
+                    "certified claims",
+                    "max claim number",
+                    "deductions",
+                    "audit trail",
+                    "materials on site",
+                    "site diary",
+                    "temporary works",
+                    "cost positions",
+                    "purchase orders",
+                    "subcontracts",
+                    "sub-claims",
+                    "sub-payments",
+                    "sub-deductions",
+                    "withholdings",
+                    "advance instalments",
+                    "certified sub-claims",
                 )
-                counts = "؛ ".join(
-                    f"{label}: النسخة backup {backup} / الحالية current {current}"
+                counts = "; ".join(
+                    f"{label}: backup {backup} / current {current}"
                     for label, backup, current in zip(labels, backup_totals, current_totals, strict=True)
                 )
                 return error_page(
                     [
-                        f"تحذير: النسخة {filename} أقدم من الشغل الحالي، والاسترجاع هيرجّع شغل معتمد. "
-                        f"الأعداد — {counts}. أكّد صراحة بـ confirm_rollback=1 لو قصدك. "
-                        "مفيش حاجة اتاسترجعت — "
                         f"stale backup rollback warning for {filename}: {counts}. "
                         "Restoring would roll back certified work; confirm "
                         "explicitly with confirm_rollback=1. Nothing restored."
@@ -227,11 +215,7 @@ class BackupMixin(PageHost):
             # a dropped connection; current DB untouched
             # because validation happens before any restore write.
             return error_page(
-                [
-                    f"backup file {filename} is damaged or truncated ({exc}); "
-                    "nothing restored — ملف النسخة تالف أو مقطوع، "
-                    "ومفيش حاجة اتاسترجعت"
-                ],
+                [f"backup file {filename} is damaged or truncated ({exc}); nothing restored"],
                 "/",
             )
         finally:

@@ -185,7 +185,7 @@ class Cp11DirtyMeasurementsTest(DayRunFixTest):
         text = payload.decode("utf-8")
         self.assertEqual(status, 200)
         for row in range(3, 11):
-            self.assertIn(f"سطر {row}", text, f"row {row} error missing")
+            self.assertIn(f"row {row}", text, f"row {row} error missing")
         self.assertIn("8", text)
         self.assertIn("0 imported", text)
         # Nothing persisted: no claim, numbering unaffected.
@@ -206,9 +206,9 @@ class Cp04ContractSettingsTest(DayRunFixTest):
         status, _, payload, _ = self.post("/contracts", form)
         self.assertEqual(status, 400)
         text = payload.decode("utf-8")
-        self.assertIn("ضمان العيوب", text)
-        self.assertIn("استحقاق الدفع", text)
-        self.assertIn("إعادة التسعير", text)
+        self.assertIn("defects liability period is required", text)
+        self.assertIn("payment_due_days is required", text)
+        self.assertIn("rerate_mode is required", text)
         self.assertEqual(self.store.list_contracts(), [])
 
     def test_saved_contract_shows_every_setting_back(self):
@@ -217,12 +217,12 @@ class Cp04ContractSettingsTest(DayRunFixTest):
         text = payload.decode("utf-8")
         for expected in (
             "12",
-            "ضمان العيوب",
+            "defects liability period",
             "28",
-            "استحقاق الدفع",
+            "payment due",
             "25%",
             "1%",
-            "إعادة التسعير",
+            "rate adjusted by approved decision",
             "2027-03-31",
             "3,000.00",
             "596,563.83",
@@ -267,7 +267,7 @@ class Cp35CompletionCertificateTest(DayRunFixTest):
         }
         status, _, payload, _ = self.post(f"/contracts/{contract_id}/claims", form)
         self.assertEqual(status, 400)
-        self.assertIn("سبب", payload.decode("utf-8"))
+        self.assertIn("write the correction reason", payload.decode("utf-8"))
         form["delay_days_reason"] = ["مدّ معتمد 4 أيام — approved EOT"]
         status, _, payload, headers = self.post(f"/contracts/{contract_id}/claims", form)
         self.assertEqual(status, 303, payload.decode("utf-8"))
@@ -331,20 +331,20 @@ class Cp17PackMatrixTest(DayRunFixTest):
         text = payload.decode("utf-8")
         # Measurement-sheet notes from the import file, in their own
         # column (not stuffed into dimensions).
-        self.assertIn("ملاحظات", text)
+        self.assertIn("Notes", text)
         self.assertIn("حصر حفر الأساسات", text)
         self.assertIn("من جداول تفريد الحديد", text)
         # Opening -> this claim -> closing statements.
-        self.assertIn("كشف المحتجز", text)
-        self.assertIn("كشف الدفعة المقدمة", text)
-        self.assertIn("كشف غرامة التأخير", text)
-        self.assertIn("افتتاحي", text)
-        self.assertIn("ختامي", text)
+        self.assertIn("Retention statement", text)
+        self.assertIn("Advance statement", text)
+        self.assertIn("Delay damages statement", text)
+        self.assertIn("Opening", text)
+        self.assertIn("Closing", text)
         self.assertIn("75,743.45", text)
         self.assertIn("445,076.93", text)
         # VO summary stated even when none yet; original price printed.
-        self.assertIn("أوامر التغيير", text)
-        self.assertIn("مفيش أوامر تغيير معتمدة لسه", text)
+        self.assertIn("Approved variation orders", text)
+        self.assertIn("no approved variation orders yet", text)
         self.assertIn("5,965,638.25", text)
 
     def test_csv_export_labelled_with_settings_and_statements(self):
@@ -352,7 +352,7 @@ class Cp17PackMatrixTest(DayRunFixTest):
         status, _, payload, headers = self.get(f"/claims/{claim}/export.csv")
         text = payload.decode("utf-8-sig")
         self.assertIn("CLAIMED", text)
-        self.assertIn("المطلوب", text)
+        self.assertIn("position,CLAIMED", text)
         self.assertIn("defects_liability_months,12", text)
         self.assertIn("payment_due_days,28", text)
         self.assertIn("retention_statement", text)
@@ -489,7 +489,7 @@ class Cp40FinalPackTest(DayRunFixTest):
         # + 193,571.71 = 5,442,327.62; plus retention still held
         # 153,824.20 = 5,596,151.82.
         for expected in (
-            "ختامي",
+            "Closing",
             "2027-04-09",
             "2027-03-31",
             "6,219,715.65",
@@ -501,7 +501,7 @@ class Cp40FinalPackTest(DayRunFixTest):
         ):
             self.assertIn(expected, text)
         # Claim-2 deduction shown resolved by rectification.
-        self.assertIn("اتحلّت", text)
+        self.assertIn("resolved by rectification", text)
 
 
 if __name__ == "__main__":

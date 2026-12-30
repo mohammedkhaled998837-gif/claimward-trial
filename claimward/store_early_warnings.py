@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
 from .store_fields import reason_field, required_field
-from .store_identity import field_date, identity_key, name_too_long, reason_too_long
+from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import insert_entry, update_entry
 
 if TYPE_CHECKING:
@@ -89,7 +89,7 @@ def _create_early_warning(self: Store, contract_id: int, fields: dict[str, Any])
             )
         warned = field_date(fields, "warned_date", required=True)
         requested = field_date(fields, "estimate_requested_date")
-        assert warned is not None
+        warned = present(warned, "warned")
         if requested is not None and requested < warned:
             raise ValueError(
                 f"estimate requested {requested.isoformat()} before the warning"
@@ -139,7 +139,7 @@ def _record_early_warning_estimate(self: Store, warning_id: int, fields: dict[st
                 " before recording an estimate; refused, nothing changed"
             )
         estimate_date = field_date(fields, "estimate_date", required=True)
-        assert estimate_date is not None
+        estimate_date = present(estimate_date, "estimate_date")
         if estimate_date.isoformat() < row["warned_date"]:
             raise ValueError(
                 f"estimate dated {estimate_date.isoformat()} before the warning"
@@ -209,7 +209,7 @@ def _record_early_warning_instruction(self: Store, warning_id: int, fields: dict
         if too_long:
             raise ValueError(too_long)
         instruction_date = field_date(fields, "instruction_date", required=True)
-        assert instruction_date is not None
+        instruction_date = present(instruction_date, "instruction_date")
         if instruction_date.isoformat() < row["warned_date"]:
             raise ValueError(
                 f"instruction dated {instruction_date.isoformat()} before the"

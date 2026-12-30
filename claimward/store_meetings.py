@@ -38,7 +38,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .store_fields import reason_field, required_field
-from .store_identity import field_date, identity_key, name_too_long, reason_too_long
+from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import insert_entry, update_entry
 
 if TYPE_CHECKING:
@@ -111,7 +111,7 @@ def _create_meeting(self: Store, contract_id: int, fields: dict[str, Any]) -> in
             raise ValueError(too_long)
         required_by = _choice(fields, "required_by", REQUIRED_BY)
         meeting_date = field_date(fields, "meeting_date", required=True)
-        assert meeting_date is not None
+        meeting_date = present(meeting_date, "meeting_date")
         business = _required(fields, "business")
         too_long = reason_too_long("meeting business", business)
         if too_long:
@@ -157,7 +157,7 @@ def _record_meeting_record(self: Store, meeting_id: int, fields: dict[str, Any])
     with self.immediate():
         row = _standing_meeting(self, meeting_id, "recording the record copy")
         provided = field_date(fields, "record_provided_date", required=True)
-        assert provided is not None
+        provided = present(provided, "provided")
         if provided.isoformat() < row["meeting_date"]:
             raise ValueError(
                 f"record copy provided {provided.isoformat()} before the meeting"
@@ -262,7 +262,8 @@ def _create_meeting_action(self: Store, meeting_id: int, fields: dict[str, Any])
         boq_code = _boq_link(self, meeting["contract_id"], fields)
         decided = field_date(fields, "decided_date", required=True)
         due = field_date(fields, "due_date", required=True)
-        assert decided is not None and due is not None
+        decided = present(decided, "decided")
+        due = present(due, "due")
         if decided.isoformat() < meeting["meeting_date"]:
             raise ValueError(
                 f"responsibility decided {decided.isoformat()} before the meeting"
@@ -328,7 +329,8 @@ def _mark_meeting_action_done(self: Store, action_id: int, fields: dict[str, Any
             raise ValueError(f"action {row['reference']} is already done {row['done_date']} — refused, nothing changed")
         meeting = self.get_meeting(row["meeting_id"])
         done = field_date(fields, "done_date", required=True)
-        assert done is not None and meeting is not None
+        done = present(done, "done")
+        meeting = present(meeting, "meeting")
         if done.isoformat() < meeting["meeting_date"]:
             raise ValueError(
                 f"done {done.isoformat()} before the meeting {meeting['meeting_date']} — refused, nothing changed"
@@ -383,11 +385,11 @@ def _correct_meeting_action(self: Store, action_id: int, fields: dict[str, Any])
                 f"action {row['reference']} is cancelled — restore it before correcting; refused, nothing changed"
             )
         meeting = self.get_meeting(row["meeting_id"])
-        assert meeting is not None
+        meeting = present(meeting, "meeting")
         owner = _owner_name(fields)
         boq_code = _boq_link(self, meeting["contract_id"], fields)
         due = field_date(fields, "due_date", required=True)
-        assert due is not None
+        due = present(due, "due")
         reason = _reason(fields, "action correction reason")
         history = (
             f"{row['history']}; corrected owner {row['owner_name'] or 'not recorded'} -> {owner},"

@@ -37,8 +37,8 @@ if TYPE_CHECKING:
     from .store import Store
 
 INCIDENT_FORMS = {
-    "incident": "incident — واقعة",
-    "accident": "accident — حادثة",
+    "incident": "incident",
+    "accident": "accident",
 }
 
 

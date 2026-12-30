@@ -34,14 +34,14 @@ if TYPE_CHECKING:
     from .store import Store
 
 SKILL_CATEGORIES = {
-    "skilled": "skilled — ماهر",
-    "semi_skilled": "semi-skilled — نصف ماهر",
-    "unskilled": "unskilled — غير ماهر",
+    "skilled": "skilled",
+    "semi_skilled": "semi-skilled",
+    "unskilled": "unskilled",
 }
 
 LOCAL_STATUSES = {
-    "local": "local labor (GCC 9.4.1) — عمالة محلية",
-    "not_local": "not local labor — مش عمالة محلية",
+    "local": "local labor (GCC 9.4.1)",
+    "not_local": "not local labor",
 }
 
 _CENT = Decimal("0.01")

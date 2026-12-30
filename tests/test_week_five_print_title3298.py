@@ -35,20 +35,19 @@ from claimward.web import App
 from tests.test_web_day import BOQ_CSV, CONTRACT_FORM
 
 SCREENS = (
-    ("materials", "المواد في الموقع — Materials on site"),
-    ("site-diary", "يومية الموقع — Site diary"),
+    ("materials", "Materials on site"),
+    ("site-diary", "Site diary"),
     (
         "temporary-works?as_of=2027-01-07",
-        "RFI وsubmittals ومراجعات الرسومات واعتماد الأعمال المؤقتة"
-        " — RFI, submittals, drawing revisions &amp; temporary works",
+        "RFI, submittals, drawing revisions &amp; temporary works",
     ),
     (
         "cash-flow-forecasts",
-        "تكلفة الإتمام وتوقعات التدفق النقدي — Cost to complete &amp; cash flow forecasts",
+        "Cost to complete &amp; cash flow forecasts",
     ),
     (
         "purchase-orders",
-        "أوامر الشراء والاستلام والفواتير — Purchase orders, deliveries, supplier invoices",
+        "Purchase orders, deliveries, supplier invoices",
     ),
 )
 
@@ -267,8 +266,8 @@ class WeekFivePrintTitleTest(unittest.TestCase):
                     for needle in totals[cid][slug]:
                         self.assertIn(needle, html)
                     # The document title is the print-to-PDF file
-                    # name: screen (Arabic and English, as the
-                    # heading reads) and contract as entered.
+                    # name: screen (English heading) and
+                    # contract as entered.
                     match = re.search(r"<title>([^<]*)</title>", html)
                     self.assertIsNotNone(match)
                     assert match is not None
@@ -279,7 +278,7 @@ class WeekFivePrintTitleTest(unittest.TestCase):
                     # The print-only line beside the print date
                     # names the same screen and contract on paper.
                     self.assertIn(
-                        f"class='printonly'>طُبع في — Printed on {today} — {heading} — {names[cid]}</p>",
+                        f"class='printonly'>Printed on {today} — {heading} — {names[cid]}</p>",
                         html,
                     )
         # Ten sheets, ten distinct titles.

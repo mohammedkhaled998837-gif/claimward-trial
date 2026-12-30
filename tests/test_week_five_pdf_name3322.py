@@ -227,7 +227,7 @@ class WeekFivePdfNameTest(unittest.TestCase):
                     self.assertNotIn(char, title)
                 # On paper the name stays exactly as entered.
                 self.assertIn(
-                    f"class='printonly'>طُبع في — Printed on {today} — {heading} — {name}</p>",
+                    f"class='printonly'>Printed on {today} — {heading} — {name}</p>",
                     html,
                 )
         self.assertEqual(len(set(titles)), 5)

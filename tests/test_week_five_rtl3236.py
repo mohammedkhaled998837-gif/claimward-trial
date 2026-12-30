@@ -65,11 +65,13 @@ class WeekFiveRtlTest(unittest.TestCase):
         return payload.decode()
 
     def assert_rtl(self, html: str, path: str) -> None:
+        # English program text in an LTR document; Arabic user data
+        # in the week below stays Arabic and must render as entered.
         self.assertTrue(
-            html.startswith("<!DOCTYPE html><html lang='ar' dir='rtl'>"),
-            f"{path} is not one Arabic RTL document",
+            html.startswith("<!DOCTYPE html><html lang='en' dir='ltr'>"),
+            f"{path} is not one English LTR document",
         )
-        self.assertEqual(html.count("dir='rtl'"), 1, path)
+        self.assertEqual(html.count("<html lang='en' dir='ltr'>"), 1, path)
         self.assertIn("unicode-bidi:isolate", html, f"{path} numeric CSS not isolated")
 
     def assert_num(self, html: str, figure: str, path: str) -> None:
@@ -195,14 +197,25 @@ class WeekFiveRtlTest(unittest.TestCase):
         self.assertEqual(match["not_payable_total"], D("3800"))
         self.assertEqual(match["invoices"][0]["due_on"], "2027-01-24")
 
-        # All five screens: RTL document, Arabic kept, headline
-        # figure inside an isolated numeric element.
+        # All five screens: English labels, entered Arabic kept
+        # as user data, headline figure inside an isolated
+        # numeric element.
         screens = (
-            (f"/contracts/{cid}/materials", "المواد في الموقع", "حديد تسليح قطر 16", "11,250.00"),
-            (f"/contracts/{cid}/site-diary", "يومية الموقع", "صب خرسانة الأساسات", "96"),
-            (f"/contracts/{cid}/temporary-works", "مراجعات الرسومات", "استفسار عن منسوب التأسيس", "1"),
-            (f"/contracts/{cid}/cash-flow-forecasts", "تكلفة الإتمام", "جنيه مصري EGP", "250,000.00"),
-            (f"/contracts/{cid}/purchase-orders", "أوامر الشراء", "حديد قطر 16", "16,000.00"),
+            (f"/contracts/{cid}/materials", "Materials on site", "حديد تسليح قطر 16", "11,250.00"),
+            (f"/contracts/{cid}/site-diary", "Site diary", "صب خرسانة الأساسات", "96"),
+            (
+                f"/contracts/{cid}/temporary-works",
+                "RFI, submittals, drawing revisions &amp; temporary works",
+                "استفسار عن منسوب التأسيس",
+                "1",
+            ),
+            (f"/contracts/{cid}/cash-flow-forecasts", "Cost to complete", "جنيه مصري EGP", "250,000.00"),
+            (
+                f"/contracts/{cid}/purchase-orders",
+                "Purchase orders, deliveries, supplier invoices",
+                "حديد قطر 16",
+                "16,000.00",
+            ),
         )
         for path, label, entered, figure in screens:
             html = self.get(path)
