@@ -5,7 +5,9 @@ certificate. Claim 1 net 100,000 certified 2027-01-01 (due
 2027-01-29); its corrected version net 150,000 certified 2027-03-01
 (due 2027-03-29); payment 150,000 on 2027-04-28.
 Increase 50,000 x 12% x 89/365 = 1,463.01 (from the original due
-date); the original 100,000 x 12% x 30/365 = 986.30; total 2,449.31.
+date); the original 100,000 keeps its due date: x 12% x 89/365 = 2,926.03;
+total 4,389.04. Correcting the claim does not reset the age of
+the unchanged debt.
 A payment of only the original 100,000 earns no increase interest.
 """
 
@@ -109,23 +111,23 @@ class InterestIncrease1299Test(unittest.TestCase):
 
     def test_increase_interest_from_original_due_date(self):
         text = self.build("150000")
-        self.assertIn("GCC 45.2", text)
+        self.assertIn("layer 50,000.00 due 2027-01-29 (GCC 45.2)", text)
         self.assertIn("1,463.01", text)
-        self.assertIn("986.30", text)
-        self.assertIn("2,449.31", text)
+        self.assertIn("2,926.03", text)
+        self.assertIn("4,389.04", text)
 
     def test_split_payments_still_name_the_increase_part(self):
         # Same hand calc paid in two allocations on the same day:
-        # 100,000 is the original amount (986.30), the next 50,000 is
+        # 100,000 is the original amount (2,926.03), the next 50,000 is
         # the increase (1,463.01 from the original due date).
         text = self.build(["100000", "50000"])
-        self.assertIn("GCC 45.2", text)
+        self.assertIn("layer 50,000.00 due 2027-01-29 (GCC 45.2)", text)
         self.assertIn("1,463.01", text)
-        self.assertIn("986.30", text)
+        self.assertIn("2,926.03", text)
 
     def test_payment_of_original_amount_only_has_no_increase_part(self):
         text = self.build("100000")
-        self.assertIn("986.30", text)
+        self.assertIn("2,926.03", text)
         self.assertNotIn("1,463.01", text)
 
 

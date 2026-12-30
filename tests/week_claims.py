@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from tests import PINNED_TODAY
 from tests.test_web_day import BOQ_CSV, CONTRACT_FORM
 
 D = Decimal
@@ -373,11 +374,14 @@ class WeekClaimsPhase:
         self.assertEqual(allocated[claim1], D("93500"))
         self.assertEqual(s2["net_current"] - allocated[claim2], D("48000"))
 
-        # Sunday, cash receipts vs forecast: standing payments are
-        # 50,000 on 2027-01-06 and 200,000 on 2027-01-10 (the
-        # reversed 10,000 counts nowhere), so January receipts are
-        # 250,000 against a January forecast of 200,000 recorded
-        # now: variance +50,000, cumulative variance +50,000.
+        # Sunday, cash receipts vs forecast, hand figures: January
+        # payments are 50,000 + 10,000 on 2027-01-06 and 200,000 on
+        # 2027-01-10, so January receipts stay 260,000 -- the
+        # cancelled 10,000 stays in its month and its reversal
+        # lands in the reversal month (the pinned today), -10,000
+        # there; the total is 260,000 - 10,000 = 250,000. Against
+        # a January forecast of 200,000 recorded now: January
+        # variance +60,000, cumulative variance +60,000.
         self.ok(
             f"/contracts/{cid}/cash-flow-forecasts",
             {
@@ -387,11 +391,16 @@ class WeekClaimsPhase:
                 "lines": ["2027-01 = 200000"],
             },
         )
-        self.assertEqual(self.store.receipts_by_month(cid), {"2027-01": D("250000")})
+        by_month = self.store.receipts_by_month(cid)
+        self.assertEqual(
+            by_month,
+            {"2027-01": D("260000"), PINNED_TODAY.isoformat()[:7]: D("-10000")},
+        )
+        self.assertEqual(sum(by_month.values(), D(0)), D("250000"))
         receipts = self.store.cash_receipts_comparison(cid)
         self.assertEqual(receipts["forecast_total"], D("200000"))
         self.assertEqual(receipts["receipts_total"], D("250000"))
-        self.assertEqual(receipts["rows"][0]["variance"], D("50000"))
-        self.assertEqual(receipts["rows"][0]["cumulative_variance"], D("50000"))
+        self.assertEqual(receipts["rows"][0]["variance"], D("60000"))
+        self.assertEqual(receipts["rows"][0]["cumulative_variance"], D("60000"))
 
         return cid, claim2

@@ -164,18 +164,37 @@ def _set_cash_flow_forecast_status(self: Store, forecast_id: int, status: str, r
 
 
 def _certified_net_by_month(self: Store, contract_id: int) -> dict[str, Decimal]:
-    """Certified net (snapshot net_current) by claim period-end month."""
+    """Certified net by month; a correction lands in its own month.
+
+    The original claim stays in its period-end month at its
+    certified figure, so a closed month never changes. A corrected
+    version contributes only its difference from the version it
+    supersedes, in the month its certificate was issued: March
+    1500 corrected to 800 in April reads March 1500, April -700,
+    cumulative 800, and April opens where March closed.
+    """
     totals: dict[str, Decimal] = {}
+    nets: dict[int, Decimal] = {}
     for row in self.conn.execute(
-        "SELECT period_to, certified_snapshot_json FROM claims "
-        "WHERE contract_id=? AND status='certified' "
-        "AND certified_snapshot_json IS NOT NULL ORDER BY period_to, id",
+        "SELECT id, period_to, certificate_date, supersedes_id, "
+        "certified_snapshot_json, snapshot_json FROM claims "
+        "WHERE contract_id=? AND status IN ('certified', 'superseded') "
+        "ORDER BY id",
         (contract_id,),
     ):
-        summary = from_jsonable(json.loads(row["certified_snapshot_json"])).get("summary", {})
+        raw = row["certified_snapshot_json"] or row["snapshot_json"]
+        if not raw:
+            continue
+        summary = from_jsonable(json.loads(raw)).get("summary", {})
         net = Decimal(summary.get("net_current", ZERO))
-        month = str(row["period_to"])[:7]
-        totals[month] = totals.get(month, ZERO) + net
+        nets[row["id"]] = net
+        if row["supersedes_id"] and row["supersedes_id"] in nets:
+            amount = net - nets[row["supersedes_id"]]
+            month = str(row["certificate_date"] or row["period_to"])[:7]
+        else:
+            amount = net
+            month = str(row["period_to"])[:7]
+        totals[month] = totals.get(month, ZERO) + amount
     return totals
 
 

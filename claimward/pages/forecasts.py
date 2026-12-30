@@ -91,8 +91,10 @@ Total: <span class='num'>{fmt(total)}</span></p>
                 actual_total = sum(actual.values(), ZERO)
                 comparison = f"""
 <div class='card'><h2>Forecast vs actual certified</h2>
-<p>Actual is the certified net grouped by the period-end month of
-each claim; difference = actual − forecast.</p>
+<p>Actual is the certified net by month: each claim in its
+period-end month, and a corrected version only as its difference
+in the month its certificate was issued, so a closed month never
+changes; difference = actual − forecast.</p>
 {converted_note}
 <table><tr><th>Month</th><th>Forecast</th>
 <th>Actual certified</th><th>Difference</th></tr>
