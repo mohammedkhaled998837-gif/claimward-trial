@@ -1,0 +1,9 @@
+item_code,description_ar,description_en,unit,boq_quantity,rate
+01.01,حفر في تربة عادية ونقل ناتج الحفر,Excavation in ordinary soil including disposal,m3,1000,85.50
+01.02,ردم ودك على طبقات,Backfilling and compaction in layers,m3,600,45.25
+02.01,خرسانة عادية أسفل الأساسات,Plain concrete under foundations,m3,120,2850.75
+02.02,خرسانة مسلحة للأساسات والأعمدة,Reinforced concrete for foundations and columns,m3,450,4620.40
+02.03,حديد تسليح عالي المقاومة,High-tensile reinforcement steel,t,65,36750.25
+03.01,مباني طوب أسمنتي,Cement brick masonry,m3,320,1150.60
+03.02,محارة داخلية وخارجية,Internal and external plaster,m2,2400,185.35
+04.01,دهانات بلاستيك للحوائط,Plastic paint to walls,m2,2400,95.80

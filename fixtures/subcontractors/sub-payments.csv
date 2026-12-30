@@ -1,0 +1,7 @@
+sub_claim_no,subcontract_code,certified_date,main_payment_received_date,due_date,net_payable,amount_paid,paid_date,status_as_of_2027_04_15
+1,SUB-A,2027-02-05,2027-02-20,2027-02-27,72000.00,72000.00,2027-02-26,paid
+2,SUB-A,2027-03-05,2027-03-22,2027-03-29,122500.00,100000.00,2027-03-29,partially paid - 22500.00 overdue
+3,SUB-A,2027-04-05,2027-04-20,,195790.00,0.00,,not yet due - due date not yet computable at 2027-04-15 (main payment receipt recorded 2027-04-20)
+1,SUB-B,2027-02-05,,2027-02-19,74480.00,74480.00,2027-02-18,paid
+2,SUB-B,2027-03-05,,2027-03-19,105265.00,105265.00,2027-03-25,paid 6 days late
+3,SUB-B,2027-04-05,,2027-04-19,116375.00,0.00,,not yet due

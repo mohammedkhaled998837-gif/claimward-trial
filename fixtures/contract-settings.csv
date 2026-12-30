@@ -1,0 +1,16 @@
+key,value,note
+contract_name,Fixture Contract - Small Building Works,The hand-computed fixture project
+rule_set,World Bank SPD Small Works (September 2025),Named rule set; see docs/sources.md
+currency,EGP,Chosen for this fixture contract; never a program default
+rounding_rule,"Line amount = quantity x rate rounded half-up to 2 decimals; claim gross = sum of rounded lines; retention/recovery/damages each rounded half-up to 2 decimals",User-chosen written rule; no source specifies rounding
+retention_percent,5,From this fixture contract (PCC); not a default
+retention_release,"Half on completion certificate; half after defects liability period with all notified defects corrected (GCC 50.2)",Rule-set rule; percentage is the contract's
+advance_percent_of_original_contract_price,10,From this fixture contract (PCC); not a default
+advance_amount_egp,596563.83,10% of 5965638.25 = 596563.825 rounded half-up
+advance_recovery,"10% of each interim claim's certified gross, capped at the advance balance still outstanding",Proportionate deduction per GCC 53.3 as chosen in this contract
+liquidated_damages_per_day_egp,3000.00,Fixed daily rate stated in this fixture contract (PCC); not a default
+liquidated_damages_cap,10% of original contract price = 596563.83,From this fixture contract (PCC)
+intended_completion_date,2027-03-31,Completion certificate in the example is 2027-04-09 (9 days late)
+defects_liability_period_months,12,From this fixture contract (PCC)
+overrun_rerate_rule,"Rate adjusted only if final quantity differs from BOQ by more than 25% AND the change exceeds 1% of initial contract price (GCC 41.1)",Rule-set thresholds; adjusted rate is user-entered with approval
+payment_due_days_after_certificate,28,GCC 45.1 under this rule set

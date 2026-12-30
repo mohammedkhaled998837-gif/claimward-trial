@@ -1,0 +1,4 @@
+subcontract_code,sub_item_code,description_ar,description_en,unit,contract_quantity,sub_rate,main_item_code,main_rate_for_reference_only
+SUB-A,A-01,محارة داخلية وخارجية,Internal and external plaster,m2,2400,150.00,03.02,185.35
+SUB-A,A-02,دهانات بلاستيك للحوائط,Plastic paint to walls,m2,2400,78.50,04.01,95.80
+SUB-B,B-01,مباني طوب أسمنتي,Cement brick masonry,m3,320,980.00,03.01,1150.60

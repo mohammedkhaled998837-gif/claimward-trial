@@ -1,0 +1,5 @@
+role,name,contracts_carried,draft_claims_open,awaiting_certification,oldest_waiting_days_as_of_2027-05-15,overdue_tranches_owned,deadlines_next_90_days
+engineer,Sara Adel,2,0,1,14,2,1
+engineer,Omar Fathy,1,1,0,0,0,1
+consultant,Nile Consulting,1,0,1,14,1,1
+consultant,Delta Review,2,1,0,0,1,1

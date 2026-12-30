@@ -1,0 +1,4 @@
+item_code,description_ar,description_en,unit,boq_quantity,rate
+06.01 ,خرسانة عادية أسفل الأساسات ,Plain concrete under foundations ,m3 ,120 ,2850.75 
+06.02,حفر في تربة عادية,Excavation in ordinary soil,m3,"1,000",85.50
+06.03,حديد تسليح,Reinforcement steel,t,65,"36,750.25"

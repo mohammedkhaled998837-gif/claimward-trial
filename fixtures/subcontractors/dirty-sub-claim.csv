@@ -1,0 +1,5 @@
+sub_claim_no,subcontract_code,period_from,period_to,sub_item_code,current_quantity_measured,sub_rate,back_charge_amount,back_charge_reason,back_charge_reference,notice_date,remedial_action
+2,SUB-A,2027-02-01,2027-02-28,A-01,800,150.00,0.00,,,,
+3,SUB-A,2027-03-01,2027-03-31,A-99,10,100.00,0.00,,,,
+3,SUB-B,2027-03-01,2027-03-31,B-01,200,980.00,0.00,,,,
+3,SUB-A,2027-03-01,2027-03-31,A-02,900,,500.00,,BC-DIRTY-1,2027-04-02,Pay or dispute with evidence

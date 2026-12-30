@@ -1,0 +1,5 @@
+sub_claim_no,subcontract_code,kind,sub_item_code,quantity_deducted,amount,reason_ar,reason_en,notice_date,remedial_action
+2,SUB-A,certification_deduction,A-01,20,3000.00,محارة غير مستوية في الدور الأول,Uneven plaster on first floor,2027-03-04,Rectify and re-measure the 20 m2
+2,SUB-A,back_charge,,0,2500.00,تلف سقالة المقاول الرئيسي,Damage to main contractor scaffold,2027-03-04,Pay the assessed repair cost or dispute with evidence
+2,SUB-B,certification_deduction,B-01,5,4900.00,مباني خارجة عن المحور,Masonry out of line,2027-03-04,Rebuild the 5 m3 and re-measure
+2,SUB-B,back_charge,,0,1800.00,نصيب استخدام الونش,Crane use share,2027-03-04,Pay the agreed crane share

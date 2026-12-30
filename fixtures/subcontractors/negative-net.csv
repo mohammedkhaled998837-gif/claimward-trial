@@ -1,0 +1,2 @@
+scenario,certified_gross,retention_withheld,advance_recovery,back_charges,computed_net,payable_this_claim,carried_forward,next_claim_net_before_carry,next_claim_payable
+carry_forward_excess,10000.00,1000.00,0.00,12000.00,-3000.00,0.00,3000.00,5000.00,2000.00

@@ -1,0 +1,6 @@
+item_code,description_ar,description_en,unit,boq_quantity,rate
+06.31,حفر وترحيل,Excavation and disposal,m3,10,100.00
+
+06.32,ردم ودك,Backfilling and compaction,m3,20,50.00
+
+06.33,خرسانة عادية,Plain concrete,m3,5,200.00

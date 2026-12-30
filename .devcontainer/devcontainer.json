@@ -1,0 +1,10 @@
+{
+  "name": "Claimward",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "python3 -m venv .venv && .venv/bin/pip install -r requirements.lock -r requirements-dev.lock",
+  "forwardPorts": [8762],
+  "portsAttributes": {
+    "8762": { "label": "Claimward" }
+  },
+  "remoteUser": "vscode"
+}

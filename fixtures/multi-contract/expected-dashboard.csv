@@ -1,0 +1,6 @@
+scope,currency,owner,stage,engineer,consultant,original_amount,revised_value,certified_gross_cum,pct_certified_of_revised,claimed_uncertified_gross,retention_held,advance_outstanding,delay_damages_deducted_cum,net_payable_cum,paid_cum,outstanding,overdue_as_of_2027-05-15,not_yet_due,next_action,next_action_date
+A,EGP,Ministry of Education,active,Sara Adel,Nile Consulting,3000000.00,3150000.00,2400000.00,76.19,180000.00,120000.00,90000.00,10000.00,2120000.00,1900000.00,220000.00,150000.00,70000.00,certificate_expected,2027-05-29
+B,USD,Port Authority,active,Omar Fathy,Delta Review,1000000.00,1000000.00,800000.00,80.00,50000.00,20000.00,0.00,0.00,700000.00,700000.00,0.00,0.00,0.00,measurement_due,2027-05-31
+C,EGP,Health Directorate,defects,Sara Adel,Delta Review,1000000.00,1050000.00,950000.00,90.48,0.00,23750.00,47500.00,5000.00,873750.00,800000.00,73750.00,73750.00,0.00,retention_release_due,2028-02-28
+EGP subtotal (A+C),EGP,,,,,4000000.00,4200000.00,3350000.00,79.76,180000.00,143750.00,137500.00,15000.00,2993750.00,2700000.00,293750.00,223750.00,70000.00,,
+USD subtotal (B),USD,,,,,1000000.00,1000000.00,800000.00,80.00,50000.00,20000.00,0.00,0.00,700000.00,700000.00,0.00,0.00,0.00,,

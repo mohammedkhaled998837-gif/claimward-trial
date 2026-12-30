@@ -1,0 +1,4 @@
+contract_code,name_ar,name_en,owner,currency,rule_set,original_amount,approved_vo_amount,revised_value,retention_pct,advance_pct,payment_due_days,fiscal_year_start_month,engineer,consultant,stage,defects_end_date
+A,مدرسة النيل,Nile School,Ministry of Education,EGP,World Bank SPD Small Works September 2025,3000000.00,150000.00,3150000.00,5,10,28,7,Sara Adel,Nile Consulting,active,
+B,مخزن الميناء,Port Warehouse,Port Authority,USD,FAR 52.232-5 / 52.232-27,1000000.00,0.00,1000000.00,5,10,14,1,Omar Fathy,Delta Review,active,
+C,عيادة الشفا,Shifa Clinic,Health Directorate,EGP,World Bank SPD Small Works September 2025,1000000.00,50000.00,1050000.00,5,10,28,7,Sara Adel,Delta Review,defects,2028-02-28

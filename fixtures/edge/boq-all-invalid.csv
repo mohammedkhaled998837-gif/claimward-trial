@@ -1,0 +1,5 @@
+item_code,description_ar,description_en,unit,boq_quantity,rate
+,حفر في تربة عادية,Excavation in ordinary soil,m3,1000,
+08.02,ردم ودك,Backfilling and compaction,m3,-450,-95.80
+08.03,خرسانة عادية,Plain concrete,m3,كثير,100.00
+08.04,مباني طوب أسمنتي,Cement brick masonry,,0,1150.60

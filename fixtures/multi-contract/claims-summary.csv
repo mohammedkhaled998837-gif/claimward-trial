@@ -1,0 +1,4 @@
+contract_code,certified_gross_cum,retention_withheld_cum,retention_released_cum,advance_paid,advance_recovered_cum,delay_damages_deducted_cum,last_certificate_date
+A,2400000.00,120000.00,0.00,240000.00,150000.00,10000.00,2027-04-30
+B,800000.00,40000.00,20000.00,80000.00,80000.00,0.00,2027-04-10
+C,950000.00,47500.00,23750.00,95000.00,47500.00,5000.00,2027-02-28

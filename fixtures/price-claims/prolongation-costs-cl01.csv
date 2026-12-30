@@ -1,0 +1,5 @@
+line,description_ar,description_en,quantity,rate,claimed,assessed_quantity,assessed_rate,assessed,assessed_basis,evidence_reference
+1,طاقم موقع,Site staff,1,18500.00,18500.00,1,18500.00,18500.00,assessed as claimed,EV-01
+2,معدات واقفة,Idle equipment,1,9200.50,9200.50,1,8000.00,8000.00,assessed at standby rate per DEC-2027-009,EV-02
+3,مصاريف موقع,Site overhead,1,14750.25,14750.25,1,14750.25,14750.25,assessed as claimed,EV-03
+4,ربح فائت,Lost profit,1,6300.00,6300.00,0,0.00,0.00,rejected per DEC-2027-009,EV-04

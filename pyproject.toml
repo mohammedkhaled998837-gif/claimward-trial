@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claimward"
+version = "0.1.0"
+description = "Monthly payment claims (مستخلصات) for the contractor's technical office: BOQ import, measured quantities, variation orders, retention, advance recovery, delay damages, consultant deductions, final claim."
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Trial Author" }]
+dependencies = ["openpyxl==3.1.5", "structlog==26.1.0"]
+
+[project.scripts]
+claimward = "claimward.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["claimward*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+# Test fixtures and probes are not product code.
+extend-exclude = ["fixtures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+# E501: line length is owned by the formatter (ruff format).
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["openpyxl", "openpyxl.*"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["claimward"]
+branch = true
+
+[tool.coverage.report]
+# Measured 85.46% (branch coverage, full suite) when this floor was set.
+fail_under = 85
+show_missing = true
+skip_covered = true
+
+[tool.pylint.similarities]
+min-similarity-lines = 8
+
+[tool.uv]
+# Keep uv.lock on the same transitive versions as requirements.lock.
+constraint-dependencies = ["et-xmlfile==2.0.0"]

@@ -1,0 +1,3 @@
+claim_no,item_code,quantity_current,cumulative_measured_quantity,measured_date,location,notes
+4,03.02,-50,1350,08/04/2027,حوائط الدور الأرضي,تكسير محارة معيبة سبق اعتمادها وإعادة تنفيذها - Hacking off previously certified defective plaster for redoing
+4,01.02,-700,-100,08/04/2027,حول المبنى,إلغاء ردم سبق اعتماده - Reversal of previously certified backfilling

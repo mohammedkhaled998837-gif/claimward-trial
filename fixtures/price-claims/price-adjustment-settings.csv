@@ -1,0 +1,17 @@
+setting,value
+basis,spd-gcc49-formula
+currency,EGP
+fixed_coefficient_a,0.15
+retention_base,adjusted_certified
+due_days_basis,spd-28
+interest_enabled,yes
+interest_rate_percent_per_annum,12
+interest_day_count,actual/365
+notice_window_days,10
+certified_gross_before_adjustment,2000000.00
+retention_percent,5
+advance_recovery_this_claim,100000.00
+rounding_rule,half-up-2dp-line-level
+interest_rounding_point,per-payment-line
+due_days,28
+notice_counting_convention,elapsed-days

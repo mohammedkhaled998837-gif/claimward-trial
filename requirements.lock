@@ -1,0 +1,7 @@
+# Pinned dependencies (PyPI). Install into this repo's own venv:
+#   python3 -m venv .venv
+#   .venv/bin/pip install -r requirements.lock
+# Everything else in Claimward is Python standard library.
+et-xmlfile==2.0.0
+openpyxl==3.1.5
+structlog==26.1.0
