@@ -39,12 +39,10 @@ class AgingMixin(PageHost):
 <h1>Receivables aging</h1>
 <p><a href='/contracts/{contract_id}'>Back to contract</a></p>
 <p>Certified and not yet paid, divided into overdue buckets whose
-edges you declare in days. The due date is the recorded certificate
-date plus the payment days recorded in the contract (the GCC 45
-period as written in the contract).
-(Certified but unpaid, aged into bucket edges you declare in days
-overdue. Due date is the recorded certificate date plus the
-contract's recorded payment days, GCC 45 as written.)</p>
+edges you declare in days. The due date is the first certificate
+in the claim's chain plus the payment days recorded in the
+contract (the GCC 45 period as written in the contract), so a
+correction never resets the age of certified money.</p>
 <form method='get' action='/contracts/{contract_id}/aging'>
 <label>As of <input name='as_of' placeholder='YYYY-MM-DD'
 value='{esc(query.get("as_of") or "")}' required></label>
@@ -86,6 +84,8 @@ value='{esc(query.get("edges") or "")}' required></label>
 <tr><th>Total outstanding</th>
 <th class='num'>{len(aging["rows"])}</th>
 <th class='num'>{fmt(aging["total_outstanding"])}</th></tr></table>
+<p>Employer credit (paid more than the corrected net, owed
+back): <span class='num'>{fmt(aging["employer_credit"])}</span></p>
 <p>Fully paid tranches are outside the table and are counted:
 {aging["paid_tranches"]}
 (Fully paid tranches excluded and counted: {aging["paid_tranches"]}.)</p>
@@ -124,6 +124,16 @@ value='{esc(query.get("edges") or "")}' required></label>
                     edges_text,
                 ]
             )
+        writer.writerow(
+            [
+                "employer_credit",
+                "",
+                f"{aging['employer_credit']:.2f}",
+                _safe_csv_cell(contract["currency"]),
+                aging["as_of"],
+                edges_text,
+            ]
+        )
         writer.writerow(
             [
                 "total",

@@ -48,10 +48,13 @@ class ReportsMixin(PageHost):
             return error_page([f"period must be annual or q1-q4: {period}"], "/report")
         form = f"""
 <h1>Quarterly / annual report</h1>
-<p><small>Every total is the sum of the certified claims
-listed under it; a claim belongs to the fiscal quarter containing
-its period-to date, by each contract's recorded fiscal-year start
-month. Different currencies are shown side by side, never added.</small></p>
+<p><small>Every total is the sum of the rows listed under it; an
+original claim belongs to the fiscal quarter containing its
+period-to date, and a correction contributes only its difference
+in the quarter its certificate was issued, so a closed quarter
+never changes. Quarters follow each contract's recorded
+fiscal-year start month. Different currencies are shown side by
+side, never added.</small></p>
 <form method='get' action='/report'>
 <label>Fiscal year (start year)</label>
 <input name='fy' value='{esc(query.get("fy") or "")}'
@@ -91,41 +94,38 @@ month. Different currencies are shown side by side, never added.</small></p>
             rows = []
             totals = {k: ZERO for k in ("claimed", "certified", "deducted", "net")}
             latest = None
-            for claim in self.store.list_claims(contract["id"]):
-                if claim["status"] != "certified":
+            latest_key: tuple[int, int] | None = None
+            contributions = sorted(
+                self.store.certified_contributions(contract["id"]),
+                key=lambda c: (c["date"], c["number"], c["claim_id"]),
+            )
+            for contribution in contributions:
+                if contribution["date"] <= end:
+                    order = (contribution["number"], contribution["claim_id"])
+                    if latest_key is None or order > latest_key:
+                        latest_key = order
+                        latest = contribution["summary"]
+                if not (start <= contribution["date"] <= end):
                     continue
-                certified = self._snapshot(claim, "certified")
-                if certified is None:
-                    continue
-                if claim["period_to"] <= end:
-                    latest = certified["summary"]
-                if not (start <= claim["period_to"] <= end):
-                    continue
-                claimed = self._snapshot(claim, "claimed")
-                claimed_gross = (
-                    claimed["summary"]["gross_current"] if claimed else certified["summary"]["gross_current"]
-                )
-                certified_gross = certified["summary"]["gross_current"]
-                deducted = (
-                    (claimed_gross - certified_gross)
-                    + certified["summary"]["other_deductions"]
-                    + Decimal(certified["summary"].get("withholding_withheld") or ZERO)
-                    - Decimal(certified["summary"].get("withholding_released") or ZERO)
-                )
-                net = certified["summary"]["net_current"]
-                totals["claimed"] += claimed_gross
-                totals["certified"] += certified_gross
-                totals["deducted"] += deducted
-                totals["net"] += net
+                for name in totals:
+                    totals[name] += contribution[name]
+                correction = ""
+                if contribution["correction"]:
+                    certified_on = contribution["certificate_date"]
+                    correction = (
+                        f"<br><small>correction certified {esc(certified_on)}</small>"
+                        if certified_on
+                        else "<br><small>correction</small>"
+                    )
                 rows.append(
-                    f"<tr><td><a href='/claims/{claim['id']}'>"
-                    f"Claim {claim['number']}</a></td>"
-                    f"<td>{esc(claim['period_from'])} ← "
-                    f"{esc(claim['period_to'])}</td>"
-                    f"<td class='num'>{fmt(claimed_gross)}</td>"
-                    f"<td class='num'>{fmt(certified_gross)}</td>"
-                    f"<td class='num'>{fmt(deducted)}</td>"
-                    f"<td class='num'>{fmt(net)}</td></tr>"
+                    f"<tr><td><a href='/claims/{contribution['claim_id']}'>"
+                    f"Claim {contribution['number']}</a></td>"
+                    f"<td>{esc(contribution['period_from'])} ← "
+                    f"{esc(contribution['period_to'])}{correction}</td>"
+                    f"<td class='num'>{fmt(contribution['claimed'])}</td>"
+                    f"<td class='num'>{fmt(contribution['certified'])}</td>"
+                    f"<td class='num'>{fmt(contribution['deducted'])}</td>"
+                    f"<td class='num'>{fmt(contribution['net'])}</td></tr>"
                 )
             currency_totals = by_currency.setdefault(contract["currency"], {k: ZERO for k in totals})
             for key in totals:

@@ -33,5 +33,11 @@ version** of a certified claim keeping the original marked as
 superseded and recalculating the next claim's starting point from
 the corrected certified figure, and correct contract settings with
 their effect on drafts shown — submitted and certified figures are
-frozen and do not change. Nothing is done by touching the database
+frozen and do not change. A corrected version of an old claim (or
+sub-claim) is calculated under that claim's own frozen terms —
+retention, price indices, advance recovery, delay damages, tax and
+line rates as certified — never today's settings or price list;
+late-payment interest likewise runs at the rate frozen with the
+claim. Only an explicit variation decision that includes certified
+quantities reprices them, as a named line. Nothing is done by touching the database
 directly.

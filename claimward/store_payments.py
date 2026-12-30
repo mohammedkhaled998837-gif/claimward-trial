@@ -59,16 +59,46 @@ def _allocation_refusal(claim: dict[str, Any], net: Decimal, already: Decimal, a
     )
 
 
-def _before_certificate_refusal(claim: dict[str, Any], date_paid: str) -> str | None:
-    """Payment dated before the claim's certificate date, or None.
+def _certified_chain(self: Store, claim: dict[str, Any]) -> list[tuple[date, Decimal]]:
+    """Every certified version of a claim, oldest first.
 
-    No certificate date recorded means there is no date to compare;
-    that gap is shown elsewhere, not guessed here."""
-    cert = (claim.get("certificate_date") or "").strip()
+    (certificate date, certified net) per version, walking
+    supersedes/rework parents through uncertified versions; only
+    a version that was actually certified (standing or superseded,
+    with its frozen snapshot) enters, so the first entry is the
+    first certificate in the chain."""
+    versions: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    current: dict[str, Any] | None = claim
+    while current and current["id"] not in seen:
+        seen.add(current["id"])
+        versions.append(current)
+        parent = current.get("supersedes_id") or current.get("rework_of_id")
+        current = self.get_claim(parent) if parent else None
+    chain: list[tuple[date, Decimal]] = []
+    for version in reversed(versions):
+        cert = (version.get("certificate_date") or "").strip()
+        if version.get("status") in ("certified", "superseded") and cert:
+            net = Decimal(_claim_summary(version).get("net_current", ZERO))
+            chain.append((date.fromisoformat(cert), net))
+    return chain
+
+
+def _before_certificate_refusal(self: Store, claim: dict[str, Any], date_paid: str) -> str | None:
+    """Payment dated before the first certificate, or None.
+
+    A correction certificate issued later never makes a real
+    payment dated after the first certificate early: September
+    certified 7 October, corrected 4 December, a payment dated
+    10 November recorded late stands. No certificate date
+    recorded means there is no date to compare; that gap is shown
+    elsewhere, not guessed here."""
+    chain = _certified_chain(self, claim)
+    cert = chain[0][0].isoformat() if chain else (claim.get("certificate_date") or "").strip()
     if cert and date_paid < cert:
         return (
             f"payment date {date_paid} is before claim "
-            f"{claim['number']} certificate date {cert}; allocation "
+            f"{claim['number']} first certificate date {cert}; allocation "
             "refused, nothing saved"
         )
     return None
@@ -162,7 +192,7 @@ def _record_payment(
         for claim_id, alloc in allocations:
             claim = self.get_claim(claim_id)
             claim = present(claim, "claim")
-            early = _before_certificate_refusal(claim, date_paid)
+            early = _before_certificate_refusal(self, claim, date_paid)
             if early:
                 raise ValueError(early)
             net = Decimal(_claim_summary(claim).get("net_current", ZERO))
@@ -204,7 +234,7 @@ def _list_payments(self: Store, contract_id: int) -> list[dict[str, Any]]:
     return out
 
 
-def _reverse_payment(self: Store, payment_id: int, reason: str) -> None:
+def _reverse_payment(self: Store, payment_id: int, reason: str, reversed_on: str = "") -> None:
     if not (reason or "").strip():
         raise ValueError("reverse reason is required; nothing changed")
     too_long = reason_too_long("reverse reason", reason.strip())
@@ -215,10 +245,27 @@ def _reverse_payment(self: Store, payment_id: int, reason: str) -> None:
         raise ValueError("payment not found; nothing changed")
     if row["reversed"]:
         raise ValueError("payment already reversed; history is preserved")
+    # The reversal takes the date it happened, entered on screen:
+    # never in the future and never before the payment itself, so
+    # receipts land in the month the money went back. Blank (an
+    # older caller) keeps today, as before.
+    reversed_on = (reversed_on or "").strip() or store_identity.today().isoformat()
+    try:
+        # Normalize: fromisoformat also accepts 20261210 and
+        # 2026-W01-1, which would slip past the string compare
+        # below and slice into a bogus receipts month.
+        reversed_on = date.fromisoformat(reversed_on).isoformat()
+    except ValueError:
+        raise ValueError(f"reverse date {reversed_on!r} is not YYYY-MM-DD; nothing changed") from None
+    future = future_date_error(reversed_on, "reverse date")
+    if future:
+        raise ValueError(f"{future}; nothing changed")
+    if reversed_on < row["date_paid"]:
+        raise ValueError(f"reverse date {reversed_on} is before payment date {row['date_paid']}; nothing changed")
     with self.conn:
         self.conn.execute(
             "UPDATE payments SET reversed=1, reverse_reason=?, reversed_on=? WHERE id=?",
-            (reason.strip(), store_identity.today().isoformat(), payment_id),
+            (reason.strip(), reversed_on, payment_id),
         )
     self.audit(row["contract_id"], "payment reversed", f"{row['reference']}: {reason.strip()}")
 
@@ -257,7 +304,7 @@ def _correct_allocation(self: Store, payment_id: int, allocations: Iterable[tupl
         claim = self.get_claim(claim_id)
         if not claim or claim["contract_id"] != row["contract_id"] or claim["status"] != "certified":
             raise ValueError(f"claim {claim_id} is not a certified claim of this contract; nothing saved")
-        early = _before_certificate_refusal(claim, row["date_paid"])
+        early = _before_certificate_refusal(self, claim, row["date_paid"])
         if early:
             raise ValueError(early)
         net = Decimal(_claim_summary(claim).get("net_current", ZERO))

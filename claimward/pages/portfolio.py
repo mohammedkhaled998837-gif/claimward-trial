@@ -79,9 +79,10 @@ include archived</label>
                     f"<td class='num'>{fmt(row['outstanding'])}</td>"
                     f"<td class='num'>{fmt(row['overdue'])}</td>"
                     f"<td class='num'>{fmt(row['not_yet_due'])}</td>"
+                    f"<td class='num'>{fmt(row['employer_credit'])}</td>"
                     f"<td>{esc(row['next_action'])} "
                     f"{esc(row['next_action_date'])}</td></tr>"
-                    f"<tr><td colspan='19'><table>{tranches}</table></td></tr>"
+                    f"<tr><td colspan='20'><table>{tranches}</table></td></tr>"
                 )
             blocks.append(
                 f"<h2>{esc(currency)}</h2><table><tr><th>Contract</th>"
@@ -92,6 +93,7 @@ include archived</label>
                 "<th>Advance</th><th>Damages</th>"
                 "<th>Net</th><th>Paid</th><th>Outstanding</th>"
                 "<th>Overdue</th><th>Not yet due</th>"
+                "<th>Employer credit</th>"
                 f"<th>Next</th></tr>{rows}"
                 f"<tr><td colspan='5'>{esc(currency)} subtotal</td>"
                 f"<td class='num'>{fmt(sub['original'])}</td>"
@@ -106,7 +108,8 @@ include archived</label>
                 f"<td class='num'>{fmt(sub['paid'])}</td>"
                 f"<td class='num'>{fmt(sub['outstanding'])}</td>"
                 f"<td class='num'>{fmt(sub['overdue'])}</td>"
-                f"<td class='num'>{fmt(sub['not_yet_due'])}</td><td></td></tr>"
+                f"<td class='num'>{fmt(sub['not_yet_due'])}</td>"
+                f"<td class='num'>{fmt(sub['employer_credit'])}</td><td></td></tr>"
                 "</table><p>no total across "
                 "currencies.</p>"
             )

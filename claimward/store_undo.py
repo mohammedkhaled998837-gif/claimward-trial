@@ -300,18 +300,43 @@ def _subcontractor_totals(self: Store, contract_id: int, as_of: str) -> dict[str
         )
         latest: dict[str, Any] | None = None
         sub_outstanding = sub_overpaid = gross_overdue = gross_nyc = ZERO
+        # One chain per claim number: the original version stays in
+        # its certificate month, each correction contributes only
+        # its difference in its own certificate month, so totals
+        # as_of a closed month never change when a later correction
+        # lands. Payments follow the chain (they move to the newest
+        # version on supersede) and count by paid_date.
+        chains: dict[int, list[dict[str, Any]]] = {}
         for claim in self.list_sub_claims(sub["id"]):
-            if claim["status"] != "certified" or not claim["certified_date"] or claim["certified_date"] > as_of:
+            chains.setdefault(claim["number"], []).append(claim)
+        for number in sorted(chains):
+            chain = chains[number]
+            versions = [
+                c
+                for c in chain
+                if c["status"] in ("certified", "superseded")
+                and c.get("snapshot_json")
+                and c.get("certified_date")
+                and c["certified_date"] <= as_of
+            ]
+            if not versions:
                 continue
-            summary = from_jsonable(json.loads(claim["snapshot_json"]))["summary"]
-            latest = summary
-            totals["certified_gross"] += Decimal(summary["certified_gross"])
-            totals["back_charges"] += Decimal(summary["back_charges"])
-            totals["net_payable"] += Decimal(summary["net_payable"])
+            summary: dict[str, Any] = {}
+            previous: dict[str, Any] | None = None
+            for version in versions:
+                summary = from_jsonable(json.loads(version["snapshot_json"]))["summary"]
+                latest = summary
+                for key in ("certified_gross", "back_charges", "net_payable"):
+                    amount = Decimal(summary[key])
+                    if previous is not None:
+                        amount -= Decimal(previous[key])
+                    totals[key] += amount
+                previous = summary
             paid = sum(
                 (
                     Decimal(pay["amount"])
-                    for pay in self.list_sub_payments(claim["id"])
+                    for version in chain
+                    for pay in self.list_sub_payments(version["id"])
                     if not pay["reversed"] and pay["paid_date"] <= as_of
                 ),
                 ZERO,
@@ -322,13 +347,14 @@ def _subcontractor_totals(self: Store, contract_id: int, as_of: str) -> dict[str
             sub_outstanding += balance
             sub_overpaid += max(ZERO, -balance)
             if balance > 0:
-                due: date | None = None
-                if sub["due_rule"] == "after_certification":
-                    due = date.fromisoformat(claim["certified_date"]) + timedelta(days=int(Decimal(sub["due_days"])))
-                elif claim["main_received_date"] and claim["main_received_date"] <= as_of:
-                    due = date.fromisoformat(claim["main_received_date"]) + timedelta(
-                        days=int(Decimal(sub["due_days"]))
-                    )
+                # Due counts from the first certificate in the
+                # chain: a correction never resets the debt age.
+                base = self.sub_due_base_date(sub, chain[-1])
+                due = (
+                    date.fromisoformat(base) + timedelta(days=int(Decimal(sub["due_days"])))
+                    if base and base <= as_of
+                    else None
+                )
                 if due is None:
                     gross_nyc += balance
                 elif due < as_of_date:

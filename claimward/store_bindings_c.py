@@ -26,6 +26,7 @@ from .store_forced_labor import (
 )
 from .store_forecasts import (
     _cash_receipts_comparison,
+    _certified_contributions,
     _certified_net_by_month,
     _converted_current_forecast,
     _create_cash_flow_forecast,
@@ -263,6 +264,7 @@ class BindingsCMixin:
     get_cash_flow_forecast = _get_cash_flow_forecast
     current_cash_flow_forecast = _current_cash_flow_forecast
     set_cash_flow_forecast_status = _set_cash_flow_forecast_status
+    certified_contributions = _certified_contributions
     certified_net_by_month = _certified_net_by_month
     receipts_by_month = _receipts_by_month
     converted_current_forecast = _converted_current_forecast

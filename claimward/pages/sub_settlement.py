@@ -99,7 +99,11 @@ class SubSettlementMixin(PageHost):
                 ["Refused — a payment reference and a positive amount are required; nothing was saved"],
                 f"/subclaims/{claim_id}",
             )
-        if paid_date < claim["certified_date"]:
+        # Compare with the first certificate in the chain: a real
+        # payment made after the original certificate and recorded
+        # late, after a correction certificate, is not refused.
+        first_certified = self.store.sub_first_certified_date(claim) or claim["certified_date"]
+        if paid_date < first_certified:
             return error_page(
                 ["Refused — payment date before certification date; nothing was saved"],
                 f"/subclaims/{claim_id}",

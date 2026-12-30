@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, cast
 
-from ..domain import compute_claim, cumulative_line_amount, from_jsonable
+from ..domain import compute_claim, cumulative_line_amount, debt_layers, from_jsonable
 from ..money import ROUNDING_RULES, ZERO, Rounding, fmt
 from .common import PageHost, Row, _deduction_snapshot, _rerate_rule_text, _sheet_snapshot, _withholding_snapshot, esc
 
@@ -79,6 +79,23 @@ class ClaimComputeMixin(PageHost):
             if claimed is not None:
                 return self._compute_certified_from_claimed(claim, claimed)
         contract = self.store.get_contract(claim["contract_id"])
+        # Case 12: a corrected version of an old claim is calculated
+        # under that claim's own frozen terms (contract settings and
+        # line rates in its certified snapshot), never today's
+        # settings or price list.  An explicit VO decision that
+        # includes certified quantities still reprices, named.
+        terms = contract
+        original_lines: dict[str, Row] = {}
+        original_meta: Row = {}
+        parent_id = claim.get("supersedes_id") or claim.get("rework_of_id")
+        if parent_id:
+            parent = self.store.get_claim(parent_id)
+            if parent:
+                snap = self._snapshot(parent, "certified") or self._snapshot(parent, "claimed")
+                if snap:
+                    original_meta = snap.get("meta") or {}
+                    terms = original_meta.get("contract_snapshot") or contract
+                    original_lines = {line["code"]: line for line in snap.get("lines") or []}
         previous, per_item = self.store.previous_position(claim["contract_id"], before_number=claim["number"])
         quantities = self.store.claim_quantities(claim["id"])
         deductions = self.store.list_deductions(claim["id"])
@@ -102,23 +119,37 @@ class ClaimComputeMixin(PageHost):
             cum_qty = quantities.get(item["id"], prev_qty)
             if certified:
                 cum_qty = cum_qty - qty_deducted.get(item["id"], ZERO)
+            original_line = original_lines.get(item["code"])
+            rate = Decimal(item["rate"])
+            boq_qty = Decimal(item["boq_qty"])
+            if original_line is not None:
+                decision = None
+                if Decimal(original_line["rate"]) != rate:
+                    decision = self.store.rate_change_decision(
+                        claim["contract_id"], item["code"], Decimal(original_line["rate"]), rate
+                    )
+                if not (decision and decision["includes_certified"]):
+                    rate = Decimal(original_line["rate"])
+                boq_qty = Decimal(original_line["boq_qty"])
             lines.append(
                 {
                     "item_id": item["id"],
                     "code": item["code"],
                     "description": item["description"],
                     "unit": item["unit"],
-                    "rate": Decimal(item["rate"]),
-                    "boq_qty": Decimal(item["boq_qty"]),
+                    "rate": rate,
+                    "boq_qty": boq_qty,
                     "prev_cum_qty": prev_qty,
                     "prev_amount": prev.get("cum_amount", ZERO),
                     "cum_qty": cum_qty,
                     **self._rate_part_fields(claim["contract_id"], item, prev),
                 }
             )
-        early_days, acceleration_days = self._bonus_days(contract, claim)
+        early_days, acceleration_days = self._bonus_days(
+            {**terms, "id": None} if terms is not contract else contract, claim
+        )
         result = compute_claim(
-            contract,
+            terms,
             lines,
             previous,
             delay_days_cumulative=Decimal(claim["delay_days_cumulative"]),
@@ -136,7 +167,11 @@ class ClaimComputeMixin(PageHost):
                 self.store.withholding_totals(claim["contract_id"], claim["number"])[1] if certified else ZERO
             ),
             claim_index=claim["number"],
-            revised_contract_value=self.store.revised_contract_value(contract),
+            revised_contract_value=(
+                Decimal(original_meta["revised_contract_value"])
+                if original_meta.get("revised_contract_value")
+                else self.store.revised_contract_value(contract)
+            ),
             period_to=claim["period_to"],
             materials_on_site_cum=self.store.materials_totals(claim["contract_id"], as_of=claim["period_to"])[
                 "claim_cum"
@@ -172,36 +207,40 @@ class ClaimComputeMixin(PageHost):
             "defects_liability_months": contract.get("defects_liability_months"),
             "defects_liability_days": contract.get("defects_liability_days"),
             "payment_due_days": contract.get("payment_due_days"),
-            "rerate_rule": _rerate_rule_text(contract),
-            "retention_release_mode": contract["retention_release_mode"],
-            "advance_kind": contract["advance_kind"],
-            "advance_value": contract.get("advance_value"),
-            "advance_recovery_method": contract["advance_recovery_method"],
-            "advance_recovery_value": contract.get("advance_recovery_value"),
+            "rerate_rule": _rerate_rule_text(terms),
+            "retention_release_mode": terms["retention_release_mode"],
+            "advance_kind": terms["advance_kind"],
+            "advance_value": terms.get("advance_value"),
+            "advance_recovery_method": terms["advance_recovery_method"],
+            "advance_recovery_value": terms.get("advance_recovery_value"),
             "original_contract_amount": contract["contract_amount"],
-            "revised_contract_value": str(self.store.revised_contract_value(contract)),
+            "revised_contract_value": str(
+                Decimal(original_meta["revised_contract_value"])
+                if original_meta.get("revised_contract_value")
+                else self.store.revised_contract_value(contract)
+            ),
             "deductions": _deduction_snapshot(deductions),
             "withholdings": _withholding_snapshot(self._claim_withholdings(claim)),
             # Frozen as-at-this-version state: reprints and CSVs print
             # from here, never from today's settings or later VOs.
-            "contract_snapshot": {k: v for k, v in contract.items() if k not in ("next_claim_number",)},
+            "contract_snapshot": {k: v for k, v in terms.items() if k not in ("next_claim_number",)},
             "variations": self._variation_snapshot(contract),
             "measurement_sheets": _sheet_snapshot(self.store.list_measurement_sheets(claim["id"])),
-            "retention_pct": contract["retention_pct"],
-            "ld_rate_kind": contract["ld_rate_kind"],
-            "ld_rate_value": contract.get("ld_rate_value"),
-            "ld_cap_kind": contract["ld_cap_kind"],
-            "ld_cap_value": contract.get("ld_cap_value"),
-            "ld_cap_basis": contract["ld_cap_basis"],
-            "bonus_rate_kind": contract.get("bonus_rate_kind"),
-            "bonus_rate_value": contract.get("bonus_rate_value"),
-            "bonus_cap_kind": contract.get("bonus_cap_kind"),
-            "bonus_cap_value": contract.get("bonus_cap_value"),
-            "bonus_cap_basis": contract.get("bonus_cap_basis"),
+            "retention_pct": terms["retention_pct"],
+            "ld_rate_kind": terms["ld_rate_kind"],
+            "ld_rate_value": terms.get("ld_rate_value"),
+            "ld_cap_kind": terms["ld_cap_kind"],
+            "ld_cap_value": terms.get("ld_cap_value"),
+            "ld_cap_basis": terms["ld_cap_basis"],
+            "bonus_rate_kind": terms.get("bonus_rate_kind"),
+            "bonus_rate_value": terms.get("bonus_rate_value"),
+            "bonus_cap_kind": terms.get("bonus_cap_kind"),
+            "bonus_cap_value": terms.get("bonus_cap_value"),
+            "bonus_cap_basis": terms.get("bonus_cap_basis"),
             "acceleration_days_paid": claim.get("acceleration_days_paid"),
-            "rerate_mode": contract.get("rerate_mode"),
-            "rerate_qty_threshold_pct": contract.get("rerate_qty_threshold_pct"),
-            "rerate_value_threshold_pct": contract.get("rerate_value_threshold_pct"),
+            "rerate_mode": terms.get("rerate_mode"),
+            "rerate_qty_threshold_pct": terms.get("rerate_qty_threshold_pct"),
+            "rerate_value_threshold_pct": terms.get("rerate_value_threshold_pct"),
         }
         if claim["is_final"]:
             result["meta"]["project_deductions"] = self._project_deductions(contract, result, claim["number"])
@@ -337,7 +376,11 @@ class ClaimComputeMixin(PageHost):
                 "not guess them.</p>"
             )
         days = int(Decimal(due_days))
-        due = certified + timedelta(days=days)
+        # Same layer rule as interest, portfolio and aging: due
+        # from the first certificate in the chain, so a correction
+        # never resets the age of certified money.
+        layers = debt_layers(self.store.certified_chain(claim), days)
+        due = layers[0][1] if layers else certified + timedelta(days=days)
         rule_set = contract["rule_set"]
         reference = ""
         if rule_set.startswith("World Bank"):
@@ -346,7 +389,8 @@ class ClaimComputeMixin(PageHost):
             reference = " (FAR 52.232-27 in the named contract system)"
         return (
             f"<p>Payment due date: {due.isoformat()} — "
-            f"payment due {days} days after certificate per the "
+            f"payment due {days} days after the first certificate "
+            "in the chain per the "
             f"contract setting{reference}.</p>"
         )
 

@@ -131,6 +131,7 @@ from .store_other_contractors import (
     _withdraw_other_contractor_fact,
 )
 from .store_payments_portfolio import (
+    _certified_chain,
     _correct_allocation,
     _list_payments,
     _portfolio,
@@ -350,6 +351,7 @@ class BindingsDMixin:
     correct_other_contractor = _correct_other_contractor
     set_other_contractor_status = _set_other_contractor_status
     other_contractor_totals = _other_contractor_totals
+    certified_chain = _certified_chain
     record_payment = _record_payment
     list_payments = _list_payments
     reverse_payment = _reverse_payment

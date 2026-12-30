@@ -6,7 +6,9 @@ forecast date, the currency named explicitly, and month lines.  A
 version can be cancelled and restored with a written reason; the
 standing version with the latest forecast date is current and older
 standing versions are superseded, never deleted.  Actuals are the
-certified net of certified claims grouped by period-end month, and
+certified contributions grouped by month (an original claim in its
+period-end month, a correction's difference in its certificate
+month, so a closed month never changes), and
 actual receipts are standing payments grouped by the month they were
 paid, with a reversal negative in its own month, compared with the same
 forecast month by month with monthly and cumulative variance.  A
@@ -163,15 +165,39 @@ def _set_cash_flow_forecast_status(self: Store, forecast_id: int, status: str, r
         )
 
 
-def _certified_net_by_month(self: Store, contract_id: int) -> dict[str, Decimal]:
-    """Certified net by month; a correction lands in its own month.
+def _version_amounts(row: Any) -> tuple[dict[str, Decimal], dict[str, Any]]:
+    certified = from_jsonable(json.loads(row["certified_snapshot_json"]))
+    summary = certified.get("summary", {})
+    claimed_gross = Decimal(summary.get("gross_current", ZERO))
+    if row["snapshot_json"]:
+        claimed = from_jsonable(json.loads(row["snapshot_json"])).get("summary", {})
+        claimed_gross = Decimal(claimed.get("gross_current", claimed_gross))
+    certified_gross = Decimal(summary.get("gross_current", ZERO))
+    amounts = {
+        "claimed": claimed_gross,
+        "certified": certified_gross,
+        "deducted": (
+            (claimed_gross - certified_gross)
+            + Decimal(summary.get("other_deductions") or ZERO)
+            + Decimal(summary.get("withholding_withheld") or ZERO)
+            - Decimal(summary.get("withholding_released") or ZERO)
+        ),
+        "net": Decimal(summary.get("net_current", ZERO)),
+    }
+    return amounts, summary
+
+
+def _certified_contributions(self: Store, contract_id: int) -> list[dict[str, Any]]:
+    """One certified contribution per certified claim version.
 
     The original claim stays in its period-end month at its
     certified figure, so a closed month never changes. A corrected
-    version contributes only its difference from the version it
-    supersedes, in the month its certificate was issued: March
-    1500 corrected to 800 in April reads March 1500, April -700,
-    cumulative 800, and April opens where March closed.
+    version contributes only its difference from the last certified
+    version in its chain, dated by its certificate: March 1500
+    corrected to 800 in April reads March 1500, April -700,
+    cumulative 800, and April opens where March closed. The
+    quarterly/annual report and certified net by month both read
+    these contributions, so a closed quarter never changes either.
 
     Only a version that was actually certified counts: a corrected
     version submitted, never certified, and cancelled by a later
@@ -183,35 +209,60 @@ def _certified_net_by_month(self: Store, contract_id: int) -> dict[str, Decimal]
     """
     rows = list(
         self.conn.execute(
-            "SELECT id, status, period_to, certificate_date, supersedes_id, rework_of_id, "
-            "certified_snapshot_json FROM claims WHERE contract_id=? ORDER BY id",
+            "SELECT id, number, version, status, period_from, period_to, certificate_date, "
+            "supersedes_id, rework_of_id, snapshot_json, certified_snapshot_json "
+            "FROM claims WHERE contract_id=? ORDER BY id",
             (contract_id,),
         )
     )
     parents: dict[int, int | None] = {}
-    nets: dict[int, Decimal] = {}
+    versions: dict[int, tuple[dict[str, Decimal], dict[str, Any]]] = {}
     for row in rows:
         parents[row["id"]] = row["supersedes_id"] or row["rework_of_id"]
         if row["status"] in ("certified", "superseded") and row["certified_snapshot_json"]:
-            summary = from_jsonable(json.loads(row["certified_snapshot_json"])).get("summary", {})
-            nets[row["id"]] = Decimal(summary.get("net_current", ZERO))
-    totals: dict[str, Decimal] = {}
+            versions[row["id"]] = _version_amounts(row)
+    contributions: list[dict[str, Any]] = []
     for row in rows:
-        if row["id"] not in nets:
+        if row["id"] not in versions:
             continue
-        net = nets[row["id"]]
+        amounts, summary = versions[row["id"]]
         ancestor = parents[row["id"]]
         seen: set[int] = set()
-        while ancestor is not None and ancestor not in nets and ancestor not in seen:
+        while ancestor is not None and ancestor not in versions and ancestor not in seen:
             seen.add(ancestor)
             ancestor = parents.get(ancestor)
-        if ancestor is not None and ancestor in nets:
-            amount = net - nets[ancestor]
-            month = str(row["certificate_date"] or row["period_to"])[:7]
+        if ancestor is not None and ancestor in versions:
+            previous = versions[ancestor][0]
+            amounts = {key: amounts[key] - previous[key] for key in amounts}
+            contribution_date = str(row["certificate_date"] or row["period_to"])
+            correction = True
         else:
-            amount = net
-            month = str(row["period_to"])[:7]
-        totals[month] = totals.get(month, ZERO) + amount
+            contribution_date = str(row["period_to"])
+            correction = False
+        contributions.append(
+            {
+                "claim_id": row["id"],
+                "number": row["number"],
+                "version": row["version"],
+                "period_from": row["period_from"],
+                "period_to": row["period_to"],
+                "certificate_date": row["certificate_date"],
+                "date": contribution_date,
+                "month": contribution_date[:7],
+                "correction": correction,
+                **amounts,
+                "summary": summary,
+            }
+        )
+    return contributions
+
+
+def _certified_net_by_month(self: Store, contract_id: int) -> dict[str, Decimal]:
+    """Certified net by month; a correction lands in its own month."""
+    totals: dict[str, Decimal] = {}
+    for contribution in _certified_contributions(self, contract_id):
+        month = contribution["month"]
+        totals[month] = totals.get(month, ZERO) + contribution["net"]
     return totals
 
 

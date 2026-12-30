@@ -34,7 +34,11 @@ class PaymentsMixin(PageHost):
         _seen_alloc: dict[int, Decimal] = {}
         for pay in self.store.list_payments(cid):
             alloc_text = ", ".join(f"claim {a['claim_id']}: {fmt(a['amount'])}" for a in pay["allocations"])
-            state = f"reversed: {esc(pay['reverse_reason'])}" if pay["reversed"] else "active"
+            state = (
+                f"reversed {esc(pay.get('reversed_on') or '')}: {esc(pay['reverse_reason'])}"
+                if pay["reversed"]
+                else "active"
+            )
             actions = ""
             if not pay["reversed"]:
                 correct_inputs = "".join(
@@ -45,6 +49,9 @@ class PaymentsMixin(PageHost):
                     f"<form method='post' action='/contracts/{cid}/payments/"
                     f"{pay['id']}/reverse'><label>reverse "
                     "reason *</label><input name='reason' required>"
+                    "<label>reverse date *</label>"
+                    "<input name='reversed_on' required "
+                    "placeholder='YYYY-MM-DD'>"
                     "<button class='secondary'>Reverse "
                     "payment</button></form>"
                     f"<form method='post' action='/contracts/{cid}/payments/"
@@ -66,37 +73,40 @@ class PaymentsMixin(PageHost):
                     _cl = self.store.get_claim(_a["claim_id"])
                     if not _cl or not _cl.get("certificate_date") or not contract.get("payment_due_days"):
                         continue
-                    _versions = []
-                    _seen_ids = set()
-                    _cur = _cl
-                    while _cur and _cur["id"] not in _seen_ids:
-                        _seen_ids.add(_cur["id"])
-                        _versions.append(_cur)
-                        _parent = _cur.get("supersedes_id") or _cur.get("rework_of_id")
-                        _cur = self.store.get_claim(_parent) if _parent else None
-                    _versions.reverse()
-                    _chain = []
-                    for _ver in _versions:
-                        if not _ver.get("certificate_date"):
-                            continue
-                        try:
-                            _raw = _ver.get("certified_snapshot_json") or _ver["snapshot_json"]
-                            _net = Decimal(from_jsonable(json.loads(_raw))["summary"]["net_current"])
-                        except (KeyError, TypeError, ValueError):
-                            continue
-                        _chain.append((_date.fromisoformat(_ver["certificate_date"]), _net))
+                    _chain = self.store.certified_chain(_cl)
                     if not _chain:
                         _chain = [(_date.fromisoformat(_cl["certificate_date"]), Decimal(_a["amount"]))]
-                    _prior = sum((_seen_alloc.get(_v["id"], ZERO) for _v in _versions), ZERO)
+                    # Case 12: interest on an old debt runs at the
+                    # rate frozen in the oldest version's contract
+                    # snapshot, not today's settings.
+                    _terms = contract
+                    try:
+                        _oldest = _cl
+                        _seen = set()
+                        while _oldest and _oldest["id"] not in _seen:
+                            _seen.add(_oldest["id"])
+                            _parent_id = _oldest.get("supersedes_id") or _oldest.get("rework_of_id")
+                            if not _parent_id:
+                                break
+                            _next = self.store.get_claim(_parent_id)
+                            if not _next:
+                                break
+                            _oldest = _next
+                        _raw0 = _oldest.get("certified_snapshot_json") or _oldest.get("snapshot_json")
+                        _snap0 = from_jsonable(json.loads(_raw0)) if _raw0 else {}
+                        _terms = (_snap0.get("meta") or {}).get("contract_snapshot") or contract
+                    except (KeyError, TypeError, ValueError):
+                        _terms = contract
+                    _prior = _seen_alloc.get(_cl["id"], ZERO)
                     _interest, _lines = payment_interest(
                         _chain,
                         Decimal(_a["amount"]),
                         _prior,
                         _date.fromisoformat(pay["date_paid"]),
-                        int(Decimal(contract["payment_due_days"])),
-                        Decimal(contract["interest_rate_pct"]),
-                        contract["interest_day_count"],
-                        Rounding(contract["rounding_rule"]),
+                        int(Decimal(_terms.get("payment_due_days") or contract["payment_due_days"])),
+                        Decimal(_terms.get("interest_rate_pct") or contract["interest_rate_pct"]),
+                        _terms.get("interest_day_count") or contract["interest_day_count"],
+                        Rounding(_terms.get("rounding_rule") or contract["rounding_rule"]),
                     )
                     _total_interest += _interest
                     _parts.extend(
@@ -231,7 +241,7 @@ is refused and the totals do not change.</small></p>
         if missing:
             return missing
         try:
-            self.store.reverse_payment(payment_id, _first(form, "reason"))
+            self.store.reverse_payment(payment_id, _first(form, "reason"), _first(form, "reversed_on"))
         except ValueError as exc:
             return error_page([str(exc)], f"/contracts/{contract_id}")
         return redirect(f"/contracts/{contract_id}")

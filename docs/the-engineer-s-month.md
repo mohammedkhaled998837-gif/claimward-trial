@@ -85,9 +85,11 @@ not chosen.
 9. **Quarterly / annual report** from the home page: choose the
    fiscal year and the period, and each contract shows claimed,
    certified, deducted, and net paid, together with retention held,
-   the advance balance, and delay damages to date. A claim counts
-   in the quarter containing its period-end date under that
-   contract's recorded fiscal-year start month.
+   the advance balance, and delay damages to date. An original claim
+   counts in the quarter containing its period-end date under that
+   contract's recorded fiscal-year start month; a correction counts
+   only its difference, in the quarter its certificate was issued,
+   so a closed quarter never changes.
 10. **Final claim**: the last quantities with the **completion
     certificate date**, required on the final claim and shown on it
     against the contractual completion date. Delay days are derived

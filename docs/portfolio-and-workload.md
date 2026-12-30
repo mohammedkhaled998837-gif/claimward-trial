@@ -1,8 +1,9 @@
 # Portfolio and workload
 
 (Receivables aging: certified but unpaid aged into
-bucket edges you declare each time, due date from the recorded
-certificate date plus the contract's recorded payment days; a
+bucket edges you declare each time, due date from the first
+certificate in the claim's chain plus the contract's recorded
+payment days, so a correction never resets the age; a
 tranche with no due date recorded is named in its own bucket,
 fully paid tranches are excluded and counted, CSV export carries
 the declared edges.)
@@ -30,9 +31,12 @@ original and revised values, the certified amount and its
 percentage of the revised value with the denominator printed, the
 claimed-but-uncertified amount on its own (it enters neither the
 amount due nor the overdue), retention, the remaining advance,
-damages, net, paid, remaining, overdue, and not yet due; under each
+damages, net, paid, remaining, overdue, not yet due, and employer
+credit (paid more than a corrected net, owed back, never a
+negative not-yet-due); under each
 contract its tranches: the claim, its certificate date, its due
-date (the certificate plus that contract's own payment days), its
+date (the first certificate in its chain plus that contract's own
+payment days), its
 net, the amount allocated, the remaining, and the days late — the
 due date itself is not late. Text cells in the all-contracts CSV
 are protected from spreadsheet formulas as in the claim CSV: any
@@ -43,8 +47,11 @@ Owner payments are recorded from the contract page with a unique
 reference and an explicit allocation to certified claims summing to
 exactly the payment amount, with no automatic FIFO; the same
 reference twice is refused and the totals do not change, and a
-reversal or an allocation correction takes a written reason with
-the history kept. Archiving a contract and unarchiving it take a
+reversal takes a written reason and the date it happened (never
+in the future, never before the payment) and an allocation
+correction takes a written reason, with the history kept. A
+payment dated after the first certificate in a claim's chain
+records even when a correction certificate came later. Archiving a contract and unarchiving it take a
 reason, and the filter state is printed on the screen and in the
 CSV. An archived contract accepts no new work and no change to
 existing work — no claim, payment, variation order, BOQ import,

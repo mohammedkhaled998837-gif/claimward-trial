@@ -84,10 +84,24 @@ class SubClaimPageMixin(PageHost):
 
     def _sub_compute(self, claim: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
         sub: dict[str, Any] = self.store.get_subcontract(claim["subcontract_id"])
+        # Case 12: a corrected version computes under the original
+        # certified snapshot's frozen terms and line rates, never
+        # today's subcontract terms or item price list.  Legacy
+        # snapshots without frozen terms fall back to today's terms
+        # (nothing invented); their line rates still freeze.
+        terms = dict(sub)
+        original_rates: dict[str, Any] = {}
+        if claim.get("supersedes_id"):
+            parent = self.store.get_sub_claim(claim["supersedes_id"])
+            if parent and parent.get("snapshot_json"):
+                snap = from_jsonable(json.loads(parent["snapshot_json"]))
+                if snap.get("terms"):
+                    terms.update(snap["terms"])
+                original_rates = {line["code"]: line["rate"] for line in snap.get("lines") or []}
         lines = [
             {
                 "code": line["code"],
-                "rate": line["rate"],
+                "rate": original_rates.get(line["code"], line["rate"]),
                 "measured_qty": line["measured_qty"],
                 "main_item_code": line["main_item_code"],
                 "sheet_ref": line["sheet_ref"],
@@ -99,13 +113,27 @@ class SubClaimPageMixin(PageHost):
         backs = [d for d in live if d["kind"] == "back_charge"]
         previous = self.store._sub_previous(sub["id"], claim["number"])
         result: dict[str, Any] = compute_sub_claim(
-            sub,
+            terms,
             lines,
             deductions,
             backs,
             previous,
             delay_damages_amount=Decimal(claim.get("delay_damages_amount") or ZERO),
         )
+        # Freeze the terms this computation used, so a later
+        # correction of this claim reads them, not today's.
+        result["terms"] = {
+            key: terms.get(key)
+            for key in (
+                "rounding_rule",
+                "retention_pct",
+                "advance_amount",
+                "advance_recovery_pct",
+                "tax_pct",
+                "negative_net_rule",
+                "overpayment_rule",
+            )
+        }
         return sub, result
 
     def sub_claim_page(self, claim_id: int) -> tuple[int, str, bytes, dict[str, str]]:
@@ -157,7 +185,7 @@ class SubClaimPageMixin(PageHost):
                 # snapshot, so the screen balance reads the same copy.
                 frozen = from_jsonable(json.loads(claim["snapshot_json"]))["summary"]
                 balance = Decimal(frozen["net_payable"]) - paid_live
-                due = sub_due_date(sub, claim)
+                due = sub_due_date(sub, self.store.sub_due_base_date(sub, claim))
                 summary_block += (
                     "<div class='card'><h2>Payment statement</h2>"
                     f"<p>Balance due: {fmt(balance)} {esc(sub['currency'])}"

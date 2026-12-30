@@ -10,10 +10,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from .domain import defects_period_end
+from .domain import debt_layers, defects_period_end
 from .money import ZERO
 from .store_contracts import reason_too_long
-from .store_payments import _allocated_by_claim, _claim_summary
+from .store_payments import _allocated_by_claim, _certified_chain, _claim_summary
 
 if TYPE_CHECKING:
     from .store import Store
@@ -35,6 +35,7 @@ PORTFOLIO_MONEY_KEYS = (
     "outstanding",
     "overdue",
     "not_yet_due",
+    "employer_credit",
 )
 
 
@@ -78,9 +79,14 @@ def _portfolio(self: Store, as_of: str, include_archived: bool = False) -> dict[
             net = Decimal(_claim_summary(claim).get("net_current", ZERO))
             alloc = allocated.get(claim["id"], ZERO)
             outstanding = net - alloc
+            # One layer rule for interest, portfolio and aging:
+            # the debt is due from the first certificate in the
+            # chain, so a correction never resets its age.
             due: date | None = None
-            if claim.get("certificate_date") and due_days not in (None, ""):
-                due = date.fromisoformat(claim["certificate_date"]) + timedelta(days=int(Decimal(due_days)))
+            if due_days not in (None, ""):
+                layers = debt_layers(_certified_chain(self, claim), int(Decimal(due_days)))
+                if layers:
+                    due = layers[0][1]
             days_overdue = 0
             if outstanding > 0 and due and due < as_of_date:
                 days_overdue = (as_of_date - due).days
@@ -94,13 +100,25 @@ def _portfolio(self: Store, as_of: str, include_archived: bool = False) -> dict[
                     "allocated": alloc,
                     "outstanding": outstanding,
                     "days_overdue": days_overdue,
-                    "status": ("paid" if outstanding <= 0 else "overdue" if days_overdue else "not_yet_due"),
+                    "status": (
+                        "employer_credit"
+                        if outstanding < 0
+                        else "paid"
+                        if outstanding == 0
+                        else "overdue"
+                        if days_overdue
+                        else "not_yet_due"
+                    ),
                 }
             )
         paid = sum((Decimal(p["amount"]) for p in self.list_payments(cid) if not p["reversed"]), ZERO)
         net_cum = Decimal(summary.get("net_paid_cum", ZERO))
         outstanding = net_cum - paid
         overdue = sum((t["outstanding"] for t in tranches if t["days_overdue"]), ZERO)
+        not_yet_due = sum((t["outstanding"] for t in tranches if t["outstanding"] > 0 and not t["days_overdue"]), ZERO)
+        # Paid more than the corrected net: money owed back to the
+        # employer, named as a credit, never not-yet-due negative.
+        employer_credit = sum((-t["outstanding"] for t in tranches if t["outstanding"] < 0), ZERO)
         claimed = sum(
             (Decimal(_claim_summary(c).get("gross_current", ZERO)) for c in claims if c["status"] == "submitted"), ZERO
         )
@@ -149,7 +167,8 @@ def _portfolio(self: Store, as_of: str, include_archived: bool = False) -> dict[
                 "paid": paid,
                 "outstanding": outstanding,
                 "overdue": overdue,
-                "not_yet_due": outstanding - overdue,
+                "not_yet_due": not_yet_due,
+                "employer_credit": employer_credit,
                 "tranches": tranches,
                 "next_action": next_action,
                 "next_action_date": next_date,
@@ -256,9 +275,11 @@ def parse_aging_edges(raw: str) -> list[int]:
 def _receivables_aging(self: Store, contract_id: int, as_of: str, edges: list[int]) -> dict[str, Any]:
     """Certified unpaid tranches aged into user-declared buckets.
 
-    Due date is the recorded certificate date plus the contract's
-    recorded payment_due_days (GCC 45 period as written in the
-    PCC); a tranche with no due date recorded (legacy contract)
+    Due date is the first certificate in the claim's chain plus
+    the contract's recorded payment_due_days (GCC 45 period as
+    written in the PCC), the same layer rule as late interest, so
+    a correction never resets the age; a tranche with no due date
+    recorded (legacy contract)
     is named in its own bucket, never guessed. Fully paid
     tranches are excluded and counted. Money stays Decimal."""
     if not edges:
@@ -283,9 +304,16 @@ def _receivables_aging(self: Store, contract_id: int, as_of: str, edges: list[in
     buckets: dict[str, dict[str, Any]] = {label: {"label": label, "claims": 0, "amount": ZERO} for label in labels}
     rows: list[dict[str, Any]] = []
     paid_tranches = 0
+    employer_credit = ZERO
     for tranche in row["tranches"]:
         outstanding = tranche["outstanding"]
-        if outstanding <= 0:
+        if outstanding < 0:
+            # Overpaid after a down correction: an employer
+            # credit, named beside the buckets, never aged and
+            # never netted into not-yet-due.
+            employer_credit += -outstanding
+            continue
+        if outstanding == 0:
             paid_tranches += 1
             continue
         if not tranche["due_date"]:
@@ -310,5 +338,6 @@ def _receivables_aging(self: Store, contract_id: int, as_of: str, edges: list[in
         "buckets": [buckets[label] for label in labels],
         "rows": rows,
         "paid_tranches": paid_tranches,
+        "employer_credit": employer_credit,
         "total_outstanding": sum((r["outstanding"] for r in rows), ZERO),
     }

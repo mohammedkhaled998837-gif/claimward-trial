@@ -174,6 +174,30 @@ def late_interest(
     )
 
 
+def debt_layers(chain: list[tuple[date, Decimal]], due_days: int) -> list[tuple[Decimal, date, bool]]:
+    """Layers of one corrected claim's debt: (amount, due, increase).
+
+    ``chain`` is every certified version, oldest first, as
+    (certificate date, certified net). GCC 45.2: an amount
+    increased in a later certificate earns interest from the date
+    it should have been certified but for the dispute, so one rule
+    covers any increase, even one after a decrease -- the oldest
+    certificate in the chain is the date for the whole amount:
+    100,000 then 80,000 then 100,000 is 100,000 from the first
+    certificate. The part above the lowest certified figure is
+    the increase and is named GCC 45.2; the rest is plain. This
+    one function dates the debt for late interest, the portfolio
+    and receivables aging, so a correction never resets the age
+    of money already certified.
+    """
+    if not chain:
+        return []
+    due = chain[0][0] + timedelta(days=due_days)
+    final_net = chain[-1][1]
+    increase = min(final_net, max(ZERO, final_net - min(net for _, net in chain)))
+    return [(final_net - increase, due, False), (increase, due, True)]
+
+
 def payment_interest(
     chain: list[tuple[date, Decimal]],
     allocation: Decimal,
@@ -187,29 +211,21 @@ def payment_interest(
     """Late interest on one payment allocation to a corrected claim.
 
     ``chain`` is every certified version of the claim, oldest first,
-    as (certificate date, certified net). GCC 45.2: an amount
-    increased in a later certificate earns interest from the date it
-    should have been certified but for the dispute, so one rule
-    covers any increase, even one after a decrease -- the oldest
-    certificate in the chain is the date for the whole amount:
-    100,000 then 80,000 then 100,000 is 100,000 from the first
-    certificate. The part above the lowest certified figure is the
-    increase and is named GCC 45.2 on the payment line; the rest is
-    plain. Earlier payments pay the plain part first. Returns the
-    total and (amount, due date, days late, interest, is increase)
-    parts for the page to display.
+    as (certificate date, certified net); ``debt_layers`` dates the
+    plain and GCC 45.2 increase parts. Earlier payments pay the
+    plain part first. Returns the total and (amount, due date,
+    days late, interest, is increase) parts for the page.
     """
-    if not chain:
+    layers = debt_layers(chain, due_days)
+    if not layers:
         return ZERO, []
-    due = chain[0][0] + timedelta(days=due_days)
+    due = layers[0][1]
     days = max(0, (date_paid - due).days)
-    final_net = chain[-1][1]
-    increase = min(final_net, max(ZERO, final_net - min(net for _, net in chain)))
     parts: list[tuple[Decimal, date, int, Decimal, bool]] = []
     total = ZERO
     remaining = allocation
     prior = prior_paid
-    for amount, is_increase in ((final_net - increase, False), (increase, True)):
+    for amount, _layer_due, is_increase in layers:
         already = min(amount, prior)
         prior -= already
         paying = min(amount - already, remaining)

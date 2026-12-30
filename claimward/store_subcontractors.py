@@ -202,6 +202,54 @@ def _list_sub_claims(self: Store, sub_id: int) -> list[dict[str, Any]]:
     ]
 
 
+def _sub_claim_chain(self: Store, claim: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every version of one sub-claim number, oldest first.
+
+    A correction is a new version of the same claim, so the closed
+    month, the debt age and a late-recorded old payment all read the
+    chain, never only the latest certificate: the original stays in
+    its month, a correction contributes its difference in its own
+    certificate month, and the due date counts from the first
+    certificate, so correcting never resets the age of the debt.
+    """
+    return [c for c in self.list_sub_claims(claim["subcontract_id"]) if c["number"] == claim["number"]]
+
+
+def _sub_certified_versions(chain: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Versions that were actually certified (snapshot frozen)."""
+    return [
+        c
+        for c in chain
+        if c["status"] in ("certified", "superseded") and c.get("snapshot_json") and c.get("certified_date")
+    ]
+
+
+def _sub_first_certified_date(self: Store, claim: dict[str, Any]) -> str:
+    """First certificate date in the chain; '' if never certified.
+
+    A real payment dated after the first certificate but before a
+    later correction certificate is a payment against money already
+    certified, so recording it late must not be refused.
+    """
+    dates = [str(c["certified_date"]) for c in _sub_certified_versions(self.sub_claim_chain(claim))]
+    return min(dates) if dates else ""
+
+
+def _sub_due_base_date(self: Store, sub: dict[str, Any], claim: dict[str, Any]) -> str:
+    """Base date the subcontract due rule counts from, chain-wide.
+
+    after_certification counts from the first certificate in the
+    chain; after_main_receipt from the earliest recorded main
+    receipt among certified versions. '' when not recorded yet.
+    """
+    versions = _sub_certified_versions(self.sub_claim_chain(claim))
+    if sub["due_rule"] == "after_certification":
+        dates = [str(c["certified_date"]) for c in versions]
+    else:
+        dates = [str(c["main_received_date"]) for c in versions if c.get("main_received_date")]
+    return min(dates) if dates else ""
+
+
 def _set_sub_quantities(self: Store, claim_id: int, quantities: Mapping[int, tuple[Decimal, str]]) -> None:
     sheet_errors = [e for e in (name_too_long("sheet reference", sheet) for _qty, sheet in quantities.values()) if e]
     if sheet_errors:

@@ -86,7 +86,7 @@ class EnglishRefusalsTest(unittest.TestCase):
             ),
             # payment before certificate date
             (
-                f"payment date 2027-02-01 is before claim {self.claim_id} certificate date 2027-02-05; "
+                f"payment date 2027-02-01 is before claim {self.claim_id} first certificate date 2027-02-05; "
                 "allocation refused, nothing saved",
                 lambda: self.store.record_payment(
                     self.cid, "P1", "2027-02-01", Decimal("10"), [(self.claim_id, Decimal("10"))]
