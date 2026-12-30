@@ -1,0 +1,13 @@
+# Payment upon termination
+
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
+(Contractor fundamental breach: work done and Materials
+ordered less advance payments received and less the PCC
+percentage of the work not completed; additional Liquidated
+Damages do not apply; any excess due to the Employer is a
+debt payable to the Employer, GCC 62.1. Employer convenience
+or fundamental breach: work, Materials, removal of
+Equipment, repatriation of personnel employed solely on the
+Works, and protecting and securing the Works, less advance
+payments, GCC 62.2, with no debt invented for a negative
+result.)

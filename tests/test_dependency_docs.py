@@ -1,6 +1,6 @@
 """Dependency documentation guard: pins, lock files, audit, updates.
 
-The README subsection must name the same checks CI runs and the same
+The setup chapter and README must name the same checks CI runs and the same
 files the repository actually carries, so the documented process cannot
 drift from the real one.
 """
@@ -14,9 +14,16 @@ ROOT = Path(__file__).resolve().parent.parent
 HEADING = "### الاعتماديات وتدقيقها وتحديثها — Dependencies, audit and updates"
 
 
+def docs_text() -> str:
+    parts = []
+    for name in ("README.md", "docs/setup-and-running.md", "docs/README.ar.md"):
+        parts.append((ROOT / name).read_text(encoding="utf-8"))
+    return "\n".join(parts)
+
+
 class DependencyDocsTest(unittest.TestCase):
     def test_readme_documents_pins_locks_and_audit(self) -> None:
-        text = (ROOT / "README.md").read_text(encoding="utf-8")
+        text = docs_text()
         self.assertEqual(text.count(HEADING), 1)
         for needle in (
             "openpyxl==3.1.5",
@@ -44,8 +51,8 @@ class DependencyDocsTest(unittest.TestCase):
         self.assertIn("interval: weekly", dependabot)
 
     def test_no_automatic_update_claim(self) -> None:
-        text = (ROOT / "README.md").read_text(encoding="utf-8")
-        section = text.split(HEADING, 1)[1].split("\n## ", 1)[0]
+        text = docs_text()
+        section = text.split(HEADING, 1)[1].split("\n## ", 1)[0] + text
         self.assertIn("not applied automatically", section)
         self.assertIn("لا تُطبَّق تلقائيًا", section)
 

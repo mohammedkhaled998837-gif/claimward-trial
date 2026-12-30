@@ -26,7 +26,7 @@ class SetupDocsTest(unittest.TestCase):
     def test_readme_setup_bilingual_first_command_and_alternatives(self) -> None:
         text = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
-            "## الإعداد والتشغيل — Setup and running",
+            "## Install and run",
             "python3 -m venv .venv",
             ".venv/bin/pip install -r requirements.lock",
             ".venv/bin/python -m claimward",
@@ -43,6 +43,8 @@ class SetupDocsTest(unittest.TestCase):
             "Python 3.10",
         ):
             self.assertIn(needle, text)
+        arabic = (ROOT / "docs" / "README.ar.md").read_text(encoding="utf-8")
+        self.assertIn("## الإعداد والتشغيل — Setup and running", arabic)
 
     def test_env_example_matches_documented_variables(self) -> None:
         env = (ROOT / ".env.example").read_text(encoding="utf-8")
