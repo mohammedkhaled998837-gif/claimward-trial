@@ -53,7 +53,7 @@ class PaidRemainingPerClaim3859Test(ReviewBlockerBase):
         cancelled = self.store.list_payments(contract_id)[-1]
         status, _, payload, _ = self.post(
             f"/contracts/{contract_id}/payments/{cancelled['id']}/reverse",
-            {"reason": ["wrong account"]},
+            {"reason": ["wrong account"], "reversed_on": ["2027-02-06"]},
         )
         self.assertEqual(status, 303, payload.decode())
         self.pay(contract_id, "PAY-3859-ONE", 4500, claim1, "2027-02-10")

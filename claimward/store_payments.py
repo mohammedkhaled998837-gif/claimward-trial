@@ -13,7 +13,6 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, cast
 
-from . import store_identity
 from .domain import from_jsonable
 from .money import ZERO, fmt
 from .store_contracts import identity_key, name_too_long, reason_too_long
@@ -30,16 +29,67 @@ def _claim_summary(claim: dict[str, Any]) -> dict[str, Any]:
     return cast(dict[str, Any], from_jsonable(json.loads(raw)).get("summary", {}))
 
 
-def _allocated_by_claim(self: Store, contract_id: int) -> dict[int, Decimal]:
+def _allocated_by_claim(self: Store, contract_id: int, as_of: str | None = None) -> dict[int, Decimal]:
+    """Allocations standing now, or as of a past date.
+
+    As of a date, only payments paid by that date count, and a
+    payment reversed after that date still counts: the reversal
+    had not happened yet on the day being read."""
     out: dict[int, Decimal] = {}
     for r in self.conn.execute(
-        "SELECT pa.claim_id, pa.amount FROM payment_allocations pa"
+        "SELECT pa.claim_id, pa.amount, p.date_paid, p.reversed, p.reversed_on"
+        " FROM payment_allocations pa"
         " JOIN payments p ON p.id = pa.payment_id"
-        " WHERE p.contract_id=? AND p.reversed=0",
+        " WHERE p.contract_id=?",
         (contract_id,),
     ):
+        if as_of is None:
+            if r["reversed"]:
+                continue
+        elif r["date_paid"] > as_of or (r["reversed"] and (not r["reversed_on"] or r["reversed_on"] <= as_of)):
+            continue
         out[r["claim_id"]] = out.get(r["claim_id"], ZERO) + Decimal(r["amount"])
     return out
+
+
+def _frozen_payment_due_days(self: Store, claim: dict[str, Any], contract: dict[str, Any] | None = None) -> int | None:
+    """Payment due days frozen in the oldest certified version.
+
+    One rule for the claim page, print, late interest, portfolio
+    and aging: changing the contract setting after certification
+    never moves an old claim's due date. A legacy snapshot with
+    no frozen setting falls back to the contract as recorded
+    today; nothing is invented."""
+    versions: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    current: dict[str, Any] | None = claim
+    while current and current["id"] not in seen:
+        seen.add(current["id"])
+        versions.append(current)
+        parent = current.get("supersedes_id") or current.get("rework_of_id")
+        current = self.get_claim(parent) if parent else None
+    certified = [
+        v
+        for v in versions
+        if v.get("status") in ("certified", "superseded") and (v.get("certificate_date") or "").strip()
+    ]
+    certified.sort(key=lambda v: (v["certificate_date"], v.get("version") or 1))
+    for version in certified:
+        raw = version.get("certified_snapshot_json") or version.get("snapshot_json")
+        if not raw:
+            continue
+        try:
+            snapshot = from_jsonable(json.loads(raw))
+        except (TypeError, ValueError):
+            continue
+        terms = (snapshot.get("meta") or {}).get("contract_snapshot") or {}
+        due_days = terms.get("payment_due_days")
+        if due_days not in (None, ""):
+            return int(Decimal(due_days))
+    if contract is None:
+        contract = self.get_contract(claim["contract_id"]) or {}
+    due_days = contract.get("payment_due_days")
+    return int(Decimal(due_days)) if due_days not in (None, "") else None
 
 
 def _allocation_refusal(claim: dict[str, Any], net: Decimal, already: Decimal, alloc: Decimal) -> str:
@@ -247,9 +297,11 @@ def _reverse_payment(self: Store, payment_id: int, reason: str, reversed_on: str
         raise ValueError("payment already reversed; history is preserved")
     # The reversal takes the date it happened, entered on screen:
     # never in the future and never before the payment itself, so
-    # receipts land in the month the money went back. Blank (an
-    # older caller) keeps today, as before.
-    reversed_on = (reversed_on or "").strip() or store_identity.today().isoformat()
+    # receipts land in the month the money went back. No date is
+    # refused by name; today is never filled in for the user.
+    reversed_on = (reversed_on or "").strip()
+    if not reversed_on:
+        raise ValueError("reverse date is required; nothing changed")
     try:
         # Normalize: fromisoformat also accepts 20261210 and
         # 2026-W01-1, which would slip past the string compare

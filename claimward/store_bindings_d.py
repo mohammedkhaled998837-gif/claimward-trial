@@ -133,6 +133,7 @@ from .store_other_contractors import (
 from .store_payments_portfolio import (
     _certified_chain,
     _correct_allocation,
+    _frozen_payment_due_days,
     _list_payments,
     _portfolio,
     _receivables_aging,
@@ -352,6 +353,7 @@ class BindingsDMixin:
     set_other_contractor_status = _set_other_contractor_status
     other_contractor_totals = _other_contractor_totals
     certified_chain = _certified_chain
+    frozen_payment_due_days = _frozen_payment_due_days
     record_payment = _record_payment
     list_payments = _list_payments
     reverse_payment = _reverse_payment

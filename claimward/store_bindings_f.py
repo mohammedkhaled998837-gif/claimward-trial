@@ -68,7 +68,9 @@ from .store_subcontractors import (
     _sub_claim_chain,
     _sub_claim_lines,
     _sub_due_base_date,
+    _sub_due_date,
     _sub_first_certified_date,
+    _sub_frozen_terms,
     _sub_previous,
     _supersede_sub_claim,
 )
@@ -309,6 +311,8 @@ class BindingsFMixin:
     sub_claim_chain = _sub_claim_chain
     sub_first_certified_date = _sub_first_certified_date
     sub_due_base_date = _sub_due_base_date
+    sub_due_date = _sub_due_date
+    sub_frozen_terms = _sub_frozen_terms
     create_supplier = _create_supplier
     list_suppliers = _list_suppliers
     get_supplier = _get_supplier

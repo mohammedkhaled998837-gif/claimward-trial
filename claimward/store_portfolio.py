@@ -69,22 +69,49 @@ def _portfolio(self: Store, as_of: str, include_archived: bool = False) -> dict[
             continue
         cid = contract["id"]
         claims = self.list_claims(cid)
-        certified = [c for c in claims if c["status"] == "certified"]
+        # As of a past date the claim is the version certified by
+        # that date: a correction certified later does not rewrite
+        # the closed month, and payments count only when paid by
+        # that date and not reversed by that date.
+        by_number: dict[int, list[dict[str, Any]]] = {}
+        for claim in claims:
+            by_number.setdefault(claim["number"], []).append(claim)
+        certified = []
+        for number in sorted(by_number):
+            versions = [
+                c
+                for c in by_number[number]
+                if c["status"] in ("certified", "superseded")
+                and (c.get("certificate_date") or "") <= as_of
+                and c.get("certificate_date")
+            ]
+            if versions:
+                certified.append(max(versions, key=lambda c: (c["certificate_date"], c.get("version") or 1)))
         latest = certified[-1] if certified else None
         summary = _claim_summary(latest) if latest else {}
-        allocated = _allocated_by_claim(self, cid)
-        due_days = contract.get("payment_due_days")
+        allocated = _allocated_by_claim(self, cid, as_of)
+        # Allocations may sit on a newer version of the same claim
+        # number; as of a past date they belong to that number.
+        number_of = {c["id"]: c["number"] for c in claims}
+        allocated_by_number: dict[int, Decimal] = {}
+        for claim_id, amount in allocated.items():
+            allocated_by_number[number_of.get(claim_id, claim_id)] = (
+                allocated_by_number.get(number_of.get(claim_id, claim_id), ZERO) + amount
+            )
         tranches: list[dict[str, Any]] = []
         for claim in certified:
             net = Decimal(_claim_summary(claim).get("net_current", ZERO))
-            alloc = allocated.get(claim["id"], ZERO)
+            alloc = allocated_by_number.get(claim["number"], ZERO)
             outstanding = net - alloc
             # One layer rule for interest, portfolio and aging:
             # the debt is due from the first certificate in the
-            # chain, so a correction never resets its age.
+            # chain, so a correction never resets its age, and the
+            # due days are the ones frozen in the oldest certified
+            # version, never today's contract setting.
             due: date | None = None
-            if due_days not in (None, ""):
-                layers = debt_layers(_certified_chain(self, claim), int(Decimal(due_days)))
+            due_days = self.frozen_payment_due_days(claim, contract)
+            if due_days is not None:
+                layers = debt_layers(_certified_chain(self, claim), due_days)
                 if layers:
                     due = layers[0][1]
             days_overdue = 0
@@ -111,7 +138,15 @@ def _portfolio(self: Store, as_of: str, include_archived: bool = False) -> dict[
                     ),
                 }
             )
-        paid = sum((Decimal(p["amount"]) for p in self.list_payments(cid) if not p["reversed"]), ZERO)
+        paid = sum(
+            (
+                Decimal(p["amount"])
+                for p in self.list_payments(cid)
+                if p["date_paid"] <= as_of
+                and not (p["reversed"] and (not p.get("reversed_on") or p["reversed_on"] <= as_of))
+            ),
+            ZERO,
+        )
         net_cum = Decimal(summary.get("net_paid_cum", ZERO))
         outstanding = net_cum - paid
         overdue = sum((t["outstanding"] for t in tranches if t["days_overdue"]), ZERO)

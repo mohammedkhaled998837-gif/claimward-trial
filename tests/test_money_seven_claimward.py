@@ -128,10 +128,16 @@ class MoneySevenClaimwardTest(unittest.TestCase):
         # 40 or 35, cannot be reversed again, February stays 100
         # and -25 lands in the reversal month.
         p25 = next(p for p in self.store.list_payments(cid) if p["reference"] == "P25")
-        status, *_ = self.post(f"/contracts/{cid}/payments/{p25['id']}/reverse", {"reason": ["bank returned"]})
+        status, *_ = self.post(
+            f"/contracts/{cid}/payments/{p25['id']}/reverse",
+            {"reason": ["bank returned"], "reversed_on": [date.today().isoformat()]},
+        )
         self.assertEqual(status, 303)
         self.assertEqual((paid(), D(100) - paid()), (D("75"), D("25")))
-        status, *_ = self.post(f"/contracts/{cid}/payments/{p25['id']}/reverse", {"reason": ["again"]})
+        status, *_ = self.post(
+            f"/contracts/{cid}/payments/{p25['id']}/reverse",
+            {"reason": ["again"], "reversed_on": [date.today().isoformat()]},
+        )
         self.assertEqual(status, 400)
         self.assertEqual(paid(), D("75"))
         receipts = self.store.cash_receipts_comparison(cid)["receipts"]

@@ -71,7 +71,10 @@ class PaymentsMixin(PageHost):
                 _parts: list[str] = []
                 for _a in pay["allocations"]:
                     _cl = self.store.get_claim(_a["claim_id"])
-                    if not _cl or not _cl.get("certificate_date") or not contract.get("payment_due_days"):
+                    if not _cl or not _cl.get("certificate_date"):
+                        continue
+                    _due_days = self.store.frozen_payment_due_days(_cl, contract)
+                    if _due_days is None:
                         continue
                     _chain = self.store.certified_chain(_cl)
                     if not _chain:
@@ -103,7 +106,7 @@ class PaymentsMixin(PageHost):
                         Decimal(_a["amount"]),
                         _prior,
                         _date.fromisoformat(pay["date_paid"]),
-                        int(Decimal(_terms.get("payment_due_days") or contract["payment_due_days"])),
+                        _due_days,
                         Decimal(_terms.get("interest_rate_pct") or contract["interest_rate_pct"]),
                         _terms.get("interest_day_count") or contract["interest_day_count"],
                         Rounding(_terms.get("rounding_rule") or contract["rounding_rule"]),

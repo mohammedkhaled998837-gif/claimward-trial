@@ -109,7 +109,7 @@ class CashReceiptsTest(unittest.TestCase):
         reversed_pay = next(p for p in self.store.list_payments(self.cid) if p["reference"] == "PAY-2955-X")
         status, _, payload, _ = self.post(
             f"/contracts/{self.cid}/payments/{reversed_pay['id']}/reverse",
-            {"reason": ["paid to the wrong account"]},
+            {"reason": ["paid to the wrong account"], "reversed_on": [PINNED_TODAY.isoformat()]},
         )
         self.assertEqual(status, 303, payload.decode())
         self.pay("PAY-2955-3", "2026-03-05", "10000", claim2)

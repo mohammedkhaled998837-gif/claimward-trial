@@ -109,7 +109,10 @@ class Supersede474Fix488Test(unittest.TestCase):
         status, _, payload, _ = self.pay(cid, claim1, "8000", "PAY488B")
         self.assertEqual(status, 303, payload.decode())
         reversed_id = self.store.list_payments(cid)[1]["id"]
-        status, *_ = self.post(f"/contracts/{cid}/payments/{reversed_id}/reverse", {"reason": ["recorded twice"]})
+        status, *_ = self.post(
+            f"/contracts/{cid}/payments/{reversed_id}/reverse",
+            {"reason": ["recorded twice"], "reversed_on": ["2027-02-11"]},
+        )
         self.assertEqual(status, 303)
 
         corrected = self.corrected(claim1, ids, 50)

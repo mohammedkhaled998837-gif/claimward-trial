@@ -4,7 +4,7 @@ with claim and variation undo paths re-exported."""
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -337,7 +337,7 @@ def _subcontractor_totals(self: Store, contract_id: int, as_of: str) -> dict[str
                     Decimal(pay["amount"])
                     for version in chain
                     for pay in self.list_sub_payments(version["id"])
-                    if not pay["reversed"] and pay["paid_date"] <= as_of
+                    if pay["paid_date"] <= as_of and (not pay["reversed"] or pay["reversed_on"] > as_of)
                 ),
                 ZERO,
             )
@@ -350,11 +350,8 @@ def _subcontractor_totals(self: Store, contract_id: int, as_of: str) -> dict[str
                 # Due counts from the first certificate in the
                 # chain: a correction never resets the debt age.
                 base = self.sub_due_base_date(sub, chain[-1])
-                due = (
-                    date.fromisoformat(base) + timedelta(days=int(Decimal(sub["due_days"])))
-                    if base and base <= as_of
-                    else None
-                )
+                due_text = self.sub_due_date(sub, chain[-1]) if base and base <= as_of else ""
+                due = date.fromisoformat(due_text) if due_text else None
                 if due is None:
                     gross_nyc += balance
                 elif due < as_of_date:

@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Mapping
+from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from . import store_identity
 from .domain import from_jsonable
 from .money import ZERO
 from .store_contracts import identity_key, name_too_long, reason_too_long
@@ -235,19 +235,57 @@ def _sub_first_certified_date(self: Store, claim: dict[str, Any]) -> str:
     return min(dates) if dates else ""
 
 
+def _sub_frozen_terms(self: Store, sub: dict[str, Any], claim: dict[str, Any]) -> dict[str, Any]:
+    """Due rule and days frozen with the oldest certified version.
+
+    The snapshot terms freeze due_rule and due_days beside the
+    other subcontract terms, so amending the subcontract after
+    certification never moves an old claim's due date. A legacy
+    snapshot without them falls back to the subcontract as
+    recorded today; nothing is invented."""
+    terms = {"due_rule": sub.get("due_rule"), "due_days": sub.get("due_days")}
+    versions = _sub_certified_versions(self.sub_claim_chain(claim))
+    versions.sort(key=lambda c: (str(c["certified_date"]), c.get("version") or 1))
+    for version in versions:
+        try:
+            snapshot = from_jsonable(json.loads(version["snapshot_json"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        frozen = snapshot.get("terms") or {}
+        if frozen.get("due_days") not in (None, ""):
+            terms["due_days"] = frozen["due_days"]
+            if frozen.get("due_rule"):
+                terms["due_rule"] = frozen["due_rule"]
+            break
+    return terms
+
+
 def _sub_due_base_date(self: Store, sub: dict[str, Any], claim: dict[str, Any]) -> str:
     """Base date the subcontract due rule counts from, chain-wide.
 
     after_certification counts from the first certificate in the
     chain; after_main_receipt from the earliest recorded main
     receipt among certified versions. '' when not recorded yet.
-    """
+    The rule itself is the frozen one."""
     versions = _sub_certified_versions(self.sub_claim_chain(claim))
-    if sub["due_rule"] == "after_certification":
+    if self.sub_frozen_terms(sub, claim)["due_rule"] == "after_certification":
         dates = [str(c["certified_date"]) for c in versions]
     else:
         dates = [str(c["main_received_date"]) for c in versions if c.get("main_received_date")]
     return min(dates) if dates else ""
+
+
+def _sub_due_date(self: Store, sub: dict[str, Any], claim: dict[str, Any]) -> str:
+    """Due date from the frozen due rule and days, or '' if the
+    base date it counts from is not recorded yet. One function
+    for the statement, the claim page and the totals."""
+    from datetime import date, timedelta
+
+    base = self.sub_due_base_date(sub, claim)
+    if not base:
+        return ""
+    due_days = self.sub_frozen_terms(sub, claim)["due_days"]
+    return (date.fromisoformat(base) + timedelta(days=int(Decimal(due_days)))).isoformat()
 
 
 def _set_sub_quantities(self: Store, claim_id: int, quantities: Mapping[int, tuple[Decimal, str]]) -> None:
@@ -448,14 +486,38 @@ def _list_sub_payments(self: Store, claim_id: int) -> list[dict[str, Any]]:
     ]
 
 
-def _reverse_sub_payment(self: Store, payment_id: int, reason: str) -> None:
-    too_long = reason_too_long("payment reversal reason", str(reason or "").strip())
+def _reverse_sub_payment(self: Store, payment_id: int, reason: str, reversed_on: str = "") -> None:
+    reason = str(reason or "").strip()
+    if not reason:
+        raise ValueError("reverse reason is required; nothing changed")
+    too_long = reason_too_long("payment reversal reason", reason)
     if too_long:
         raise ValueError(too_long)
+    row = self.conn.execute("SELECT * FROM sub_payments WHERE id=?", (payment_id,)).fetchone()
+    if not row:
+        raise ValueError("payment not found; nothing changed")
+    if row["reversed"]:
+        raise ValueError("payment already reversed; history is preserved")
+    # Same checks as a main-contract payment return: the date it
+    # happened is entered on screen and is mandatory, never today
+    # by default, never future, and never before the payment.
+    reversed_on = str(reversed_on or "").strip()
+    if not reversed_on:
+        raise ValueError("reverse date is required; nothing changed")
+    try:
+        # Normalize alternate ISO forms before comparing/slicing.
+        reversed_on = date.fromisoformat(reversed_on).isoformat()
+    except ValueError:
+        raise ValueError(f"reverse date {reversed_on!r} is not YYYY-MM-DD; nothing changed") from None
+    future = future_date_error(reversed_on, "reverse date")
+    if future:
+        raise ValueError(f"{future}; nothing changed")
+    if reversed_on < row["paid_date"]:
+        raise ValueError(f"reverse date {reversed_on} is before payment date {row['paid_date']}; nothing changed")
     with self.conn:
         self.conn.execute(
             "UPDATE sub_payments SET reversed=1, reverse_reason=?, reversed_on=? WHERE id=?",
-            (reason, store_identity.today().isoformat(), payment_id),
+            (reason, reversed_on, payment_id),
         )
 
 

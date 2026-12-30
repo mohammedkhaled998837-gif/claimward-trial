@@ -2,7 +2,6 @@
 
 from decimal import Decimal
 
-from tests import PINNED_TODAY
 from tests.test_web_day import BOQ_CSV, CONTRACT_FORM
 
 D = Decimal
@@ -242,7 +241,10 @@ class WeekClaimsPhase:
             },
         )
         cancelled = next(p for p in self.store.list_payments(cid) if p["reference"] == "PAY-WEEK-X")
-        self.ok(f"/contracts/{cid}/payments/{cancelled['id']}/reverse", {"reason": ["paid to the wrong account"]})
+        self.ok(
+            f"/contracts/{cid}/payments/{cancelled['id']}/reverse",
+            {"reason": ["paid to the wrong account"], "reversed_on": ["2027-01-07"]},
+        )
         active = [p for p in self.store.list_payments(cid) if not p["reversed"]]
         self.assertEqual(sum(D(p["amount"]) for p in active), D("50000"))
 
@@ -394,13 +396,15 @@ class WeekClaimsPhase:
         by_month = self.store.receipts_by_month(cid)
         self.assertEqual(
             by_month,
-            {"2027-01": D("260000"), PINNED_TODAY.isoformat()[:7]: D("-10000")},
+            # Reversal dated 2027-01-07, the month it happened:
+            # January receipts 260,000 - 10,000 = 250,000.
+            {"2027-01": D("250000")},
         )
         self.assertEqual(sum(by_month.values(), D(0)), D("250000"))
         receipts = self.store.cash_receipts_comparison(cid)
         self.assertEqual(receipts["forecast_total"], D("200000"))
         self.assertEqual(receipts["receipts_total"], D("250000"))
-        self.assertEqual(receipts["rows"][0]["variance"], D("60000"))
-        self.assertEqual(receipts["rows"][0]["cumulative_variance"], D("60000"))
+        self.assertEqual(receipts["rows"][0]["variance"], D("50000"))  # 250,000 - 200,000 forecast
+        self.assertEqual(receipts["rows"][0]["cumulative_variance"], D("50000"))
 
         return cid, claim2

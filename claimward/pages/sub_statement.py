@@ -2,8 +2,8 @@
 
 Built from the certified claim's frozen snapshot (lines and summary),
 the live deduction register (withdrawn rows named and excluded), and
-the live payments. Retention percent and due days are the values the
-owner entered on the subcontract; nothing is assumed here.
+the live payments. Due rule and days are the ones frozen with the oldest
+certified version; nothing is assumed here.
 """
 
 from __future__ import annotations
@@ -11,23 +11,12 @@ from __future__ import annotations
 import csv
 import io
 import json
-from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any, cast
+from typing import cast
 
 from ..domain import from_jsonable
 from ..money import ZERO, fmt_plain
 from .common import PageHost, Response, _safe_csv_cell, error_page
-
-
-def sub_due_date(sub: dict[str, Any], base: str) -> str:
-    """Due date from the subcontract's named rule, or '' if the base
-    date it counts from is not recorded yet. The base comes from
-    store.sub_due_base_date: the first certificate in the chain, so
-    a correction never resets the debt age."""
-    if not base:
-        return ""
-    return (date.fromisoformat(base) + timedelta(days=int(Decimal(sub["due_days"])))).isoformat()
 
 
 class SubStatementMixin(PageHost):
@@ -50,7 +39,8 @@ class SubStatementMixin(PageHost):
         payments = self.store.list_sub_payments(claim_id)
         paid = sum((Decimal(p["amount"]) for p in payments if not p["reversed"]), ZERO)
         balance = Decimal(summary["net_payable"]) - paid
-        due = sub_due_date(sub, self.store.sub_due_base_date(sub, claim))
+        due = self.store.sub_due_date(sub, claim)
+        frozen = self.store.sub_frozen_terms(sub, claim)
         out = io.StringIO()
         writer = csv.writer(out)
 
@@ -64,8 +54,8 @@ class SubStatementMixin(PageHost):
         row("period_from", claim["period_from"])
         row("period_to", claim["period_to"])
         row("certified_date", claim["certified_date"] or "")
-        row("due_rule", sub["due_rule"])
-        row("due_days", fmt_plain(sub["due_days"]))
+        row("due_rule", frozen["due_rule"])
+        row("due_days", fmt_plain(frozen["due_days"]))
         row("due_date", due or "not yet computable — base date not recorded")
         row("item_code", "main_item_code", "measured_qty", "certified_qty", "rate", "measured_amount", "sheet_ref")
         for line in result["lines"]:

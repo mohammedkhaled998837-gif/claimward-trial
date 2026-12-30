@@ -151,7 +151,9 @@ class ReReviewBlockersTest(SubcontractorTest):
         self.pay(claim, "100.00", "2027-02-10", "PAY-1")
         status, _, backup, _ = self.app.handle("GET", "/backup")
         payment = self.store.list_sub_payments(claim)[0]
-        self.post(f"/subclaims/{claim}/payments/{payment['id']}/reverse", {"reason": ["wrong"]})
+        self.post(
+            f"/subclaims/{claim}/payments/{payment['id']}/reverse", {"reason": ["wrong"], "reversed_on": ["2027-02-11"]}
+        )
         status, _, payload, _ = self.post("/restore", {}, files={"backup_file": ("b.sqlite3", backup)})
         self.assertEqual(status, 400)
         self.assertTrue(self.store.list_sub_payments(claim)[0]["reversed"])

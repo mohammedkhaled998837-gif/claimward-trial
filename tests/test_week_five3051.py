@@ -189,7 +189,10 @@ class WeekFiveSecondAngleTest(unittest.TestCase):
             {"reference": ["PAY-X"], "date_paid": ["2027-01-07"], "amount": ["5000"], f"alloc_{c1}": ["5000"]},
         )
         px = next(p for p in self.store.list_payments(cid) if p["reference"] == "PAY-X")
-        self.ok(f"/contracts/{cid}/payments/{px['id']}/reverse", {"reason": ["wrong account"]})
+        self.ok(
+            f"/contracts/{cid}/payments/{px['id']}/reverse",
+            {"reason": ["wrong account"], "reversed_on": ["2027-01-08"]},
+        )
         active = [p for p in self.store.list_payments(cid) if not p["reversed"]]
         self.assertEqual(sum(D(p["amount"]) for p in active), D("60000"))
         # change: install 10 materials -> cum22500; diary cancel/restore

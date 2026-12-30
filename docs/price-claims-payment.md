@@ -109,7 +109,12 @@ Decimal end to end; rounding is the contract's chosen written rule.
   (FAR disagreement carve-out), visible in the ledger.
 - Undo/correct: reverse a payment allocation with reason (original kept),
   correct amount/date as superseding record; overdue figures recompute
-  from records, never hand-edited.
+  from records, never hand-edited. A payment reversal takes the date it
+  happened, entered by the user; no date is refused by name and today is
+  never filled in. A certified claim that a later certified claim stands
+  on cannot be superseded; it is corrected with a negative quantity in
+  the next claim, with a written reason, and the closed period stays as
+  certified.
 
 ## 4. Final account checklist
 

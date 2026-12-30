@@ -255,7 +255,10 @@ class OverpaymentTest(unittest.TestCase):
         claim1, status, text = self.sub_claim(sub_id, ("2026-01-01", "2026-01-31"), 90)
         self.pay(claim1, "9000.00")
         pay_id = self.store.list_sub_payments(claim1)[0]["id"]
-        status, *_ = self.post(f"/subclaims/{claim1}/payments/{pay_id}/reverse", {"reason": ["wrong account"]})
+        status, *_ = self.post(
+            f"/subclaims/{claim1}/payments/{pay_id}/reverse",
+            {"reason": ["wrong account"], "reversed_on": ["2026-02-11"]},
+        )
         self.assertEqual(status, 303)
         status, _, payload, _ = self.pay(claim1, "4500.00")
         self.assertEqual(status, 303, payload.decode())

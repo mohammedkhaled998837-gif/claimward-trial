@@ -172,7 +172,11 @@ class ClaimReworkMixin(PageHost):
         ]
         if later_certified:
             return error_page(
-                ["A later certified claim stands on these figures; supersede it first, then come back to this one."],
+                [
+                    "A later certified claim stands on these figures, so this claim cannot be "
+                    "superseded. Correct it with a negative quantity in the next claim, with a "
+                    "written reason; the closed period stays as certified."
+                ],
                 f"/claims/{claim_id}",
             )
         snapshot = self._snapshot(claim, "certified")

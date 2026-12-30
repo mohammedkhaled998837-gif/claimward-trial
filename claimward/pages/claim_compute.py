@@ -368,14 +368,16 @@ class ClaimComputeMixin(PageHost):
             certified = datetime.fromisoformat(claim["certificate_date"]).date()
         except ValueError:
             return ""
-        due_days = contract.get("payment_due_days")
-        if due_days is None:
+        # One frozen rule everywhere: due days from the oldest
+        # certified version's snapshot, as interest, portfolio and
+        # aging read them; today's setting never moves this date.
+        days = self.store.frozen_payment_due_days(claim, contract)
+        if days is None:
             return (
                 "<p>Payment due days not recorded in the contract "
                 "settings; correct the settings — the program will "
                 "not guess them.</p>"
             )
-        days = int(Decimal(due_days))
         # Same layer rule as interest, portfolio and aging: due
         # from the first certificate in the chain, so a correction
         # never resets the age of certified money.

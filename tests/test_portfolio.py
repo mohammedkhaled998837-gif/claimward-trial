@@ -226,12 +226,12 @@ class PortfolioTest(unittest.TestCase):
         data = self.store.portfolio("2027-05-15")
         a = next(r for r in data["contracts"] if r["contract"]["name"] == "Nile School")
         self.assertEqual(a["overdue"], D("0"))
-        self.store.reverse_payment(pid, "wrong account")
+        self.store.reverse_payment(pid, "wrong account", "2027-05-12")
         data = self.store.portfolio("2027-05-15")
         a = next(r for r in data["contracts"] if r["contract"]["name"] == "Nile School")
         self.assertEqual(a["overdue"], D("150000"))
         with self.assertRaises(ValueError):
-            self.store.reverse_payment(pid, "again")
+            self.store.reverse_payment(pid, "again", "2027-05-12")
 
     def test_workload(self):
         status, text = self.get("/workload?as_of=2027-05-15")

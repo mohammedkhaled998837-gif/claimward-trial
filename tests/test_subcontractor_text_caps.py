@@ -190,7 +190,7 @@ class SubcontractorTextCapsTest(unittest.TestCase):
         claim = self.store.get_sub_claim(claim_id)
         assert claim is not None
         self.assertEqual(claim["status"], "certified")
-        self.store.reverse_sub_payment(payment_id, AT_TEXT)
+        self.store.reverse_sub_payment(payment_id, AT_TEXT, "2027-02-02")
         self.assertTrue(self.store.list_sub_payments(claim_id)[0]["reversed"])
         new_id = self.store.supersede_sub_claim(claim_id, AT_TEXT)
         self.assertIsNotNone(new_id)

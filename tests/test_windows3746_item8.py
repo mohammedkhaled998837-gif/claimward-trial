@@ -145,9 +145,9 @@ class EnglishRefusalsTest(unittest.TestCase):
             self.refusal(lambda: self.store.correct_allocation(payment_id, [(self.claim_id, Decimal("90"))], "سبب")),
             "allocations must sum exactly to the payment amount; nothing changed",
         )
-        self.store.reverse_payment(payment_id, "غلطة")
+        self.store.reverse_payment(payment_id, "غلطة", "2027-02-11")
         self.assertEqual(
-            self.refusal(lambda: self.store.reverse_payment(payment_id, "تاني")),
+            self.refusal(lambda: self.store.reverse_payment(payment_id, "تاني", "2027-02-11")),
             "payment already reversed; history is preserved",
         )
 

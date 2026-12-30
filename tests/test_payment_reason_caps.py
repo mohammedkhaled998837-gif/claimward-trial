@@ -119,7 +119,7 @@ class PaymentReasonCapsTest(unittest.TestCase):
 
     def test_at_limit_reasons_record(self):
         self.store.correct_allocation(self.pid, [(self.claim_id, D("50000"))], "Y" * LIMIT)
-        self.store.reverse_payment(self.pid, "X" * LIMIT)
+        self.store.reverse_payment(self.pid, "X" * LIMIT, "2027-03-02")
         self.assertTrue(self.payment()["reversed"])
         self.assertEqual(self.payment()["reverse_reason"], "X" * LIMIT)
         self.store.set_archived(self.cid, True, "Z" * LIMIT)

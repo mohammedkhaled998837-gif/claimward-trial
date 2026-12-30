@@ -11,6 +11,7 @@ Edges 30,60,90: not yet due 24,000 (claims 2+3); 1-30 0;
 31-60 0; 61-90 14,000; over 90 0; no due date 0; total 38,000.
 """
 
+import json
 import unittest
 from decimal import Decimal
 
@@ -134,8 +135,17 @@ class AgingTest(unittest.TestCase):
     def test_legacy_contract_without_due_days_named_not_guessed(self):
         claim1 = self.certify_claim("2026-11-01", "2026-11-30", "A", "40", "2026-12-01")
         self.assertTrue(claim1)
-        # Older database: no payment period was ever recorded.
+        # Older database: no payment period was ever recorded, in
+        # the contract or in the certified snapshot (6110: the
+        # frozen snapshot is a recorded source when it has one).
         self.store.conn.execute("UPDATE contracts SET payment_due_days=NULL WHERE id=?", (self.cid,))
+        for claim in self.store.list_claims(self.cid):
+            for column in ("snapshot_json", "certified_snapshot_json"):
+                raw = claim.get(column)
+                if raw:
+                    snap = json.loads(raw)
+                    (snap.get("meta", {}).get("contract_snapshot") or {}).pop("payment_due_days", None)
+                    self.store.conn.execute(f"UPDATE claims SET {column}=? WHERE id=?", (json.dumps(snap), claim["id"]))
         self.store.conn.commit()
         aging = self.store.receivables_aging(self.cid, "2027-03-09", [30, 60, 90])
         buckets = {b["label"]: (b["claims"], b["amount"]) for b in aging["buckets"]}

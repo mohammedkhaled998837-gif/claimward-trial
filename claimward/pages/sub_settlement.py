@@ -142,7 +142,7 @@ class SubSettlementMixin(PageHost):
                 f"/subclaims/{claim_id}",
             )
         try:
-            self.store.reverse_sub_payment(payment_id, reason)
+            self.store.reverse_sub_payment(payment_id, reason, _first(form, "reversed_on"))
         except ValueError as exc:
             return error_page([str(exc)], f"/subclaims/{claim_id}")
         return redirect(f"/subclaims/{claim_id}")

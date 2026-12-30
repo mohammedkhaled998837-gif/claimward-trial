@@ -11,7 +11,6 @@ from ..domain import compute_sub_claim, from_jsonable
 from ..money import ZERO, fmt, fmt_plain, fmt_qty, parse_decimal
 from .common import PageHost, _first, _select, error_page, esc, page, redirect
 from .sub_claim_actions import over_allocation_lines, over_allocation_warning
-from .sub_statement import sub_due_date
 
 
 class SubClaimPageMixin(PageHost):
@@ -132,6 +131,8 @@ class SubClaimPageMixin(PageHost):
                 "tax_pct",
                 "negative_net_rule",
                 "overpayment_rule",
+                "due_rule",
+                "due_days",
             )
         }
         return sub, result
@@ -185,7 +186,7 @@ class SubClaimPageMixin(PageHost):
                 # snapshot, so the screen balance reads the same copy.
                 frozen = from_jsonable(json.loads(claim["snapshot_json"]))["summary"]
                 balance = Decimal(frozen["net_payable"]) - paid_live
-                due = sub_due_date(sub, self.store.sub_due_base_date(sub, claim))
+                due = self.store.sub_due_date(sub, claim)
                 summary_block += (
                     "<div class='card'><h2>Payment statement</h2>"
                     f"<p>Balance due: {fmt(balance)} {esc(sub['currency'])}"
@@ -244,7 +245,9 @@ class SubClaimPageMixin(PageHost):
             f"<tr><td>{esc(p['paid_date'])}</td><td class='num'>{fmt(p['amount'])}</td>"
             f"<td>{esc(p['reference'])}</td><td>{'reversed: ' + esc(p['reverse_reason']) if p['reversed'] else ''}"
             f"<form method='post' action='/subclaims/{claim_id}/payments/{p['id']}/reverse'>"
-            "<input name='reason' placeholder='reversal reason'><button class='secondary'>Reverse</button></form></td></tr>"
+            "<input name='reason' placeholder='reversal reason' required>"
+            "<input name='reversed_on' required placeholder='YYYY-MM-DD' aria-label='reverse date'>"
+            "<button class='secondary'>Reverse</button></form></td></tr>"
             for p in self.store.list_sub_payments(claim_id)
         )
         body = f"""
@@ -252,7 +255,7 @@ class SubClaimPageMixin(PageHost):
 <h1>Sub-claim {claim["number"]} — {esc(sub["name_ar"])}</h1>
 <p>{esc(claim["period_from"])} ← {esc(claim["period_to"])} | {esc(claim["status"])}
 | negative net rule {esc(sub["negative_net_rule"])}</p>
-<p>Due: {esc(sub["due_rule"])} + {esc(fmt_plain(sub["due_days"]))} days
+<p>Due: {esc(self.store.sub_frozen_terms(sub, claim)["due_rule"])} + {esc(fmt_plain(self.store.sub_frozen_terms(sub, claim)["due_days"]))} days
 | certified date {esc(claim["certified_date"] or "—")}
 | main payment received {esc(claim["main_received_date"] or "not recorded, due date not yet computable")}
 | paid {fmt(sum((Decimal(pay["amount"]) for pay in self.store.list_sub_payments(claim_id) if not pay["reversed"]), ZERO))} | overpayment rule {esc(sub.get("overpayment_rule") or "not chosen")}</p>
