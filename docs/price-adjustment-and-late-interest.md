@@ -62,11 +62,12 @@ certificate, and is named GCC 45.2 beside the payment; allocation
 up to the original net is the original amount and keeps the
 original due date — correcting a claim does not reset the age of
 the unchanged debt — and only what is above it is the paid
-increase. Debt is layers across the whole correction chain: a
-decrease is taken off the newest layer, an increase after a
-decrease is a new layer from its own certificate, word-only
-corrections keep the oldest date, and a payment pays the oldest
-layer first. The hand-calculated figures are in
+increase. One rule covers any increase, even after a decrease:
+100,000 then 80,000 then 100,000 is all 100,000 from the first
+certificate, because the increase earns interest from the date it
+should have been certified but for the dispute. The oldest
+certificate in the chain is the date; word-only corrections keep
+it too. The hand-calculated figures are in
 `fixtures/price-claims/` (Pc=1.0775, net 1,947,250.00, interest
 5,917.81 + 3,234.90 = 9,152.71) and the design in
 `docs/price-claims-payment.md`.

@@ -172,24 +172,41 @@ def _certified_net_by_month(self: Store, contract_id: int) -> dict[str, Decimal]
     supersedes, in the month its certificate was issued: March
     1500 corrected to 800 in April reads March 1500, April -700,
     cumulative 800, and April opens where March closed.
+
+    Only a version that was actually certified counts: a corrected
+    version submitted, never certified, and cancelled by a later
+    version (returned, then reworked) has no certified snapshot and
+    never enters; the later certified version contributes its
+    difference from the last certified version in its chain, walking
+    through the uncertified one, so March 1500, the uncertified 800
+    nowhere, May -700.
     """
-    totals: dict[str, Decimal] = {}
+    rows = list(
+        self.conn.execute(
+            "SELECT id, status, period_to, certificate_date, supersedes_id, rework_of_id, "
+            "certified_snapshot_json FROM claims WHERE contract_id=? ORDER BY id",
+            (contract_id,),
+        )
+    )
+    parents: dict[int, int | None] = {}
     nets: dict[int, Decimal] = {}
-    for row in self.conn.execute(
-        "SELECT id, period_to, certificate_date, supersedes_id, "
-        "certified_snapshot_json, snapshot_json FROM claims "
-        "WHERE contract_id=? AND status IN ('certified', 'superseded') "
-        "ORDER BY id",
-        (contract_id,),
-    ):
-        raw = row["certified_snapshot_json"] or row["snapshot_json"]
-        if not raw:
+    for row in rows:
+        parents[row["id"]] = row["supersedes_id"] or row["rework_of_id"]
+        if row["status"] in ("certified", "superseded") and row["certified_snapshot_json"]:
+            summary = from_jsonable(json.loads(row["certified_snapshot_json"])).get("summary", {})
+            nets[row["id"]] = Decimal(summary.get("net_current", ZERO))
+    totals: dict[str, Decimal] = {}
+    for row in rows:
+        if row["id"] not in nets:
             continue
-        summary = from_jsonable(json.loads(raw)).get("summary", {})
-        net = Decimal(summary.get("net_current", ZERO))
-        nets[row["id"]] = net
-        if row["supersedes_id"] and row["supersedes_id"] in nets:
-            amount = net - nets[row["supersedes_id"]]
+        net = nets[row["id"]]
+        ancestor = parents[row["id"]]
+        seen: set[int] = set()
+        while ancestor is not None and ancestor not in nets and ancestor not in seen:
+            seen.add(ancestor)
+            ancestor = parents.get(ancestor)
+        if ancestor is not None and ancestor in nets:
+            amount = net - nets[ancestor]
             month = str(row["certificate_date"] or row["period_to"])[:7]
         else:
             amount = net

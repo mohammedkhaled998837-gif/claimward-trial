@@ -93,6 +93,7 @@ from .domain_terms import (
     delay_damages_cap,
     delay_damages_rate_per_day,
     late_interest,
+    payment_interest,
 )
 from .money import ZERO, Rounding, parse_decimal, pct_of
 
@@ -126,6 +127,7 @@ __all__ = [
     "index_correction_delta",
     "index_month",
     "late_interest",
+    "payment_interest",
     "notice_statement",
     "parse_decimal",
     "pct_of",

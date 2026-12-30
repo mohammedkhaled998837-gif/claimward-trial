@@ -9,6 +9,7 @@ nothing here invents them.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -171,6 +172,58 @@ def late_interest(
     return rounding.money(
         Decimal(amount) * Decimal(rate_percent) / Decimal(100) * Decimal(days) / denominators[day_count]
     )
+
+
+def payment_interest(
+    chain: list[tuple[date, Decimal]],
+    allocation: Decimal,
+    prior_paid: Decimal,
+    date_paid: date,
+    due_days: int,
+    rate_percent: Decimal | int | str,
+    day_count: str,
+    rounding: Rounding,
+) -> tuple[Decimal, list[tuple[Decimal, date, int, Decimal, bool]]]:
+    """Late interest on one payment allocation to a corrected claim.
+
+    ``chain`` is every certified version of the claim, oldest first,
+    as (certificate date, certified net). GCC 45.2: an amount
+    increased in a later certificate earns interest from the date it
+    should have been certified but for the dispute, so one rule
+    covers any increase, even one after a decrease -- the oldest
+    certificate in the chain is the date for the whole amount:
+    100,000 then 80,000 then 100,000 is 100,000 from the first
+    certificate. The part above the lowest certified figure is the
+    increase and is named GCC 45.2 on the payment line; the rest is
+    plain. Earlier payments pay the plain part first. Returns the
+    total and (amount, due date, days late, interest, is increase)
+    parts for the page to display.
+    """
+    if not chain:
+        return ZERO, []
+    due = chain[0][0] + timedelta(days=due_days)
+    days = max(0, (date_paid - due).days)
+    final_net = chain[-1][1]
+    increase = min(final_net, max(ZERO, final_net - min(net for _, net in chain)))
+    parts: list[tuple[Decimal, date, int, Decimal, bool]] = []
+    total = ZERO
+    remaining = allocation
+    prior = prior_paid
+    for amount, is_increase in ((final_net - increase, False), (increase, True)):
+        already = min(amount, prior)
+        prior -= already
+        paying = min(amount - already, remaining)
+        if paying <= ZERO:
+            continue
+        remaining -= paying
+        interest = late_interest(paying, rate_percent, days, day_count, rounding)
+        total += interest
+        parts.append((paying, due, days, interest, is_increase))
+    if remaining > ZERO:
+        interest = late_interest(remaining, rate_percent, days, day_count, rounding)
+        total += interest
+        parts.append((remaining, due, days, interest, False))
+    return total, parts
 
 
 def _canonical_money(rnd: Rounding, value: Decimal) -> Decimal:

@@ -8,7 +8,7 @@ from typing import Any
 
 from ..domain import (
     from_jsonable,
-    late_interest,
+    payment_interest,
 )
 from ..field_names import noncanonical_numbered_field_error, numbered_field
 from ..money import (
@@ -59,105 +59,52 @@ class PaymentsMixin(PageHost):
                 interest_text = "no interest agreed"
             elif contract.get("interest_enabled") == "yes" and not pay["reversed"]:
                 from datetime import date as _date
-                from datetime import timedelta as _td
 
                 _total_interest = ZERO
-                _parts = []
+                _parts: list[str] = []
                 for _a in pay["allocations"]:
                     _cl = self.store.get_claim(_a["claim_id"])
                     if not _cl or not _cl.get("certificate_date") or not contract.get("payment_due_days"):
                         continue
-                    _paid = _date.fromisoformat(pay["date_paid"])
-                    _alloc = Decimal(_a["amount"])
-                    # Debt is layers: the part that stayed the whole
-                    # time keeps the oldest date in the whole
-                    # correction chain, however many corrections. A
-                    # decrease is taken off the newest layer, an
-                    # increase is a new layer from its own day, and
-                    # a payment pays the oldest layer first.
-                    _chain = []
+                    _versions = []
                     _seen_ids = set()
                     _cur = _cl
                     while _cur and _cur["id"] not in _seen_ids:
                         _seen_ids.add(_cur["id"])
-                        _chain.append(_cur)
-                        _cur = self.store.get_claim(_cur["supersedes_id"]) if _cur.get("supersedes_id") else None
-                    _chain.reverse()
-                    _layers: list[list[Any]] = []
-                    _prev_net = ZERO
-                    _cut_seen = False
-                    for _ver in _chain:
+                        _versions.append(_cur)
+                        _parent = _cur.get("supersedes_id") or _cur.get("rework_of_id")
+                        _cur = self.store.get_claim(_parent) if _parent else None
+                    _versions.reverse()
+                    _chain = []
+                    for _ver in _versions:
                         if not _ver.get("certificate_date"):
                             continue
                         try:
-                            _net = Decimal(from_jsonable(json.loads(_ver["snapshot_json"]))["summary"]["net_current"])
+                            _raw = _ver.get("certified_snapshot_json") or _ver["snapshot_json"]
+                            _net = Decimal(from_jsonable(json.loads(_raw))["summary"]["net_current"])
                         except (KeyError, TypeError, ValueError):
-                            _net = _prev_net
-                        _due = _date.fromisoformat(_ver["certificate_date"]) + _td(
-                            days=int(Decimal(contract["payment_due_days"]))
-                        )
-                        _delta = _net - _prev_net
-                        if _delta > ZERO:
-                            # An increase with no earlier decrease is
-                            # the GCC 45.2 increase: it runs from the
-                            # original due date. Once a decrease has
-                            # cut the newest layer, a later increase
-                            # is a new layer from its own day.
-                            _layer_due = _layers[0][1] if _layers and not _cut_seen else _due
-                            _layers.append([_delta, _layer_due, bool(_layers) and not _cut_seen])
-                        elif _delta < ZERO:
-                            _cut_seen = True
-                            _cut = -_delta
-                            while _cut > ZERO and _layers:
-                                _take = min(_layers[-1][0], _cut)
-                                _layers[-1][0] -= _take
-                                _cut -= _take
-                                if _layers[-1][0] == ZERO:
-                                    _layers.pop()
-                        _prev_net = _net
-                    if not _layers:
-                        _due = _date.fromisoformat(_cl["certificate_date"]) + _td(
-                            days=int(Decimal(contract["payment_due_days"]))
-                        )
-                        _layers = [[_alloc, _due, False]]
-                    # Earlier active payments on any version of this
-                    # claim already paid the oldest layers first.
-                    _prior = sum((_seen_alloc.get(_v["id"], ZERO) for _v in _chain), ZERO)
-                    _remaining = _alloc
-                    for _layer_amount, _layer_due, _gcc in _layers:
-                        if _remaining <= ZERO:
-                            break
-                        _already = min(_layer_amount, _prior)
-                        _prior -= _already
-                        _paying = min(_layer_amount - _already, _remaining)
-                        if _paying <= ZERO:
                             continue
-                        _remaining -= _paying
-                        _days = max(0, (_paid - _layer_due).days)
-                        _int = late_interest(
-                            _paying,
-                            Decimal(contract["interest_rate_pct"]),
-                            _days,
-                            contract["interest_day_count"],
-                            Rounding(contract["rounding_rule"]),
-                        )
-                        _total_interest += _int
-                        _parts.append(
-                            f"claim {_cl['number']} layer {fmt(_paying)} due {_layer_due.isoformat()}"
-                            f"{' (GCC 45.2)' if _gcc else ''}: "
-                            f"{_days} days late, interest {fmt(_int)}"
-                        )
-                    if _remaining > ZERO:
-                        _days = max(0, (_paid - _layers[-1][1]).days)
-                        _int = late_interest(
-                            _remaining,
-                            Decimal(contract["interest_rate_pct"]),
-                            _days,
-                            contract["interest_day_count"],
-                            Rounding(contract["rounding_rule"]),
-                        )
-                        _total_interest += _int
-                        _parts.append(f"claim {_cl['number']}: {_days} days late, interest {fmt(_int)}")
+                        _chain.append((_date.fromisoformat(_ver["certificate_date"]), _net))
+                    if not _chain:
+                        _chain = [(_date.fromisoformat(_cl["certificate_date"]), Decimal(_a["amount"]))]
+                    _prior = sum((_seen_alloc.get(_v["id"], ZERO) for _v in _versions), ZERO)
+                    _interest, _lines = payment_interest(
+                        _chain,
+                        Decimal(_a["amount"]),
+                        _prior,
+                        _date.fromisoformat(pay["date_paid"]),
+                        int(Decimal(contract["payment_due_days"])),
+                        Decimal(contract["interest_rate_pct"]),
+                        contract["interest_day_count"],
+                        Rounding(contract["rounding_rule"]),
+                    )
+                    _total_interest += _interest
+                    _parts.extend(
+                        f"claim {_cl['number']} layer {fmt(_amount)} due {_due.isoformat()}"
+                        f"{' (GCC 45.2)' if _gcc else ''}: "
+                        f"{_days} days late, interest {fmt(_int)}"
+                        for _amount, _due, _days, _int, _gcc in _lines
+                    )
                 interest_text = (
                     "; ".join(_parts) + f" — total interest {fmt(_total_interest)} {esc(contract['currency'])}"
                     if _parts
