@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, cast
 from .domain import from_jsonable
 from .money import ZERO, fmt
 from .store_contracts import identity_key, name_too_long, reason_too_long
-from .store_identity import present
+from .store_identity import future_date_error, present
 
 if TYPE_CHECKING:
     from .store import Store
@@ -106,6 +106,9 @@ def _record_payment(
             date.fromisoformat(date_paid)
         except (TypeError, ValueError):
             raise ValueError(f"payment date {date_paid!r} is not YYYY-MM-DD; nothing saved")
+        future = future_date_error(date_paid, "payment date")
+        if future:
+            raise ValueError(future)
         # Reference identity ignores case, spaces and zero-width
         # characters: 'PAY369', 'pay369' and
         # 'PAY<ZWSP>369' are one payment document, never three.
@@ -212,7 +215,10 @@ def _reverse_payment(self: Store, payment_id: int, reason: str) -> None:
     if row["reversed"]:
         raise ValueError("payment already reversed; history is preserved")
     with self.conn:
-        self.conn.execute("UPDATE payments SET reversed=1, reverse_reason=? WHERE id=?", (reason.strip(), payment_id))
+        self.conn.execute(
+            "UPDATE payments SET reversed=1, reverse_reason=?, reversed_on=? WHERE id=?",
+            (reason.strip(), date.today().isoformat(), payment_id),
+        )
     self.audit(row["contract_id"], "payment reversed", f"{row['reference']}: {reason.strip()}")
 
 

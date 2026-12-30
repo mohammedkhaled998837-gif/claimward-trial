@@ -9,13 +9,14 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Mapping
+from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .domain import from_jsonable
 from .money import ZERO
 from .store_contracts import identity_key, name_too_long, reason_too_long
-from .store_identity import present
+from .store_identity import future_date_error, present
 
 if TYPE_CHECKING:
     from .store import Store
@@ -346,6 +347,9 @@ def _set_sub_claim_status(self: Store, claim_id: int, status: str, **fields: Any
 
 
 def _add_sub_payment(self: Store, claim_id: int, amount: Decimal, paid_date: str, reference: str) -> int | None:
+    future = future_date_error(paid_date, "paid_date")
+    if future:
+        raise ValueError(future)
     too_long = name_too_long("payment reference", (reference or "").strip())
     if too_long:
         raise ValueError(too_long)
@@ -401,7 +405,10 @@ def _reverse_sub_payment(self: Store, payment_id: int, reason: str) -> None:
     if too_long:
         raise ValueError(too_long)
     with self.conn:
-        self.conn.execute("UPDATE sub_payments SET reversed=1, reverse_reason=? WHERE id=?", (reason, payment_id))
+        self.conn.execute(
+            "UPDATE sub_payments SET reversed=1, reverse_reason=?, reversed_on=? WHERE id=?",
+            (reason, date.today().isoformat(), payment_id),
+        )
 
 
 def _sub_previous(self: Store, sub_id: int, before_number: int) -> dict[str, Decimal]:

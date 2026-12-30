@@ -2,12 +2,12 @@
 
 Hand figures: BOQ A 100x1000 + B 200x500 + C 50x2000 = 300,000 EGP,
 retention 5%, advance recovery 10% of gross.
-Forecast CF-1323 dated 2027-01-05: 2027-01 = 30,000,
-2027-02 = 50,000; total 80,000.
-Claim 1 (period ending 2027-01-31) A current 40: gross 40,000,
+Forecast CF-1323 dated 2026-01-05: 2026-01 = 30,000,
+2026-02 = 50,000; total 80,000.
+Claim 1 (period ending 2026-01-31) A current 40: gross 40,000,
 retention 2,000, advance recovery 4,000, net certified 34,000.
 Difference Jan = 34,000 - 30,000 = +4,000.
-Claim 2 (period ending 2027-02-28) B current 40: gross 20,000,
+Claim 2 (period ending 2026-02-28) B current 40: gross 20,000,
 retention 1,000, advance recovery 2,000, net certified 17,000.
 Difference Feb = 17,000 - 50,000 = -33,000.
 Actual total 51,000 against forecast total 80,000.
@@ -44,9 +44,9 @@ class CashFlowForecast1323Test(unittest.TestCase):
     def post(self, path, form=None, files=None):
         form = dict(form or {})
         if path.endswith("/submit"):
-            form.setdefault("submitted_date", ["2027-02-01"])
+            form.setdefault("submitted_date", ["2026-02-01"])
         if path.endswith("/certify"):
-            form.setdefault("certificate_date", ["2027-02-05"])
+            form.setdefault("certificate_date", ["2026-02-05"])
         form.setdefault("csrf_token", [self.app.csrf_token])
         return self.app.handle("POST", path, form, files)
 
@@ -56,10 +56,10 @@ class CashFlowForecast1323Test(unittest.TestCase):
     def record_forecast(self, **over):
         form = {
             "reference": ["CF-1323"],
-            "forecast_date": ["2027-01-05"],
+            "forecast_date": ["2026-01-05"],
             # Arabic currency text is user-entered data, kept to prove it is stored and shown as written.
             "currency": ["جنيه مصري EGP"],
-            "lines": ["2027-01 = 30000\n2027-02 = 50000"],
+            "lines": ["2026-01 = 30000\n2026-02 = 50000"],
         }
         form.update(over)
         return self.post(f"/contracts/{self.cid}/cash-flow-forecasts", form)
@@ -93,10 +93,10 @@ class CashFlowForecast1323Test(unittest.TestCase):
         self.assertEqual(rows[0]["reference"], "CF-1323")
         self.assertEqual(
             [(line["month"], line["amount"]) for line in rows[0]["lines"]],
-            [("2027-01", "30000"), ("2027-02", "50000")],
+            [("2026-01", "30000"), ("2026-02", "50000")],
         )
-        self.certify_claim("2027-01-01", "2027-01-31", "A", "40")
-        self.certify_claim("2027-02-01", "2027-02-28", "B", "40")
+        self.certify_claim("2026-01-01", "2026-01-31", "A", "40")
+        self.certify_claim("2026-02-01", "2026-02-28", "B", "40")
         status, _, payload, _ = self.get(f"/contracts/{self.cid}/cash-flow-forecasts")
         self.assertEqual(status, 200, payload.decode())
         text = payload.decode()
@@ -117,12 +117,12 @@ class CashFlowForecast1323Test(unittest.TestCase):
         self.assertEqual(status, 303, payload.decode())
         cases = [
             ({"reference": [" cf-1323 "]}, "CF-1323"),
-            ({"reference": ["CF-2"], "lines": ["2027-01 = 1\n2027-01 = 2"]}, "2027-01"),
-            ({"reference": ["CF-3"], "lines": ["2027-13 = 1"]}, "2027-13"),
-            ({"reference": ["CF-4"], "lines": ["2027-01 = -5"]}, "-5"),
+            ({"reference": ["CF-2"], "lines": ["2026-01 = 1\n2026-01 = 2"]}, "2026-01"),
+            ({"reference": ["CF-3"], "lines": ["2026-13 = 1"]}, "2026-13"),
+            ({"reference": ["CF-4"], "lines": ["2026-01 = -5"]}, "-5"),
             ({"reference": ["CF-5"], "lines": [""]}, "lines"),
             ({"reference": ["CF-6"], "currency": [""]}, "currency"),
-            ({"reference": [""], "lines": ["2027-01 = 1"]}, "reference"),
+            ({"reference": [""], "lines": ["2026-01 = 1"]}, "reference"),
         ]
         for over, needle in cases:
             status, _, payload, _ = self.record_forecast(**over)
@@ -134,8 +134,8 @@ class CashFlowForecast1323Test(unittest.TestCase):
         self.record_forecast()
         status, _, payload, _ = self.record_forecast(
             reference=["CF-1323-B"],
-            forecast_date=["2027-02-03"],
-            lines=["2027-02 = 20000\n2027-03 = 10000"],
+            forecast_date=["2026-02-03"],
+            lines=["2026-02 = 20000\n2026-03 = 10000"],
         )
         self.assertEqual(status, 303, payload.decode())
         current = self.store.current_cash_flow_forecast(self.cid)
@@ -159,9 +159,9 @@ class CashFlowForecast1323Test(unittest.TestCase):
         self.assertIn("back in force", history)
 
     def test_other_currency_not_converted_or_compared(self):
-        status, _, payload, _ = self.record_forecast(currency=["USD"], lines=["2027-01 = 1000"])
+        status, _, payload, _ = self.record_forecast(currency=["USD"], lines=["2026-01 = 1000"])
         self.assertEqual(status, 303, payload.decode())
-        self.certify_claim("2027-01-01", "2027-01-31", "A", "40")
+        self.certify_claim("2026-01-01", "2026-01-31", "A", "40")
         status, _, payload, _ = self.get(f"/contracts/{self.cid}/cash-flow-forecasts")
         text = payload.decode()
         self.assertIn("USD", text)

@@ -66,20 +66,20 @@ class CertificatesTest(unittest.TestCase):
         return int(headers["Location"].rsplit("/", 1)[1])
 
     def build(self):
-        claim1 = self.make_claim("2026-11-01", "2026-11-30", "A", "40")
-        self.post(f"/claims/{claim1}/submit", {"submitted_date": ["2026-11-30"]})
+        claim1 = self.make_claim("2025-11-01", "2025-11-30", "A", "40")
+        self.post(f"/claims/{claim1}/submit", {"submitted_date": ["2025-11-30"]})
         status, _, payload, _ = self.post(
             f"/claims/{claim1}/deductions",
             {"reason": ["cube results pending"], "amount_deducted": ["5000"]},
         )
         self.assertEqual(status, 303, payload.decode())
-        self.post(f"/claims/{claim1}/certify", {"certificate_date": ["2026-12-10"]})
-        claim2 = self.make_claim("2026-12-01", "2026-12-31", "B", "40")
-        self.post(f"/claims/{claim2}/submit", {"submitted_date": ["2026-12-31"]})
-        self.post(f"/claims/{claim2}/certify", {"certificate_date": ["2027-01-10"]})
-        claim3 = self.make_claim("2027-01-01", "2027-01-31", "C", "10")
-        self.post(f"/claims/{claim3}/submit", {"submitted_date": ["2027-01-31"]})
-        self.make_claim("2027-02-01", "2027-02-28", "A", "40")
+        self.post(f"/claims/{claim1}/certify", {"certificate_date": ["2025-12-10"]})
+        claim2 = self.make_claim("2025-12-01", "2025-12-31", "B", "40")
+        self.post(f"/claims/{claim2}/submit", {"submitted_date": ["2025-12-31"]})
+        self.post(f"/claims/{claim2}/certify", {"certificate_date": ["2026-01-10"]})
+        claim3 = self.make_claim("2026-01-01", "2026-01-31", "C", "10")
+        self.post(f"/claims/{claim3}/submit", {"submitted_date": ["2026-01-31"]})
+        self.make_claim("2026-02-01", "2026-02-28", "A", "40")
 
     def test_register_screen_and_csv(self):
         self.build()
@@ -89,7 +89,7 @@ class CertificatesTest(unittest.TestCase):
         self.assertEqual(rows[1]["certified_net"], D("29000.00"))
         self.assertEqual(rows[1]["variance"], D("-5000.00"))
         self.assertEqual(rows[1]["variance_pct"], D("-14.7059"))
-        self.assertEqual(rows[1]["certificate_date"], "2026-12-10")
+        self.assertEqual(rows[1]["certificate_date"], "2025-12-10")
         self.assertEqual(rows[2]["variance"], D("0.00"))
         self.assertEqual(rows[2]["variance_pct"], D("0.0000"))
         self.assertEqual(rows[3]["state"], "pending_certification")
@@ -135,11 +135,11 @@ class CertificatesTest(unittest.TestCase):
         # correction: preserved as submitted, but it is not awaiting
         # certification, so pending stays 0 and nothing double-counts
         # when a reworked version is submitted.
-        claim = self.make_claim("2026-12-01", "2026-12-31", "B", "20")
-        self.post(f"/claims/{claim}/submit", {"submitted_date": ["2026-12-31"]})
+        claim = self.make_claim("2025-12-01", "2025-12-31", "B", "20")
+        self.post(f"/claims/{claim}/submit", {"submitted_date": ["2025-12-31"]})
         status, _, payload, _ = self.post(
             f"/claims/{claim}/return",
-            {"return_date": ["2027-01-05"], "return_reason": ["fix sheets"]},
+            {"return_date": ["2026-01-05"], "return_reason": ["fix sheets"]},
         )
         self.assertEqual(status, 303, payload.decode())
         register = self.store.certificate_register(self.cid)

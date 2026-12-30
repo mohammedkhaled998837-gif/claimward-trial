@@ -1,7 +1,7 @@
 """Payment-allocation refusals, hand figures.
 
-Claim 1 net 63000 certified 2027-01-10; claim 2 net 27000 certified
-2027-02-10.  Payment 50000 = 35000 + 15000, corrected to 43000 + 7000.
+Claim 1 net 63000 certified 2026-01-10; claim 2 net 27000 certified
+2026-02-10.  Payment 50000 = 35000 + 15000, corrected to 43000 + 7000.
 """
 
 import json
@@ -25,7 +25,7 @@ class PayAlloc129Test(unittest.TestCase):
         self.cl1 = self._certified(
             self.cid,
             1,
-            "2027-01-10",
+            "2026-01-10",
             {
                 "gross_cum": D("70000"),
                 "gross_current": D("70000"),
@@ -37,7 +37,7 @@ class PayAlloc129Test(unittest.TestCase):
         self.cl2 = self._certified(
             self.cid,
             2,
-            "2027-02-10",
+            "2026-02-10",
             {
                 "gross_cum": D("100000"),
                 "gross_current": D("30000"),
@@ -81,7 +81,7 @@ class PayAlloc129Test(unittest.TestCase):
         cur = self.store.conn.execute(
             "INSERT INTO claims (contract_id, number, period_from,"
             " period_to, status, certified_snapshot_json, certificate_date)"
-            " VALUES (?,?, '2027-01-01', '2027-01-31', 'certified', ?, ?)",
+            " VALUES (?,?, '2026-01-01', '2026-01-31', 'certified', ?, ?)",
             (cid, number, json.dumps(to_jsonable({"lines": [], "summary": summary})), cert_date),
         )
         self.store.conn.commit()
@@ -95,12 +95,12 @@ class PayAlloc129Test(unittest.TestCase):
 
     def pay50000(self):
         return self.store.record_payment(
-            self.cid, "PAY-1", "2027-03-01", D("50000"), [(self.cl1, D("35000")), (self.cl2, D("15000"))]
+            self.cid, "PAY-1", "2026-03-01", D("50000"), [(self.cl1, D("35000")), (self.cl2, D("15000"))]
         )
 
     def test_over_by_one_cent_names_excess_already_attempted(self):
         with self.assertRaises(ValueError) as ctx:
-            self.store.record_payment(self.cid, "PAY-OVER", "2027-03-01", D("63000.01"), [(self.cl1, D("63000.01"))])
+            self.store.record_payment(self.cid, "PAY-OVER", "2026-03-01", D("63000.01"), [(self.cl1, D("63000.01"))])
         msg = str(ctx.exception)
         for figure in ("excess 0.01", "already allocated 0", "attempted 63000.01", "63000"):
             self.assertIn(figure, msg)
@@ -109,7 +109,7 @@ class PayAlloc129Test(unittest.TestCase):
     def test_cumulative_over_names_excess_already_attempted(self):
         self.pay50000()
         with self.assertRaises(ValueError) as ctx:
-            self.store.record_payment(self.cid, "PAY-2", "2027-03-02", D("28000.01"), [(self.cl1, D("28000.01"))])
+            self.store.record_payment(self.cid, "PAY-2", "2026-03-02", D("28000.01"), [(self.cl1, D("28000.01"))])
         msg = str(ctx.exception)
         for figure in ("excess 0.01", "already allocated 35000", "attempted 28000.01"):
             self.assertIn(figure, msg)
@@ -118,7 +118,7 @@ class PayAlloc129Test(unittest.TestCase):
     def test_negative_allocation_named_negative_not_exceeds(self):
         with self.assertRaises(ValueError) as ctx:
             self.store.record_payment(
-                self.cid, "PAY-NEG", "2027-03-01", D("100"), [(self.cl2, D("-100")), (self.cl1, D("200"))]
+                self.cid, "PAY-NEG", "2026-03-01", D("100"), [(self.cl2, D("-100")), (self.cl1, D("200"))]
             )
         msg = str(ctx.exception)
         self.assertIn("negative", msg)
@@ -151,13 +151,13 @@ class PayAlloc129Test(unittest.TestCase):
 
     def test_payment_before_certificate_refused_named(self):
         with self.assertRaises(ValueError) as ctx:
-            self.store.record_payment(self.cid, "PAY-EARLY", "2026-12-01", D("100"), [(self.cl1, D("100"))])
+            self.store.record_payment(self.cid, "PAY-EARLY", "2025-12-01", D("100"), [(self.cl1, D("100"))])
         msg = str(ctx.exception)
-        for named in ("2026-12-01", "2027-01-10", "before"):
+        for named in ("2025-12-01", "2026-01-10", "before"):
             self.assertIn(named, msg)
         self.assertEqual(self.store.list_payments(self.cid), [])
         # On the certificate date itself is not before it: accepted.
-        self.store.record_payment(self.cid, "PAY-ON-CERT", "2027-01-10", D("100"), [(self.cl1, D("100"))])
+        self.store.record_payment(self.cid, "PAY-ON-CERT", "2026-01-10", D("100"), [(self.cl1, D("100"))])
         self.assertEqual(len(self.store.list_payments(self.cid)), 1)
 
     def test_reverse_via_wrong_contract_url_404_unchanged(self):

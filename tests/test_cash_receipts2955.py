@@ -1,17 +1,20 @@
 """Forecast vs actual receipts by month, on the cash-flow page.
 
-Hand figures: forecast 2027-01 = 30,000, 2027-02 = 50,000,
-2027-03 = 10,000 (total 90,000). Claim 1 net certified 34,000,
-claim 2 net certified 17,000. Payments: 20,000 on 2027-02-10 and
-14,000 on 2027-02-20 to claim 1; 5,000 on 2027-02-21 to claim 2
-then reversed (counts nowhere); 10,000 on 2027-03-05 to claim 2.
-Receipts: Jan 0, Feb 34,000, Mar 10,000, total 44,000.
-Variance receipts - forecast: Jan -30,000, Feb -16,000, Mar 0,
-total -46,000. Cumulative variance: Jan -30,000, Feb -46,000,
-Mar -46,000.
+Hand figures: forecast 2026-01 = 30,000, 2026-02 = 50,000,
+2026-03 = 10,000 (total 90,000). Claim 1 net certified 34,000,
+claim 2 net certified 17,000. Payments: 20,000 on 2026-02-10 and
+14,000 on 2026-02-20 to claim 1; 5,000 on 2026-02-21 to claim 2
+then reversed in the month the reversal happens (the payment
+stays in February, -5,000 lands in the reversal month);
+10,000 on 2026-03-05 to claim 2.
+Receipts: Jan 0, Feb 39,000, Mar 10,000, reversal month
+-5,000, total 44,000.
+Variance receipts - forecast: Jan -30,000, Feb -11,000, Mar 0,
+total -46,000.
 """
 
 import unittest
+from datetime import date
 from decimal import Decimal
 
 from claimward.store import Store
@@ -45,9 +48,9 @@ class CashReceiptsTest(unittest.TestCase):
     def post(self, path, form=None, files=None):
         form = dict(form or {})
         if path.endswith("/submit"):
-            form.setdefault("submitted_date", ["2027-02-01"])
+            form.setdefault("submitted_date", ["2026-02-01"])
         if path.endswith("/certify"):
-            form.setdefault("certificate_date", ["2027-02-05"])
+            form.setdefault("certificate_date", ["2026-02-05"])
         form.setdefault("csrf_token", [self.app.csrf_token])
         return self.app.handle("POST", path, form, files)
 
@@ -92,37 +95,41 @@ class CashReceiptsTest(unittest.TestCase):
             f"/contracts/{self.cid}/cash-flow-forecasts",
             {
                 "reference": ["CF-2955"],
-                "forecast_date": ["2027-01-05"],
+                "forecast_date": ["2026-01-05"],
                 "currency": ["جنيه مصري EGP"],
-                "lines": ["2027-01 = 30000\n2027-02 = 50000\n2027-03 = 10000"],
+                "lines": ["2026-01 = 30000\n2026-02 = 50000\n2026-03 = 10000"],
             },
         )
         self.assertEqual(status, 303, payload.decode())
-        claim1 = self.certify_claim("2027-01-01", "2027-01-31", "A", "40")
-        claim2 = self.certify_claim("2027-02-01", "2027-02-28", "B", "40")
-        self.pay("PAY-2955-1", "2027-02-10", "20000", claim1)
-        self.pay("PAY-2955-2", "2027-02-20", "14000", claim1)
-        self.pay("PAY-2955-X", "2027-02-21", "5000", claim2)
+        claim1 = self.certify_claim("2026-01-01", "2026-01-31", "A", "40")
+        claim2 = self.certify_claim("2026-02-01", "2026-02-28", "B", "40")
+        self.pay("PAY-2955-1", "2026-02-10", "20000", claim1)
+        self.pay("PAY-2955-2", "2026-02-20", "14000", claim1)
+        self.pay("PAY-2955-X", "2026-02-21", "5000", claim2)
         reversed_pay = next(p for p in self.store.list_payments(self.cid) if p["reference"] == "PAY-2955-X")
         status, _, payload, _ = self.post(
             f"/contracts/{self.cid}/payments/{reversed_pay['id']}/reverse",
             {"reason": ["paid to the wrong account"]},
         )
         self.assertEqual(status, 303, payload.decode())
-        self.pay("PAY-2955-3", "2027-03-05", "10000", claim2)
+        self.pay("PAY-2955-3", "2026-03-05", "10000", claim2)
 
         self.assertEqual(
             self.store.receipts_by_month(self.cid),
-            {"2027-02": D("34000"), "2027-03": D("10000")},
+            {
+                "2026-02": D("39000"),
+                "2026-03": D("10000"),
+                date.today().isoformat()[:7]: D("-5000"),
+            },
         )
         status, _, payload, _ = self.get(f"/contracts/{self.cid}/cash-flow-forecasts")
         self.assertEqual(status, 200, payload.decode())
         text = payload.decode()
         for needle in (
             "Forecast vs actual receipts",
-            "34,000.00",
+            "39,000.00",
             "-30,000.00",
-            "-16,000.00",
+            "-11,000.00",
             "44,000.00",
             "-46,000.00",
             "cash-receipts.csv",
@@ -138,10 +145,12 @@ class CashReceiptsTest(unittest.TestCase):
             "cumulative_forecast,cumulative_actual_receipts,"
             "cumulative_variance,currency,forecast_reference",
         )
-        self.assertIn("2027-01,30000,0,-30000,30000,0,-30000", lines[1])
-        self.assertIn("2027-02,50000,34000,-16000,80000,34000,-46000", lines[2])
-        self.assertIn("2027-03,10000,10000,0,90000,44000,-46000", lines[3])
-        self.assertIn("TOTAL,90000,44000,-46000", lines[4])
+        self.assertIn("2026-01,30000,0,-30000,30000,0,-30000", lines[1])
+        self.assertIn("2026-02,50000,39000,-11000,80000,39000,-41000", lines[2])
+        self.assertIn("2026-03,10000,10000,0,90000,49000,-41000", lines[3])
+        reversal_month = date.today().isoformat()[:7]
+        self.assertIn(f"{reversal_month},,-5000,,90000,44000,-46000", lines[4])
+        self.assertIn("TOTAL,90000,44000,-46000", lines[5])
         self.assertIn("CF-2955", lines[1])
 
     def test_csv_refuses_without_current_forecast(self):

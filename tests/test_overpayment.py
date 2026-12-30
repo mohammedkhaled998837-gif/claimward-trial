@@ -45,8 +45,8 @@ class OverpaymentTest(unittest.TestCase):
         self.post(f"/contracts/{cid}/import-boq/confirm", {"preview_id": [preview]})
         item_id = self.store.list_items(cid)[0]["id"]
         form = {
-            "period_from": ["2027-01-01"],
-            "period_to": ["2027-03-31"],
+            "period_from": ["2026-01-01"],
+            "period_to": ["2026-03-31"],
             "delay_days": ["0"],
             "retention_release": ["0"],
             "advance_recovery": ["0"],
@@ -56,8 +56,8 @@ class OverpaymentTest(unittest.TestCase):
         status, _, payload, headers = self.post(f"/contracts/{cid}/claims", form)
         self.assertEqual(status, 303, payload.decode())
         main_claim = int(headers["Location"].rsplit("/", 1)[1])
-        self.post(f"/claims/{main_claim}/submit", {"submitted_date": ["2027-04-01"], "confirm_no_work": ["1"]})
-        self.post(f"/claims/{main_claim}/certify", {"certificate_date": ["2027-04-05"]})
+        self.post(f"/claims/{main_claim}/submit", {"submitted_date": ["2026-04-01"], "confirm_no_work": ["1"]})
+        self.post(f"/claims/{main_claim}/certify", {"certificate_date": ["2026-04-05"]})
         sub_form = {
             "code": [code],
             "name_ar": ["مقاول باطن"],
@@ -76,8 +76,8 @@ class OverpaymentTest(unittest.TestCase):
             "delay_damages": ["None"],
             "tax_withholding": ["None"],
             "stated_price": ["240000"],
-            "completion_date": ["2027-03-31"],
-            "defects_end_date": ["2028-03-31"],
+            "completion_date": ["2026-03-31"],
+            "defects_end_date": ["2027-03-31"],
             "negative_net_rule": ["carry_forward_excess"],
             "tax_pct": ["0"],
             "delay_damages_amount": ["0"],
@@ -119,7 +119,7 @@ class OverpaymentTest(unittest.TestCase):
         self.assertEqual(status, 303, payload.decode())
         status, _, payload, _ = self.post(f"/subclaims/{claim_id}/submit", {})
         self.assertEqual(status, 303, payload.decode())
-        form = {"certified_date": ["2027-02-05"], "main_received_date": [""], "certifier": ["مهندس"]}
+        form = {"certified_date": ["2026-02-05"], "main_received_date": [""], "certifier": ["مهندس"]}
         if confirm_overpaid:
             form["confirm_overpaid"] = ["1"]
         status, _, payload, _ = self.post(f"/subclaims/{claim_id}/certify", form)
@@ -128,13 +128,13 @@ class OverpaymentTest(unittest.TestCase):
     def pay(self, claim_id, amount, ref="PAY-1"):
         return self.post(
             f"/subclaims/{claim_id}/payments",
-            {"amount": [str(amount)], "paid_date": ["2027-02-10"], "reference": [ref]},
+            {"amount": [str(amount)], "paid_date": ["2026-02-10"], "reference": [ref]},
         )
 
     def corrected(self, rule="offset_next_claim"):
         """Claim1 9000 paid, superseded, re-certified 4500 confirmed."""
         cid, sub_id = self.setup_sub(rule)
-        claim1, status, text = self.sub_claim(sub_id, ("2027-01-01", "2027-01-31"), 90)
+        claim1, status, text = self.sub_claim(sub_id, ("2026-01-01", "2026-01-31"), 90)
         self.assertEqual(status, 303, text)
         status, _, payload, _ = self.pay(claim1, "9000.00")
         self.assertEqual(status, 303, payload.decode())
@@ -155,7 +155,7 @@ class OverpaymentTest(unittest.TestCase):
         self.assertIn("4,500", text)
         # refused certify leaves it submitted; confirm now
         form = {
-            "certified_date": ["2027-02-06"],
+            "certified_date": ["2026-02-06"],
             "main_received_date": [""],
             "certifier": ["مهندس"],
             "confirm_overpaid": ["1"],
@@ -165,14 +165,14 @@ class OverpaymentTest(unittest.TestCase):
         status, text = self.get(f"/subclaims/{new_id}")
         self.assertIn("Overpaid", text)
         self.assertIn("4,500.00", text)
-        totals = self.store.subcontractor_totals(cid, as_of="2027-03-01")
+        totals = self.store.subcontractor_totals(cid, as_of="2026-03-01")
         self.assertEqual(totals["overpaid"], D("4500.00"))
 
     # 2
     def test_offset_next_claim(self):
         cid, sub_id, claim1, new_id = self.corrected()
         self.finish_claim(new_id, 45, confirm_overpaid=True)
-        claim2, status, text = self.sub_claim(sub_id, ("2027-02-01", "2027-02-28"), 90)  # cum 135*100-4500 prev = 9000
+        claim2, status, text = self.sub_claim(sub_id, ("2026-02-01", "2026-02-28"), 90)  # cum 135*100-4500 prev = 9000
         self.assertEqual(status, 303, text)
         s = self.summary(claim2)
         self.assertEqual(D(s["overpayment_offset"]), D("4500.00"))
@@ -180,7 +180,7 @@ class OverpaymentTest(unittest.TestCase):
         self.assertEqual(D(s["overpaid_carried_cum"]), D("0.00"))
         status, _, payload, _ = self.pay(claim2, "4500.01", "PAY-2")
         self.assertNotEqual(status, 303)
-        totals = self.store.subcontractor_totals(cid, as_of="2027-03-01")
+        totals = self.store.subcontractor_totals(cid, as_of="2026-03-01")
         self.assertEqual(totals["outstanding"], D("4500.00"))
         self.assertEqual(totals["overdue"], D("4500.00"))
 
@@ -188,10 +188,10 @@ class OverpaymentTest(unittest.TestCase):
     def test_recoverable_due_not_netted(self):
         cid, sub_id, claim1, new_id = self.corrected("recoverable_due")
         self.finish_claim(new_id, 45, confirm_overpaid=True)
-        claim2, status, text = self.sub_claim(sub_id, ("2027-02-01", "2027-02-28"), 90)
+        claim2, status, text = self.sub_claim(sub_id, ("2026-02-01", "2026-02-28"), 90)
         self.assertEqual(status, 303, text)
         self.assertEqual(D(self.summary(claim2)["net_payable"]), D("9000.00"))
-        totals = self.store.subcontractor_totals(cid, as_of="2027-03-01")
+        totals = self.store.subcontractor_totals(cid, as_of="2026-03-01")
         self.assertEqual(totals["overpaid"], D("4500.00"))
         self.assertLessEqual(totals["overdue"], max(D("0"), totals["outstanding"]))
 
@@ -214,7 +214,7 @@ class OverpaymentTest(unittest.TestCase):
     def test_deduction_bypass_needs_confirm(self):
         cid, sub_id = self.setup_sub()
         status, _, payload, headers = self.post(
-            f"/subcontractors/{sub_id}/claims", {"period_from": ["2027-01-01"], "period_to": ["2027-01-31"]}
+            f"/subcontractors/{sub_id}/claims", {"period_from": ["2026-01-01"], "period_to": ["2026-01-31"]}
         )
         claim_id = int(headers["Location"].rsplit("/", 1)[1])
         item = self.store.list_sub_items(sub_id)[0]
@@ -225,7 +225,7 @@ class OverpaymentTest(unittest.TestCase):
             "qty": ["0"],
             "amount": ["1000.00"],
             "reason": ["Damage"],
-            "notice_date": ["2027-02-01"],
+            "notice_date": ["2026-02-01"],
             "remedial_action": ["Pay"],
             "reference": ["BC-1"],
         }
@@ -246,7 +246,7 @@ class OverpaymentTest(unittest.TestCase):
     # 11
     def test_repay_reversed_keeps_history(self):
         cid, sub_id = self.setup_sub()
-        claim1, status, text = self.sub_claim(sub_id, ("2027-01-01", "2027-01-31"), 90)
+        claim1, status, text = self.sub_claim(sub_id, ("2026-01-01", "2026-01-31"), 90)
         self.pay(claim1, "9000.00")
         pay_id = self.store.list_sub_payments(claim1)[0]["id"]
         status, *_ = self.post(f"/subclaims/{claim1}/payments/{pay_id}/reverse", {"reason": ["wrong account"]})
@@ -264,7 +264,7 @@ class OverpaymentTest(unittest.TestCase):
     def test_deduction_withdraw_not_delete(self):
         cid, sub_id = self.setup_sub()
         status, _, payload, headers = self.post(
-            f"/subcontractors/{sub_id}/claims", {"period_from": ["2027-01-01"], "period_to": ["2027-01-31"]}
+            f"/subcontractors/{sub_id}/claims", {"period_from": ["2026-01-01"], "period_to": ["2026-01-31"]}
         )
         claim_id = int(headers["Location"].rsplit("/", 1)[1])
         item = self.store.list_sub_items(sub_id)[0]
@@ -275,7 +275,7 @@ class OverpaymentTest(unittest.TestCase):
             "qty": ["0"],
             "amount": ["1000.00"],
             "reason": ["Damage"],
-            "notice_date": ["2027-02-01"],
+            "notice_date": ["2026-02-01"],
             "remedial_action": ["Pay"],
             "reference": ["BC-1"],
         }

@@ -385,4 +385,16 @@ MIGRATIONS_136_180 = (
             ),
         ),
     ),
+    (
+        185,
+        "Payment reversal date, so the reversal lands in its own month.",
+        (
+            ("payments", "reversed_on", "ALTER TABLE payments ADD COLUMN reversed_on TEXT NOT NULL DEFAULT ''"),
+            (
+                "sub_payments",
+                "reversed_on",
+                "ALTER TABLE sub_payments ADD COLUMN reversed_on TEXT NOT NULL DEFAULT ''",
+            ),
+        ),
+    ),
 )

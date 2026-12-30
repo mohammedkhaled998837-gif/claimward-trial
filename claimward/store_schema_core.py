@@ -308,6 +308,7 @@ CREATE TABLE IF NOT EXISTS payments (
     reference TEXT NOT NULL, date_paid TEXT NOT NULL,
     amount TEXT NOT NULL, reversed INTEGER NOT NULL DEFAULT 0,
     reverse_reason TEXT NOT NULL DEFAULT '',
+    reversed_on TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS payment_allocations (
@@ -323,6 +324,7 @@ CREATE TABLE IF NOT EXISTS sub_payments (
     amount TEXT NOT NULL, paid_date TEXT NOT NULL,
     reference TEXT NOT NULL, reversed INTEGER NOT NULL DEFAULT 0,
     reverse_reason TEXT NOT NULL DEFAULT '',
+    reversed_on TEXT NOT NULL DEFAULT '',
     replaces_payment_id INTEGER REFERENCES sub_payments(id)
 );
 CREATE TABLE IF NOT EXISTS final_checklist_items (

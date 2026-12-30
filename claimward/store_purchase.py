@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 from .money import Rounding, parse_decimal
 from .store_fields import reason_text, required_field
-from .store_identity import field_date, identity_key, present
+from .store_identity import field_date, future_date_error, identity_key, present
 from .store_register import update_entry
 
 if TYPE_CHECKING:
@@ -207,6 +207,9 @@ def _record_delivery(self: Store, po_id: int, fields: dict[str, Any]) -> int | N
         reference = _required(fields, "reference")
         delivered_on = field_date(fields, "delivered_on", required=True)
         delivered_on = present(delivered_on, "delivered_on")
+        future = future_date_error(delivered_on.isoformat(), "delivered_on")
+        if future:
+            raise ValueError(future)
         quantities = _quantities(fields, _lines(self, po_id), "qty")
         _check_reference(self, "delivery_notes", po_id, reference, "delivery note")
         cur = self.conn.execute(

@@ -121,7 +121,7 @@ each claim; difference = actual − forecast.</p>
                 receipts_section = f"""
 <div class='card'><h2>Forecast vs actual receipts</h2>
 <p>Actual receipts are standing payments grouped by the month paid;
-reversed payments count nowhere. A forecast month with no payment
+a reversed payment stays in its paid month and its reversal is negative in the month it happened. A forecast month with no payment
 shows receipts 0 and its full negative variance; variance =
 receipts − forecast, monthly and cumulative.</p>
 {converted_note}

@@ -8,7 +8,7 @@ standing version with the latest forecast date is current and older
 standing versions are superseded, never deleted.  Actuals are the
 certified net of certified claims grouped by period-end month, and
 actual receipts are standing payments grouped by the month they were
-paid (reversed payments count nowhere), compared with the same
+paid, with a reversal negative in its own month, compared with the same
 forecast month by month with monthly and cumulative variance.  A
 forecast in a currency other than the contract currency is converted
 on the forecasts page at the standing Contract exchange rate recorded
@@ -180,14 +180,25 @@ def _certified_net_by_month(self: Store, contract_id: int) -> dict[str, Decimal]
 
 
 def _receipts_by_month(self: Store, contract_id: int) -> dict[str, Decimal]:
-    """Standing payments (cash actually received) by paid month."""
+    """Cash received by month; a reversal is negative in its month.
+
+    The payment stays in the month it was paid and the reversal
+    lands in the month it happened, so a closed month never
+    changes. A reversal recorded before reversed_on existed has
+    no known month, so it nets in the paid month as before --
+    no month is invented for it.
+    """
     totals: dict[str, Decimal] = {}
     for row in self.conn.execute(
-        "SELECT date_paid, amount FROM payments WHERE contract_id=? AND reversed=0 ORDER BY date_paid, id",
+        "SELECT date_paid, amount, reversed, reversed_on FROM payments WHERE contract_id=? ORDER BY date_paid, id",
         (contract_id,),
     ):
+        amount = Decimal(row["amount"])
         month = str(row["date_paid"])[:7]
-        totals[month] = totals.get(month, ZERO) + Decimal(row["amount"])
+        totals[month] = totals.get(month, ZERO) + amount
+        if row["reversed"]:
+            reversal_month = str(row["reversed_on"] or row["date_paid"])[:7]
+            totals[reversal_month] = totals.get(reversal_month, ZERO) - amount
     return totals
 
 

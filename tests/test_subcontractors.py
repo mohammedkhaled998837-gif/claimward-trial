@@ -1,7 +1,7 @@
 """Subcontractor claims: fixture totals, allocation cap, payment status.
 
 Hand figures: fixtures/subcontractors/README.md (certified 780500.00,
-net 686410.00, outstanding 334665.00, overdue 22500.00 at 2027-04-15).
+net 686410.00, outstanding 334665.00, overdue 22500.00 at 2026-04-15).
 """
 
 import unittest
@@ -92,8 +92,8 @@ class SubcontractorTest(unittest.TestCase):
             "delay_damages": ["None - explicitly none"],
             "tax_withholding": ["None - explicitly none"],
             "stated_price": ["548400" if code == "SUB-A" else "313600"],
-            "completion_date": ["2027-03-31"],
-            "defects_end_date": ["2028-03-31"],
+            "completion_date": ["2026-03-31"],
+            "defects_end_date": ["2027-03-31"],
             "negative_net_rule": ["carry_forward_excess"],
             "tax_pct": ["0"],
             "delay_damages_amount": ["0"],
@@ -117,7 +117,7 @@ class SubcontractorTest(unittest.TestCase):
         )
         self.assertEqual(status, 303, payload.decode())
 
-    def sub_claim(self, sub_id, period, quantities, deductions=(), certified_date="2027-02-05", main_received=""):
+    def sub_claim(self, sub_id, period, quantities, deductions=(), certified_date="2026-02-05", main_received=""):
         status, _, payload, headers = self.post(
             f"/subcontractors/{sub_id}/claims", {"period_from": [period[0]], "period_to": [period[1]]}
         )
@@ -154,9 +154,9 @@ class SubcontractorTest(unittest.TestCase):
 
     def test_fixture_months_totals_and_payment_status(self):
         cid = self.main_contract()
-        self.main_claim(cid, ("2027-01-01", "2027-01-31"), {"03.02": 600, "04.01": 0, "03.01": 80})
-        self.main_claim(cid, ("2027-02-01", "2027-02-28"), {"03.02": 780, "04.01": 500, "03.01": 115})
-        self.main_claim(cid, ("2027-03-01", "2027-03-31"), {"03.02": 1020, "04.01": 900, "03.01": 125})
+        self.main_claim(cid, ("2026-01-01", "2026-01-31"), {"03.02": 600, "04.01": 0, "03.01": 80})
+        self.main_claim(cid, ("2026-02-01", "2026-02-28"), {"03.02": 780, "04.01": 500, "03.01": 115})
+        self.main_claim(cid, ("2026-03-01", "2026-03-31"), {"03.02": 1020, "04.01": 900, "03.01": 125})
         a = self.add_sub(cid, "SUB-A", "after_main_receipt", 7, 10, "27420.00", 10)
         b = self.add_sub(cid, "SUB-B", "after_certification", 14, 5, "0.00", 0)
         self.add_item(a, "A-01", "m2", 2400, "150.00", "03.02")
@@ -165,19 +165,19 @@ class SubcontractorTest(unittest.TestCase):
 
         a1 = self.sub_claim(
             a,
-            ("2027-01-01", "2027-01-31"),
+            ("2026-01-01", "2026-01-31"),
             {"A-01": 600, "A-02": 0},
-            certified_date="2027-02-05",
-            main_received="2027-02-20",
+            certified_date="2026-02-05",
+            main_received="2026-02-20",
         )
-        b1 = self.sub_claim(b, ("2027-01-01", "2027-01-31"), {"B-01": 80})
+        b1 = self.sub_claim(b, ("2026-01-01", "2026-01-31"), {"B-01": 80})
         ded_a = {
             "kind": ["certification_deduction"],
             "item_code": ["A-01"],
             "qty": ["20"],
             "amount": ["3000.00"],
             "reason": ["Uneven plaster"],
-            "notice_date": ["2027-03-04"],
+            "notice_date": ["2026-03-04"],
             "remedial_action": ["Rectify and re-measure"],
             "reference": ["DED-A2"],
         }
@@ -187,17 +187,17 @@ class SubcontractorTest(unittest.TestCase):
             "qty": ["0"],
             "amount": ["2500.00"],
             "reason": ["Scaffold damage"],
-            "notice_date": ["2027-03-04"],
+            "notice_date": ["2026-03-04"],
             "remedial_action": ["Pay repair cost"],
             "reference": ["BC-A2"],
         }
         a2 = self.sub_claim(
             a,
-            ("2027-02-01", "2027-02-28"),
+            ("2026-02-01", "2026-02-28"),
             {"A-01": 800, "A-02": 500},
             [ded_a, back_a],
-            certified_date="2027-03-05",
-            main_received="2027-03-22",
+            certified_date="2026-03-05",
+            main_received="2026-03-22",
         )
         ded_b = dict(
             ded_a,
@@ -209,22 +209,22 @@ class SubcontractorTest(unittest.TestCase):
         )
         back_b = dict(back_a, amount=["1800.00"], reason=["Crane share"], reference=["BC-B2"])
         b2 = self.sub_claim(
-            b, ("2027-02-01", "2027-02-28"), {"B-01": 120}, [ded_b, back_b], certified_date="2027-03-05"
+            b, ("2026-02-01", "2026-02-28"), {"B-01": 120}, [ded_b, back_b], certified_date="2026-03-05"
         )
         self.sub_claim(
             a,
-            ("2027-03-01", "2027-03-31"),
+            ("2026-03-01", "2026-03-31"),
             {"A-01": 1000, "A-02": 900},
-            certified_date="2027-04-05",
-            main_received="2027-04-20",
+            certified_date="2026-04-05",
+            main_received="2026-04-20",
         )
-        self.sub_claim(b, ("2027-03-01", "2027-03-31"), {"B-01": 125}, certified_date="2027-04-05")
-        self.pay(a1, "72000.00", "2027-02-26", "PAY-A1")
-        self.pay(a2, "100000.00", "2027-03-29", "PAY-A2")
-        self.pay(b1, "74480.00", "2027-02-18", "PAY-B1")
-        self.pay(b2, "105265.00", "2027-03-25", "PAY-B2")
+        self.sub_claim(b, ("2026-03-01", "2026-03-31"), {"B-01": 125}, certified_date="2026-04-05")
+        self.pay(a1, "72000.00", "2026-02-26", "PAY-A1")
+        self.pay(a2, "100000.00", "2026-03-29", "PAY-A2")
+        self.pay(b1, "74480.00", "2026-02-18", "PAY-B1")
+        self.pay(b2, "105265.00", "2026-03-25", "PAY-B2")
 
-        totals = self.store.subcontractor_totals(cid, as_of="2027-04-15")
+        totals = self.store.subcontractor_totals(cid, as_of="2026-04-15")
         self.assertEqual(totals["certified_gross"], D("780500.00"))
         self.assertEqual(totals["retention_held"], D("62370.00"))
         self.assertEqual(totals["advance_recovered"], D("27420.00"))
@@ -234,7 +234,7 @@ class SubcontractorTest(unittest.TestCase):
         self.assertEqual(totals["outstanding"], D("334665.00"))
         self.assertEqual(totals["overdue"], D("22500.00"))
 
-        status, text = self.get(f"/contracts/{cid}/subcontractors?as_of=2027-04-15")
+        status, text = self.get(f"/contracts/{cid}/subcontractors?as_of=2026-04-15")
         self.assertEqual(status, 200)
         for figure in ("780,500.00", "686,410.00", "334,665.00", "22,500.00", "947,152.00"):
             self.assertIn(figure, text)
@@ -242,7 +242,7 @@ class SubcontractorTest(unittest.TestCase):
 
         # Allocation above main certified cumulative is refused.
         status, _, payload, headers = self.post(
-            f"/subcontractors/{b}/claims", {"period_from": ["2027-04-01"], "period_to": ["2027-04-30"]}
+            f"/subcontractors/{b}/claims", {"period_from": ["2026-04-01"], "period_to": ["2026-04-30"]}
         )
         claim4 = int(headers["Location"].rsplit("/", 1)[1])
         item_id = self.store.list_sub_items(b)[0]["id"]
@@ -250,7 +250,7 @@ class SubcontractorTest(unittest.TestCase):
         self.post(f"/subclaims/{claim4}/submit", {})
         status, _, payload, _ = self.post(
             f"/subclaims/{claim4}/certify",
-            {"certified_date": ["2027-05-05"], "main_received_date": [""], "certifier": ["مهندس"]},
+            {"certified_date": ["2026-05-05"], "main_received_date": [""], "certifier": ["مهندس"]},
         )
         self.assertEqual(status, 400)
         self.assertIn("320", payload.decode())
@@ -258,7 +258,7 @@ class SubcontractorTest(unittest.TestCase):
 
     def test_negative_net_carry_forward_and_duplicate_backcharge(self):
         cid = self.main_contract()
-        self.main_claim(cid, ("2027-01-01", "2027-01-31"), {"03.02": 600, "04.01": 0, "03.01": 80})
+        self.main_claim(cid, ("2026-01-01", "2026-01-31"), {"03.02": 600, "04.01": 0, "03.01": 80})
         a = self.add_sub(cid, "SUB-A", "after_certification", 7, 10, "0.00", 0)
         self.add_item(a, "A-01", "m2", 2400, "100.00", "03.02")
         back = {
@@ -267,12 +267,12 @@ class SubcontractorTest(unittest.TestCase):
             "qty": ["0"],
             "amount": ["12000.00"],
             "reason": ["Damage"],
-            "notice_date": ["2027-02-02"],
+            "notice_date": ["2026-02-02"],
             "remedial_action": ["Pay"],
             "reference": ["BC-1"],
         }
-        claim = self.sub_claim(a, ("2027-01-01", "2027-01-31"), {"A-01": 100}, [back])
-        totals = self.store.subcontractor_totals(cid, as_of="2027-02-15")
+        claim = self.sub_claim(a, ("2026-01-01", "2026-01-31"), {"A-01": 100}, [back])
+        totals = self.store.subcontractor_totals(cid, as_of="2026-02-15")
         self.assertEqual(totals["net_payable"], D("0.00"))
         self.assertEqual(totals["carried_forward"], D("3000.00"))
         status, text = self.get(f"/subclaims/{claim}")

@@ -7,6 +7,7 @@ from decimal import Decimal
 from .. import importing
 from ..domain import stale_price_index_errors
 from ..money import ZERO, fmt, fmt_qty
+from ..store_identity import future_date_error
 from .common import Form, PageHost, Response, Row, _first, error_page, redirect
 
 
@@ -154,6 +155,9 @@ class ClaimSubmitMixin(PageHost):
             except ValueError as exc:
                 errors.append(str(exc))
             else:
+                future = future_date_error(submitted_date, "submitted_date")
+                if future:
+                    errors.append(future)
                 if submitted_date < claim["period_from"]:
                     errors.append(
                         f"submitted_date {submitted_date} is before the "
@@ -261,6 +265,9 @@ class ClaimSubmitMixin(PageHost):
             except ValueError as exc:
                 errors.append(str(exc))
             else:
+                future = future_date_error(certificate_date, "certificate_date")
+                if future:
+                    errors.append(future)
                 recorded_submitted = claim.get("submitted_date") or ""
                 if recorded_submitted and certificate_date < recorded_submitted:
                     errors.append(

@@ -42,7 +42,7 @@ class PurchaseTest(unittest.TestCase):
             {
                 "reference": ["PO-1"],
                 "supplier": ["مورد الأسمنت والحديد"],
-                "ordered_on": ["2027-01-02"],
+                "ordered_on": ["2026-01-02"],
                 "payment_terms_days": ["30"],
             },
         )
@@ -63,17 +63,17 @@ class PurchaseTest(unittest.TestCase):
         cement, steel = lines["cement"]["id"], lines["steel"]["id"]
         self.ok(
             f"/purchase-orders/{po['id']}/deliveries",
-            {"reference": ["DN-1"], "delivered_on": ["2027-01-04"], f"qty_{cement}": ["60"], f"qty_{steel}": ["10"]},
+            {"reference": ["DN-1"], "delivered_on": ["2026-01-04"], f"qty_{cement}": ["60"], f"qty_{steel}": ["10"]},
         )
         self.ok(
             f"/purchase-orders/{po['id']}/deliveries",
-            {"reference": ["DN-2"], "delivered_on": ["2027-01-05"], f"qty_{cement}": ["50"]},
+            {"reference": ["DN-2"], "delivered_on": ["2026-01-05"], f"qty_{cement}": ["50"]},
         )
         self.ok(
             f"/purchase-orders/{po['id']}/invoices",
             {
                 "reference": ["INV-1"],
-                "invoiced_on": ["2027-01-06"],
+                "invoiced_on": ["2026-01-06"],
                 f"qty_{cement}": ["80"],
                 f"price_{cement}": ["260"],
                 f"qty_{steel}": ["10"],
@@ -86,7 +86,7 @@ class PurchaseTest(unittest.TestCase):
         self.assertEqual(inv1["invoiced_total"], D("420800"))
         self.assertEqual(inv1["payable"], D("420000"))
         self.assertEqual(inv1["not_payable"], D("800"))
-        self.assertEqual(inv1["due_on"], "2027-02-05")
+        self.assertEqual(inv1["due_on"], "2026-02-05")
         row = {r["description"]: r for r in match["lines"]}["cement"]
         self.assertEqual(row["received"], D("110"))
         self.assertEqual(row["over_delivered"], D("10"))
@@ -96,7 +96,7 @@ class PurchaseTest(unittest.TestCase):
             f"/purchase-orders/{po['id']}/invoices",
             {
                 "reference": ["INV-2"],
-                "invoiced_on": ["2027-01-07"],
+                "invoiced_on": ["2026-01-07"],
                 f"qty_{cement}": ["30"],
                 f"price_{cement}": ["250"],
             },
@@ -126,7 +126,7 @@ class PurchaseTest(unittest.TestCase):
         po = self.make_po()
         status, _, payload, _ = self.post(
             f"/contracts/{self.cid}/purchase-orders",
-            {"reference": ["po-1"], "supplier": ["x"], "ordered_on": ["2027-01-02"], "payment_terms_days": ["30"]},
+            {"reference": ["po-1"], "supplier": ["x"], "ordered_on": ["2026-01-02"], "payment_terms_days": ["30"]},
         )
         self.assertEqual(status, 400)
         self.assertIn("PO-1", payload.decode())
@@ -162,7 +162,7 @@ class PurchaseTest(unittest.TestCase):
             b"purchase_order,supplier,line,unit,ordered,po_price\n"
             b'PO-1,supplier,"cement\nbag",bag,100,250\n'
             b"PO-1,supplier,steel,t,,40000\n"
-            b"invoice,INV-1,2027-01-08,1000\n"
+            b"invoice,INV-1,2026-01-08,1000\n"
             b"totals,,,,,\n"
         )
         status, _, payload, _ = self.post(
@@ -178,7 +178,7 @@ class PurchaseTest(unittest.TestCase):
     def test_terms_must_be_entered(self) -> None:
         status, _, payload, _ = self.post(
             f"/contracts/{self.cid}/purchase-orders",
-            {"reference": ["PO-9"], "supplier": ["x"], "ordered_on": ["2027-01-02"], "payment_terms_days": [""]},
+            {"reference": ["PO-9"], "supplier": ["x"], "ordered_on": ["2026-01-02"], "payment_terms_days": [""]},
         )
         self.assertEqual(status, 400)
         self.assertIn("payment_terms_days", payload.decode())

@@ -12,6 +12,27 @@ from typing import Any, TypeVar
 T = TypeVar("T")
 
 
+def future_date_error(value: str, label: str) -> str | None:
+    """Refusal for an actual-event date after today, or None.
+
+    One rule for every date that says something already happened
+    (submitted, certified, paid, delivered): tomorrow has not happened, so it
+    cannot close money. Planned dates never come through here.
+    """
+    try:
+        parsed = date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+    today = date.today()
+    if parsed <= today:
+        return None
+    return (
+        f"{label} {value} is after today {today.isoformat()}; "
+        "a date that has not happened cannot be recorded as done; "
+        "nothing saved"
+    )
+
+
 def present(value: T | None, name: str) -> T:
     """Narrow a checked value without assert (asserts vanish under
     python -O): a missing value is refused by name in every run

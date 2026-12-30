@@ -4,8 +4,8 @@
 (Cash flow forecast versions recorded by reference/date/currency
 with month lines; latest standing is current, older superseded
 never deleted; compared with actual certified net by period-end
-month, and with actual receipts: standing payments grouped by
-the month paid, reversed payments counting nowhere, variance =
+month, and with actual receipts: payments grouped by
+the month paid, a reversal negative in the month it happened, variance =
 receipts - forecast monthly and cumulative, a forecast month with
 no payment showing receipts 0 and its full negative variance;
 exported as CSV, refused by name when no current forecast is

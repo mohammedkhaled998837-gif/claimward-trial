@@ -75,22 +75,22 @@ class AtomicConfirmPaymentTest(unittest.TestCase):
             store = Store(os.path.join(tmp, "claimward.db"))
             app = App(store)
             cid = make_contract(app)
-            claim_id = store.create_claim(cid, "2027-01-01", "2027-01-31", False, 0, Decimal("0"), Decimal("0"), {})
+            claim_id = store.create_claim(cid, "2026-01-01", "2026-01-31", False, 0, Decimal("0"), Decimal("0"), {})
             store.set_claim_status(
-                claim_id, "submitted", snapshot={"summary": {"net_current": "93500"}}, submitted_date="2027-02-01"
+                claim_id, "submitted", snapshot={"summary": {"net_current": "93500"}}, submitted_date="2026-02-01"
             )
             store.set_claim_status(
                 claim_id,
                 "certified",
                 certified_snapshot={"summary": {"net_current": "93500"}},
-                certificate_date="2027-02-05",
+                certificate_date="2026-02-05",
             )
 
             with self.assertRaises(ValueError) as caught:
                 store.record_payment(
                     cid,
                     "PAY-DUPALLOC",
-                    "2027-02-10",
+                    "2026-02-10",
                     Decimal("100000"),
                     [(claim_id, Decimal("50000")), (claim_id, Decimal("50000"))],
                 )
@@ -99,7 +99,7 @@ class AtomicConfirmPaymentTest(unittest.TestCase):
 
             # Reference was not burned: a correct payment reuses it.
             payment_id = store.record_payment(
-                cid, "PAY-DUPALLOC", "2027-02-10", Decimal("93500"), [(claim_id, Decimal("93500"))]
+                cid, "PAY-DUPALLOC", "2026-02-10", Decimal("93500"), [(claim_id, Decimal("93500"))]
             )
             self.assertTrue(payment_id)
             payments = store.list_payments(cid)
