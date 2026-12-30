@@ -68,7 +68,7 @@ class OldFileUpgrade4090Test(ReviewBlockerBase):
             store.conn.execute("PRAGMA user_version = 181")
 
     def run_case(self, build, vo_values, expected):
-        with tempfile.TemporaryDirectory(dir="/home/hatch/workspace/test-tmp") as tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             path = str(Path(tmp) / "case.db")
             store = Store(path)
             self.store, self.app = store, App(store)
@@ -144,7 +144,7 @@ class OldFileUpgrade4090Test(ReviewBlockerBase):
         self.run_case(build, {"VO-4090c": "1200"}, D("11198.80"))
 
     def test_insufficient_certified_record_keeps_value_and_warns(self):
-        with tempfile.TemporaryDirectory(dir="/home/hatch/workspace/test-tmp") as tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             path = str(Path(tmp) / "case.db")
             store = Store(path)
             self.store, self.app = store, App(store)

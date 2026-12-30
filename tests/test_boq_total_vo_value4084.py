@@ -154,7 +154,7 @@ class BoqTotalVoValue4084Test(ReviewBlockerBase):
     def test_legacy_database_values_repaired_on_open(self):
         # A database written before the fix: VO value stored as the
         # whole-quantity repricing and no original BOQ figures.
-        with tempfile.TemporaryDirectory(dir="/home/hatch/workspace/test-tmp") as tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             path = str(Path(tmp) / "legacy.db")
             store = Store(path)
             self.store, self.app = store, type(self.app)(store)
