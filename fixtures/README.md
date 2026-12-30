@@ -3,8 +3,8 @@
 These files are a hand-computed project,
 in the shapes real files arrive in: Arabic and English descriptions side by
 side, two date formats, a duplicate row, missing fields. Money values were
-chosen so `Decimal` arithmetic is exact and every rounding step is visible
-(rebar lines land on fractions of a piastre on purpose).
+chosen so `Decimal` arithmetic is exact and every rounding step is
+visible; rebar lines land on fractions of a piastre on purpose.
 
 Row numbers below count the header as row 1, as a spreadsheet shows them.
 

@@ -40,8 +40,8 @@ the signed contract says:
 
 The BOQ arrives as an Excel workbook (`.xlsx`) from the tender/contract
 documents, or the same table as CSV. Columns: item code, description
-(Arabic and/or English — both appear in real files, sometimes in the same
-row), unit, BOQ quantity, rate.
+in Arabic and/or English (both appear in real files, sometimes in the
+same row), unit, BOQ quantity, rate.
 
 - The import preview shows every row before anything is saved.
 - **All** errors are reported at once, each with its row number: duplicate
@@ -56,9 +56,9 @@ row), unit, BOQ quantity, rate.
   rounded by the contract's rounding rule) so the engineer can check it
   against the contract price on paper.
 
-**Input files:** `fixtures/boq-clean.xlsx` / `fixtures/boq-clean.csv`
-(the same BOQ in both formats), `fixtures/boq-dirty.csv` (every error listed
-by row in `fixtures/README.md`).
+**Input files:** `fixtures/boq-clean.xlsx` / `fixtures/boq-clean.csv`,
+the same BOQ in both formats, and `fixtures/boq-dirty.csv`, with every
+error listed by row in `fixtures/README.md`.
 **Output:** the contract's item list with BOQ quantities and rates, and the
 original contract price.
 

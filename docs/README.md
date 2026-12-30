@@ -85,6 +85,7 @@ Every topic chapter in English, one file per topic. Start with the
 - [Code of conduct](code-of-conduct.md)
 - [Signage](signage.md)
 - [Contract documents](contract-documents.md)
+- [Termination](termination.md)
 - [Payment upon termination](payment-upon-termination.md)
 - [Language, governing law & import prohibitions](language-governing-law-and-import-prohibitions.md)
 - [Release from performance](release-from-performance.md)

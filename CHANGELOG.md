@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The README and the program text are now English only; the README
+  is no longer bilingual. Arabic names, notes and files entered by
+  the user, Arabic-Indic numerals and Windows-1256 CSV files still
+  work as data.
 - Oversized modules split by job, with no behaviour change proven
   per split: the store, the web routes, the schema tables, the
   migration steps, the claim calculation helpers, the contract and

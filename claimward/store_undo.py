@@ -116,10 +116,60 @@ def _same_setting(old: object, new: object) -> bool:
         return False
 
 
+# The closed column list of a contract settings update: exactly the
+# columns the contract form validates and create_contract writes.
+# Real columns the settings screen never edits (id,
+# next_claim_number, created_at) are outside it, so no caller can
+# reach them -- or an injected fragment -- through a field name.
+CONTRACT_SETTINGS_COLUMNS = frozenset(
+    {
+        "name",
+        "owner",
+        "consultant",
+        "project",
+        "currency",
+        "country",
+        "rule_set",
+        "contract_amount",
+        *CONTRACT_TERMS_SETTINGS,
+        "completion_date",
+        "rounding_rule",
+        "contract_number",
+        "contractor",
+        "contractor_address",
+        "payee",
+        "contact",
+        "defects_liability_months",
+        "defects_liability_days",
+        "payment_due_days",
+        "rerate_mode",
+        "rerate_qty_threshold_pct",
+        "rerate_value_threshold_pct",
+        "engineer",
+        "fiscal_year_start_month",
+        "price_adjustment_basis",
+        "price_fixed_a",
+        "price_inputs_json",
+        "price_retention_base",
+        "interest_enabled",
+        "interest_rate_pct",
+        "interest_day_count",
+    }
+)
+
+
 def _update_contract_settings(self: Store, contract_id: int, fields: dict[str, Any]) -> None:
     fields = dict(fields)
     confirm_currency = str(fields.pop("confirm_currency_change", "") or "") == "1"
     confirm_history = str(fields.pop("confirm_settings_history_change", "") or "") == "1"
+    unknown = sorted(set(fields) - CONTRACT_SETTINGS_COLUMNS)
+    if unknown:
+        raise ValueError(
+            f"contract settings field {unknown[0]} is not in the closed list "
+            f"{sorted(CONTRACT_SETTINGS_COLUMNS)} — refused, nothing changed"
+        )
+    if not fields:
+        raise ValueError("Refused — no contract settings field was sent; nothing changed")
     contract = self.get_contract(contract_id)
     if contract and not confirm_history:
         changed = [
@@ -182,7 +232,7 @@ def _update_contract_settings(self: Store, contract_id: int, fields: dict[str, A
     name_errors = contract_name_errors(fields)
     if name_errors:
         raise ValueError("; ".join(name_errors))
-    cols = [c for c in fields if c != "id"]
+    cols = list(fields)
     assignments = ", ".join(f"{c}=?" for c in cols)
     values = [str(fields[c]) if isinstance(fields[c], Decimal) else fields[c] for c in cols]
     with self.conn:

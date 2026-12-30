@@ -1,10 +1,28 @@
 # Setup and running
 
+This page takes a new user from an empty folder to the first screen,
+then covers the settings, the other ways to run the program, and how
+its dependencies are kept current.
+
+## What you need
+
+Python 3.10 or newer is required, and CI checks 3.10, 3.11 and 3.12.
+The only non-standard-library dependencies are openpyxl, which reads
+`.xlsx` files, and structlog, which writes the structured JSON logs.
+Both are pinned in `requirements.lock` and come from PyPI.
+
+## Install and start
+
+From the program folder, create the virtual environment, install the
+locked dependencies, and start the program:
+
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.lock
 .venv/bin/python -m claimward
 ```
+
+On Windows the same three steps are:
 
 ```bat
 py -3.12 -m venv .venv
@@ -12,105 +30,113 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m claimward
 ```
 
-`GET /healthz` answers `{"status": "ok", "database": "ok"}`.
-Source: <https://www.w3.org/TR/WCAG21/#contrast-minimum>
+Then open <http://127.0.0.1:8762> in the browser. The SQLite database
+is created on first run. Installed as a package, `claimward --help`
+prints usage and `claimward --version` prints the version, and neither
+starts anything.
 
-Then open <http://127.0.0.1:8762>. Override the port with
-`CLAIMWARD_PORT`, the bind interface with `CLAIMWARD_HOST`, and the
-SQLite database path with `CLAIMWARD_DB` (default `claimward.db`);
-all three are documented in `.env.example`. A bad `CLAIMWARD_PORT`
-(text, or a number outside 0–65535) is refused by name before
-anything starts and no database is created, and a bad
-`CLAIMWARD_HOST` or a port already in use (a second instance) is
-likewise refused by name before the database is opened. The non-stdlib
-dependencies are openpyxl for reading `.xlsx` and structlog for
-structured JSON logs (startup and each request's method, path and
-status; never form contents or record names), pinned in
-`requirements.lock` from PyPI. Operator/container healthcheck:
-`GET /healthz` answers `{"status": "ok", "database": "ok"}`.
-`GET /metrics` renders operator counters in Prometheus text format
-(requests by method/status, duration, database up and schema
-version, unexpected errors by exception type only): error tracking
-is local to the process (the last 50: time, method, path with
-record ids redacted, type), with no external service and no
-exception message, form contents, or record name. An unexpected
-error answers a named 500 instead of dropping the connection.
-A `Dockerfile` is included (locked dependencies, non-root user,
-healthcheck on `/healthz`, database on the `/data` volume).
-Screen colours meet WCAG 2.1 AA contrast: text at least 4.5:1
-and form-control and alert borders at least 3:1
-(<https://www.w3.org/TR/WCAG21/#contrast-minimum>). The printed copy
-keeps the header-row and alert-box fills and clear table gridlines,
-and links print in the body text colour, not browser blue.
+## Settings
 
-Two copies on one database file wait for
-each other; if the database stays locked in the other copy the save
-is refused by name, nothing is saved, and you retry from the screen.
+Three environment variables are the only ones the program reads, and
+`.env.example` documents each with its default. `CLAIMWARD_HOST` is
+the bind interface, `CLAIMWARD_PORT` is the port, and `CLAIMWARD_DB`
+is the SQLite database path, which defaults to `claimward.db`. There
+is no hidden fourth variable.
 
-## Requirements and first command
+A bad `CLAIMWARD_PORT`, whether text or a number outside 0–65535, is
+refused by name before anything starts, and no database is created. A
+bad `CLAIMWARD_HOST`, or a port already in use because a second copy
+is running, is likewise refused by name before the database is opened.
 
-`requirements.lock`, then `.venv/bin/python -m claimward`
+Two copies on one database file wait for each other. If the database
+stays locked in the other copy, the save is refused by name, nothing
+is saved, and you retry from the screen.
 
-Python 3.10 or newer is required (CI checks 3.10, 3.11 and
-3.12). The first thing a new user types, from the program
-folder, is the three lines above: create `.venv`, install the
-locked dependencies from `requirements.lock`, then
-`.venv/bin/python -m claimward` (on Windows,
-`.venv\Scripts\python -m claimward`) and open
-<http://127.0.0.1:8762>. The SQLite database is created on
-first run at the path `CLAIMWARD_DB` names. Installed as a
-package, the first command `claimward --help` prints usage and
-`claimward --version` prints the version, starting nothing.
+## Checking that it is up
+
+`GET /healthz` answers `{"status": "ok", "database": "ok"}` when the
+program and its database are both up, which is what an operator or a
+container healthcheck reads.
+
+`GET /metrics` renders operator counters in Prometheus text format:
+requests by method and status, request duration, database up and
+schema version, and unexpected errors by exception type only. Error
+tracking is local to the process and keeps the last 50 errors with
+their time, method, path with record ids redacted, and type. It uses
+no external service and records no exception message, form contents,
+or record name. An unexpected error answers a named 500 instead of
+dropping the connection.
+
+The logs are structured JSON covering startup and each request's
+method, path and status. They never carry form contents or record
+names.
 
 ## Other ways to run it
 
-  (`docker compose up --build`, then open the same address;
-  the database is on the `claimward-data` volume and survives
-  rebuilds.)
-(Open the folder in an editor
-  with devcontainer support; `.devcontainer/devcontainer.json`
-  provides Python 3.12, installs both lock files into `.venv`,
-  and forwards port 8762.)
-  Some setups use `.venv/bin/pip install -r requirements.lock -r requirements-dev.lock`
-  (For development, the full-test environment installs both locks
-  together: `.venv/bin/pip install -r requirements.lock -r requirements-dev.lock`,
-  then run the tests as in the Tests section below; the dev lock
-  alone is also self-contained because it carries the runtime pins
-  `openpyxl`, `et-xmlfile` and `structlog` at the same versions as
-  the runtime lock, since the tests import them.)
+Docker Compose builds the included `Dockerfile` and publishes the
+program on the host loopback only:
 
-(`CLAIMWARD_HOST`, `CLAIMWARD_PORT` and `CLAIMWARD_DB`),
-(Those three variables are the only ones the
-program reads; they are documented with their defaults in
-`.env.example`, and there is no hidden fourth one.)
+```bash
+docker compose up --build
+```
+
+Then open <http://127.0.0.1:8762>. Inside the container the program
+binds every interface so the published port reaches it, it runs as a
+non-root user with locked dependencies, its healthcheck reads
+`/healthz`, and the database sits on the `claimward-data` volume at
+`/data`, so it survives rebuilding the container.
+
+Opening the folder in an editor with devcontainer support uses
+`.devcontainer/devcontainer.json`, which provides Python 3.12,
+installs both lock files into `.venv`, and forwards port 8762.
+
+For development, the full-test environment installs both locks
+together:
+
+```bash
+.venv/bin/pip install -r requirements.lock -r requirements-dev.lock
+```
+
+Then run the tests as the Tests chapter describes. The dev lock alone
+is also self-contained, because it carries the runtime pins
+`openpyxl`, `et-xmlfile` and `structlog` at the same versions as the
+runtime lock, since the tests import them.
+
+## Screen and print
+
+Screen colours meet WCAG 2.1 AA contrast. Text is at least 4.5:1, and
+form-control and alert borders are at least 3:1. The printed copy
+keeps the header-row and alert-box fills and clear table gridlines,
+and links print in the body text colour, not browser blue.
 
 ## Dependencies, audit and updates
 
-The only runtime dependencies are pinned exactly in
-`pyproject.toml`: `openpyxl==3.1.5` and `structlog==26.1.0`. Every
-dependency (runtime and development) comes from PyPI only and is
-installed into the program's own `.venv`, without sudo. There are
-three lock files: `requirements.lock` for runtime (including
-`et-xmlfile`, which openpyxl needs), `requirements-dev.lock` for
-the development tools (ruff, mypy, pip-audit, coverage, pylint and
-their transitive dependencies, plus the runtime pins at the same
-versions so the full-test environment is self-contained from both
-locks together or the dev lock alone), and `uv.lock` carrying the same
-versions in uv's format. CI runs `uv lock --check` to prove
-`uv.lock` matches `pyproject.toml`, and
-`pip-audit -r requirements.lock` to audit the locked runtime
-dependencies against known vulnerabilities; a vulnerability or a
-stale lock fails the build. Dependabot is configured weekly for
-pip and for github-actions in `.github/dependabot.yml`; its
-proposals are not applied automatically — they are reviewed and
-must pass CI first. Updating a dependency by hand means: change
-the pinned version in `pyproject.toml`, bring all three lock files
-to the same versions, run `pip-audit -r requirements.lock` and
-the tests, then merge.
-On Windows, the same three steps use `py -3.12 -m venv .venv`,
-`.venv\Scripts\pip install -r requirements.lock`, and
-`.venv\Scripts\python -m claimward`, as shown above.
+The only runtime dependencies are pinned exactly in `pyproject.toml`:
+`openpyxl==3.1.5` and `structlog==26.1.0`. Every dependency, runtime
+and development, comes from PyPI only and is installed into the
+program's own `.venv`, without sudo.
 
-- **Docker Compose**: run `docker compose up --build`, then open
-  <http://127.0.0.1:8762>. The database sits on the volume named
-  `claimward-data`, so it survives rebuilding the container.
+There are three lock files. `requirements.lock` is for runtime and
+includes `et-xmlfile`, which openpyxl needs.
+`requirements-dev.lock` holds the development tools — ruff, mypy,
+pip-audit, coverage and pylint, with their transitive dependencies —
+plus the runtime pins at the same versions, so the full-test
+environment is self-contained from both locks together or from the dev
+lock alone. `uv.lock` carries the same versions in uv's format.
+
+CI runs `uv lock --check` to prove `uv.lock` matches
+`pyproject.toml`, and `pip-audit -r requirements.lock` to audit the
+locked runtime dependencies against known vulnerabilities. A
+vulnerability or a stale lock fails the build.
+
+Dependabot is configured weekly for pip and for github-actions in
+`.github/dependabot.yml`. Its proposals are not applied automatically:
+they are reviewed and must pass CI first. Updating a dependency by
+hand means changing the pinned version in `pyproject.toml`, bringing
+all three lock files to the same versions, running
+`pip-audit -r requirements.lock` and the tests, and then merging.
+
+## Sources
+
+- WCAG 2.1 contrast minimum:
+  <https://www.w3.org/TR/WCAG21/#contrast-minimum>

@@ -45,8 +45,8 @@ source = ["claimward"]
 branch = true
 
 [tool.coverage.report]
-# Measured 85.46% (branch coverage, full suite) when this floor was set.
-fail_under = 85
+# Measured 90.24% (branch coverage, full suite on a25df38) when this floor was set.
+fail_under = 90
 show_missing = true
 skip_covered = true
 
