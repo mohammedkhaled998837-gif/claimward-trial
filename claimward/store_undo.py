@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 from .domain import from_jsonable
 from .money import ZERO
 from .store_contracts import CONTRACT_TERMS_SETTINGS, contract_name_errors, identity_key
+from .store_identity import CONTRACT_COLUMNS
 from .store_undo_claims import (
     _create_corrected_claim,
     _create_rework_claim,
@@ -116,46 +117,9 @@ def _same_setting(old: object, new: object) -> bool:
         return False
 
 
-# The closed column list of a contract settings update: exactly the
-# columns the contract form validates and create_contract writes.
-# Real columns the settings screen never edits (id,
-# next_claim_number, created_at) are outside it, so no caller can
-# reach them -- or an injected fragment -- through a field name.
-CONTRACT_SETTINGS_COLUMNS = frozenset(
-    {
-        "name",
-        "owner",
-        "consultant",
-        "project",
-        "currency",
-        "country",
-        "rule_set",
-        "contract_amount",
-        *CONTRACT_TERMS_SETTINGS,
-        "completion_date",
-        "rounding_rule",
-        "contract_number",
-        "contractor",
-        "contractor_address",
-        "payee",
-        "contact",
-        "defects_liability_months",
-        "defects_liability_days",
-        "payment_due_days",
-        "rerate_mode",
-        "rerate_qty_threshold_pct",
-        "rerate_value_threshold_pct",
-        "engineer",
-        "fiscal_year_start_month",
-        "price_adjustment_basis",
-        "price_fixed_a",
-        "price_inputs_json",
-        "price_retention_base",
-        "interest_enabled",
-        "interest_rate_pct",
-        "interest_day_count",
-    }
-)
+# The closed column list of a contract settings update: exactly
+# CONTRACT_COLUMNS, the columns create_contract writes.
+CONTRACT_SETTINGS_COLUMNS = frozenset(CONTRACT_COLUMNS)
 
 
 def _update_contract_settings(self: Store, contract_id: int, fields: dict[str, Any]) -> None:

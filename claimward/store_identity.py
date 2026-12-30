@@ -77,6 +77,47 @@ CONTRACT_TERMS_SETTINGS = (
 )
 
 
+# Every contract column the contract form validates: create_contract
+# writes exactly these, in this order, and a contract settings update
+# may touch exactly these and no others.  Real columns the settings
+# screen never edits (id, next_claim_number, created_at) are outside
+# it, so no caller can reach them -- or an injected fragment --
+# through a field name.  One list, both readers.
+CONTRACT_COLUMNS = (
+    "name",
+    "owner",
+    "consultant",
+    "project",
+    "currency",
+    "country",
+    "rule_set",
+    "contract_amount",
+    *CONTRACT_TERMS_SETTINGS,
+    "completion_date",
+    "rounding_rule",
+    "contract_number",
+    "contractor",
+    "contractor_address",
+    "payee",
+    "contact",
+    "defects_liability_months",
+    "defects_liability_days",
+    "payment_due_days",
+    "rerate_mode",
+    "rerate_qty_threshold_pct",
+    "rerate_value_threshold_pct",
+    "engineer",
+    "fiscal_year_start_month",
+    "price_adjustment_basis",
+    "price_fixed_a",
+    "price_inputs_json",
+    "price_retention_base",
+    "interest_enabled",
+    "interest_rate_pct",
+    "interest_day_count",
+)
+
+
 def contract_name_errors(fields: Mapping[str, Any]) -> list[str]:
     """Every over-limit contract identity field, named at once."""
     errors = []

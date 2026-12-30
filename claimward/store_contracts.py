@@ -13,6 +13,7 @@ from typing import Any
 from .money import Rounding
 from .store_contracts_variations import RATE_CHANGE_SCOPES, ContractsVariationsMixin, variation_line_value
 from .store_identity import (
+    CONTRACT_COLUMNS,
     CONTRACT_NAME_FIELDS,
     CONTRACT_TERMS_SETTINGS,
     MAX_NAME_CHARS,
@@ -24,6 +25,7 @@ from .store_identity import (
 )
 
 __all__ = [
+    "CONTRACT_COLUMNS",
     "CONTRACT_NAME_FIELDS",
     "CONTRACT_TERMS_SETTINGS",
     "MAX_NAME_CHARS",
@@ -43,39 +45,7 @@ class ContractsMixin(ContractsVariationsMixin):
         name_errors = contract_name_errors(fields)
         if name_errors:
             raise ValueError("; ".join(name_errors))
-        cols = [
-            "name",
-            "owner",
-            "consultant",
-            "project",
-            "currency",
-            "country",
-            "rule_set",
-            "contract_amount",
-            *CONTRACT_TERMS_SETTINGS,
-            "completion_date",
-            "rounding_rule",
-            "contract_number",
-            "contractor",
-            "contractor_address",
-            "payee",
-            "contact",
-            "defects_liability_months",
-            "defects_liability_days",
-            "payment_due_days",
-            "rerate_mode",
-            "rerate_qty_threshold_pct",
-            "rerate_value_threshold_pct",
-            "engineer",
-            "fiscal_year_start_month",
-            "price_adjustment_basis",
-            "price_fixed_a",
-            "price_inputs_json",
-            "price_retention_base",
-            "interest_enabled",
-            "interest_rate_pct",
-            "interest_day_count",
-        ]
+        cols = CONTRACT_COLUMNS
         # Omit missing/None columns so schema defaults apply: an explicit
         # NULL would defeat DEFAULT '' on NOT NULL settings columns (e.g.
         # price_adjustment_basis, where '' is the recorded "not recorded"
