@@ -1,13 +1,12 @@
 # Risk events
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(Employer risks GCC 11.1(a)/(b) from the Start Date until
+Employer risks GCC 11.1(a)/(b) from the Start Date until
 the Defects Liability Certificate; loss/damage to
 Works/Plant/Materials after Completion is Employer risk
 under GCC 11.2 except its three named exceptions; anything
 not an Employer risk is a Contractor risk under GCC 12.1.
 Events outside the stated periods are named as such and
-allocated to nobody.)
+allocated to nobody.
 
 From the contract page: **Risk events**. The Employer bears the
 risks the contract states are Employer's risks, and the Contractor
@@ -43,4 +42,5 @@ duplicate reference, even differing only in letter case, spaces or
 invisible characters, a blank subject or cause, a negative or blank
 cost, or a reversed date order is refused by name with nothing
 recorded.
-Source: SPD Small Works, September 2025, GCC 10.1, 11.1, 11.2, 12.1.
+Source: SPD Small Works, September 2025, GCC 10.1, 11.1, 11.2, 12.1
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

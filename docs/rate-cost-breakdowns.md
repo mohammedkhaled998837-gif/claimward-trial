@@ -1,12 +1,11 @@
 # Rate cost breakdowns
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(From the contract page: **Rate cost breakdowns**. If requested
+From the contract page: **Rate cost breakdowns**. If requested
 by the Project Manager, the Contractor shall provide the Project
 Manager with a detailed cost breakdown of any rate in the Bill
-of Quantities, GCC 41.2. The components must add up exactly to
+of Quantities (GCC 41.2). The components must add up exactly to
 the rate; not yet provided is named against the clause and no
-period is invented.)
+period is invented.
 
 - Each record is one request for one item rate: the item is typed
   exactly as it is, and the rate is a positive Decimal amount in a named
@@ -23,4 +22,4 @@ period is invented.)
   the state, cancelling, and restoring each need a written reason and
   preserve the history; an archived contract refuses creation,
   correction, and cancelling.
-- Source: World Bank SPD Small Works Sep 2025 GCC 41.2.
+- Source: World Bank SPD Small Works Sep 2025 GCC 41.2 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

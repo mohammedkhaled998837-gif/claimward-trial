@@ -1,7 +1,6 @@
 # Cash flow forecasts
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(Cash flow forecast versions recorded by reference/date/currency
+Cash flow forecast versions recorded by reference/date/currency
 with month lines; latest standing is current, older superseded
 never deleted; compared with actual certified net by period-end
 month, and with actual receipts: payments grouped by
@@ -11,7 +10,9 @@ no payment showing receipts 0 and its full negative variance;
 exported as CSV, refused by name when no current forecast is
 recorded. Another currency is converted at the standing Contract
 exchange rate recorded for the pair, or shown unconverted and
-named when none is recorded, never at an invented rate.)
+named when none is recorded, never at an invented rate. Source:
+SPD GCC 43.1
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
 From the contract page: **Cash flow forecasts**. When the program
 is updated, the contractor submits an updated cash flow forecast to
 the Project Manager (GCC 43.1). Each version is recorded with its

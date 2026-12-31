@@ -1,10 +1,10 @@
 # Unresolved ES issues
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(From the contract page: **Unresolved ES issues**.
+From the contract page: **Unresolved ES issues**.
 Progress reports give, under compliance, other unresolved
 issues from previous reporting periods related to
-environmental and social, Appendix B(n)(v); kind is
+environmental and social, Appendix B(n)(v); kind is explicit
+with no default.
 
 ## Record rules
 
@@ -19,5 +19,6 @@ written and named as such against the clause, and details on a named
 kind are refused. Correction, cancellation and restoration take a
 written reason and the history is kept; an archived contract refuses
 creation, correction and cancellation. Source: World Bank SPD Small
-Works September 2025 Appendix B(n)(v).
+Works September 2025 Appendix B(n)(v)
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
 The contract-page screen is named **Unresolved issues**.

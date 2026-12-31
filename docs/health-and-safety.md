@@ -1,7 +1,9 @@
 # Health and safety
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(The Contractor is responsible for the safety of all
+**Health and safety** — GCC 18.1-18.2, SPD Small Works,
+September 2025:
+<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>.
+The Contractor is responsible for the safety of all
 activities on the Site (GCC 18.1) and shall carry out the
 GCC 18.2 (a)-(l) duties: comply with health and safety
 regulations, laws and Contract obligations; care for
@@ -17,7 +19,7 @@ require return before necessary remedial action and not
 retaliate; collaborate where others work on or near the
 Site; and review health and safety performance not less
 than six-monthly. Subject to GCC 16.2 a health and safety
-manual is submitted to the Project Manager for approval.)
+manual is submitted to the Project Manager for approval.
 
 From the contract page: **Health and safety**. The duties include
 care for those entitled to be on the Site or in the places where

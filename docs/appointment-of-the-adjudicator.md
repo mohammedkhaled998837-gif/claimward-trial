@@ -1,7 +1,5 @@
 # Appointment of the Adjudicator
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-
 Appointment of the Adjudicator register: each occasion with its
 reference, the occasion chosen explicitly (initial at the Letter
 of Acceptance, or a replacement after resignation, death, or the

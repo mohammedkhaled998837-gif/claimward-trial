@@ -1,11 +1,10 @@
 # SEA/SH Performance Declaration
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(From the contract page: **SEA/SH Performance
+From the contract page: **SEA/SH Performance
 Declaration**. The Appendix C table is filled in by each
 subcontractor proposed by the Contractor that was not
-named in the Contract; declaration kind is explicit with
-no default.)
+named in the Contract, Appendix C; declaration kind is explicit
+with no default.
 
 ## Record rules
 
@@ -27,4 +26,5 @@ is explicitly signed or not yet, with no default. Correction,
 cancellation and restoration take a written reason and the history is
 kept; an archived contract refuses creation, correction and
 cancellation. Source: World Bank SPD Small Works September 2025 Appendix
-C.
+C
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

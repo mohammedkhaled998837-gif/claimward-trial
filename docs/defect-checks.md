@@ -1,11 +1,11 @@
 # Defect checks
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(PM checks and defect notifications and search-and-uncover
+PM checks and defect notifications and search-and-uncover
 instructions recorded as issued, kind and outcome chosen
 explicitly; checking does not affect the Contractor's
 responsibilities; an entry without an outcome is named
-awaiting outcome.)
+awaiting outcome. Source: SPD GCC 36.1
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
 
 From the contract page: **Defect checks and searching for
 defects**. The Project Manager checks the Contractor's work and

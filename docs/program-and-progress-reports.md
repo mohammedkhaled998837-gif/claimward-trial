@@ -1,19 +1,5 @@
 # Program & progress reports
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(Program for PM approval within the PCC time, revised as needed
-showing Variation and Compensation Event effects; progress reports
-with updated Program at PCC intervals; while an update is overdue
-the PCC amount may be withheld. Current standing submission, its
-planned/actual variance, and one-time withholding exposure at a
-chosen as-of date.)
-
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(Monthly planned vs actual on the same screen: write each month's
-cumulative planned percent from the approved program; actual is
-derived from cumulative certified gross at month end over the
-revised contract value, variance in points and value, CSV export.)
-
 From the contract page: **Program and progress reports**. Within
 the time stated in the PCC after the Letter of Acceptance, the
 Contractor submits the program of the Works (the methods, order
@@ -44,7 +30,7 @@ require a written reason with the history preserved. Lateness is
 judged only at an as-of date you choose, and the withholding amount
 due is the current submission's PCC amount once, not a sum over
 history, each currency on its own with no conversion.
-Source: SPD Small Works, September 2025, GCC 30.1-30.3.
+Source: SPD Small Works, September 2025, GCC 30.1-30.3 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
 
 For the monthly progress table on the same screen: write the
 cumulative planned completion percentage for each month (YYYY-MM)
@@ -64,4 +50,4 @@ from the screen require a written reason with the history
 preserved, restoring a month while a standing month with the same
 month exists is refused so the month is not counted twice, and the
 table is exported as CSV with the same numbers.
-Source: SPD Small Works, September 2025, GCC 30.1-30.2.
+Source: SPD Small Works, September 2025, GCC 30.1-30.2 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

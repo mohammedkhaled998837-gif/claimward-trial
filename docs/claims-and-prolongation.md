@@ -1,18 +1,16 @@
 # Claims and prolongation
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>)
-and FAR 52.249-10(b) (<https://www.acquisition.gov/far/52.249-10>).
-(Written register text over 50,000 characters is refused naming the field and its actual length, nothing stored.) Net claim
-(<https://www.acquisition.gov/far/52.216-2>),
-Source: <https://www.acquisition.gov/far/52.216-4>
 From the contract page: the **claims and prolongation register**.
+Written register text over 50,000 characters is refused naming the
+field and its actual length, nothing stored.
 Each claim carries a number and a notice reference, each unique in
 the contract — a repeat is refused naming the existing one — a
 cause from your list, event and notice dates, and a notice deadline
 in days from your contract. The program calculates the days elapsed
 and says whether notice was in time or late; it does not decide
-entitlement. Sources: SPD GCC 46/44.5/51 and FAR 52.249-10(b)
-(<https://www.acquisition.gov/far/52.249-10>).
+entitlement. Sources: SPD Small Works Sep 2025 GCC 46/44.5/51
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>)
+and FAR 52.249-10(b) (<https://www.acquisition.gov/far/52.249-10>).
 
 Prolongation cost lines carry a quantity, a rate, and evidence, in
 two columns that never merge: claimed and assessed, each line with

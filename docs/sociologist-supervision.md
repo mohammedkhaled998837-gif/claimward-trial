@@ -1,24 +1,22 @@
 # Sociologist supervision
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(From the contract page: **Sociologist supervision**.
+From the contract page: **Sociologist supervision**.
 Progress reports include environmental and social
 supervision: sociologist — days worked, number of partial
 and full site inspections by area, highlights of
 activities, reports to environmental and/or social
 specialist/construction/site management, Appendix
 B(j)(ii); reports state is explicit with no default and
-no period is invented.)
+no period is invented.
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(From the contract page: **Community liaison supervision**.
+From the contract page: **Community liaison supervision**.
 Progress reports give, for environmental and social
 supervision, the community liaison person(s): days worked
 (hours community center open), number of people met,
 highlights of activities (issues raised, etc.) and reports
 to environmental and/or social specialist/construction/site
 management, Appendix B(j)(iii); reports state is explicit
-with no default and no period is invented.)
+with no default and no period is invented.
 
 ## Record rules
 
@@ -34,7 +32,9 @@ clause stating no period so no period is invented. Correction of the
 numbers and state, cancellation and restoration take a written reason
 and the history is kept; an archived contract refuses creation,
 correction and cancellation. Source: World Bank SPD Small Works
-September 2025 Appendix B(j)(ii). For community liaison, each record is
+September 2025 Appendix B(j)(ii)
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
+For community liaison, each record is
 one reporting period: the reference, the reporting period and the
 liaison person are written as they are and nothing is invented; days
 worked, community-centre opening hours and number of people met are
@@ -47,4 +47,5 @@ the clause stating no period so no period is invented. Correction of the
 numbers, activity highlights and state, cancellation and restoration
 take a written reason and the history is kept; an archived contract
 refuses creation, correction and cancellation. Source: World Bank SPD
-Small Works September 2025 Appendix B(j)(iii).
+Small Works September 2025 Appendix B(j)(iii)
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

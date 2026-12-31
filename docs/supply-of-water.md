@@ -1,12 +1,11 @@
 # Supply of water
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(The Contractor shall, having regard to local conditions,
+The Contractor shall, having regard to local conditions,
 provide on the Site an adequate supply of drinking and other
 water for the use of the Contractor's Personnel, GCC 9.4.9.
 Kind and supply state are explicit choices with no defaults;
 not yet provided is named and no adequate quantity is
-invented.)
+invented.
 
 - Each supply point is recorded at `/contracts/{id}/water-supply` with
   its reference, source, place, and the local conditions regarded, typed
@@ -23,4 +22,5 @@ invented.)
   written reason and preserve the history; a duplicate reference
   (differing only in letter case, spacing, or an invisible character) is
   refused by name.
-- Source: SPD Small Works Sep 2025 GCC 9.4.9.
+- Source: SPD Small Works Sep 2025 GCC 9.4.9
+  (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

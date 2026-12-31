@@ -1,7 +1,6 @@
 # Release from performance
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(If the Contract is frustrated by the outbreak of war or any
+If the Contract is frustrated by the outbreak of war or any
 other event entirely outside the control of either the
 Employer or the Contractor, the Project Manager shall
 certify that the Contract has been frustrated. The
@@ -12,7 +11,7 @@ and for any work carried out afterwards to which a
 commitment was made, GCC 64.1. Kind is chosen explicitly,
 the certificate reference and date are recorded together,
 safe/stopped dates before the certificate are refused, and
-payable totals are kept per currency, never mixed.)
+payable totals are kept per currency, never mixed.
 
 - Each event is recorded at `/contracts/{id}/frustration-events` with
   its reference, date, and description; if the certificate reference and
@@ -31,4 +30,5 @@ payable totals are kept per currency, never mixed.)
   written reason and preserve the history; a duplicate reference
   (differing only in letter case, spacing, or an invisible character) is
   refused by name and nothing is recorded.
-- Source: SPD Small Works Sep 2025 GCC 64.1.
+- Source: SPD Small Works Sep 2025 GCC 64.1
+  (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

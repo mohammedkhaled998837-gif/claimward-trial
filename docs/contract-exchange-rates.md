@@ -1,10 +1,10 @@
 # Contract exchange rates
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(One standing Contract exchange rate per currency pair, direction
+One standing Contract exchange rate per currency pair, direction
 chosen explicitly, source reference and date recorded; used to
 convert forecast currencies under GCC 43.1, distinct from the
-GCC 48.1 bid rates.)
+GCC 48.1 bid rates. Source: SPD GCC 43.1
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
 From the contract page: **Contract exchange rates**. The updated
 cash flow forecast brings the contract's different currencies
 together converted at contract exchange rates (GCC 43.1). Each

@@ -1,7 +1,5 @@
 # PM decisions, delegation & communications
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-
 PM decisions, delegation & communications register: each entry
 with its reference, the kind chosen explicitly (PM decision,
 delegation, revocation, or notice), who, the subject, whether

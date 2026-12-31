@@ -1,14 +1,15 @@
 # Monthly claim calendar
 
-(Monthly claim calendar: the engineer writes the submission,
+Monthly claim calendar: the engineer writes the submission,
 certification and payment day counts from the contract for every
-month — GCC 44/45 chain, no invented period; due dates chain from
-the period end, actual dates recorded as they happen, overdue judged
-only at a user-entered as-of date, CSV export.)
+month — the GCC 44/45 chain, with no invented period. Due dates
+chain from the period end, actual dates are recorded as they
+happen, overdue is judged only at a user-entered as-of date, and
+the calendar exports to CSV.
 
 From the contract page: **Monthly claim calendar**. The monthly
 claim, its certification and its payment are the GCC 44/45 chain
-in the World Bank Small Works contract mentioned above, and the
+in the World Bank Small Works contract, and the
 number of days for each step is written in the contract, so the
 engineer writes it for each month himself: submission is due
 after the period end by the submission days, certification after

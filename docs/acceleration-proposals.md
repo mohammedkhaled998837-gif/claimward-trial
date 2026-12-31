@@ -1,11 +1,12 @@
 # Acceleration proposals
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(From the contract page: **Acceleration proposals**. If the
+From the contract page: **Acceleration proposals**. If the
 Contractor's priced proposals for an acceleration are accepted
 by the Employer, they are incorporated in the Contract Price
 and treated as a Variation, GCC 32.2. Not yet decided is named
-awaiting the Employer's acceptance and no period is invented.)
+awaiting the Employer's acceptance and no period is invented.
+Source: SPD GCC 32.1-32.2
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
 
 - When the Employer wants the Contractor to finish before the Intended
   Completion Date, the Project Manager asks the Contractor for priced

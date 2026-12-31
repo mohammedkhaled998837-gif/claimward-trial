@@ -1,17 +1,9 @@
 # Price adjustment and late interest
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>):
-(<https://www.acquisition.gov/far/52.216-2>),
-Source: <https://www.acquisition.gov/far/52.216-4>
-name_ar, name, index_source or index_reference over 300 characters
-is refused naming the line, field and actual length, all at once,
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(An increase certified in a corrected version earns GCC 45.2
-interest from the original certificate's due date, named beside the
-`docs/price-claims-payment.md`.
 From the contract settings: the **price adjustment basis** is a
 choice in your name — no price adjustment, the **GCC 49** formula
-in SPD September 2025, `Pc = A + Σ B·Im/Io`, applied to the claim
+in SPD September 2025 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>),
+`Pc = A + Σ B·Im/Io`, applied to the claim
 total before adjustment, or a negotiated amount under FAR
 52.216-2/-4 (<https://www.acquisition.gov/far/52.216-2>,
 <https://www.acquisition.gov/far/52.216-4>) entered on the claim
@@ -21,8 +13,8 @@ bulletin you enter: the program fetches no indices and guesses no
 blank field, A plus the sum of B must equal 1 exactly or the entry
 is refused naming the line, and a base index near zero or an
 abnormal Im/Io ratio is refused by name before it reaches a claim.
-An index name in Arabic or English, its source, and its reference
-over 300 characters are refused naming the line, the field, and the
+An index `name_ar`, `name`, `index_source` or `index_reference`
+over 300 characters is refused naming the line, the field, and the
 actual length, all at once, with nothing recorded; at exactly the
 limit the entry records. Arabic entered as data still works;
 program text and refusals are in English.
@@ -70,4 +62,5 @@ certificate in the chain is the date; word-only corrections keep
 it too. The hand-calculated figures are in
 `fixtures/price-claims/` (Pc=1.0775, net 1,947,250.00, interest
 5,917.81 + 3,234.90 = 9,152.71) and the design in
-`docs/price-claims-payment.md`.
+`docs/price-claims-payment.md`. Source: SPD Small Works September
+2025 GCC 49 and GCC 45.2 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

@@ -1,12 +1,12 @@
 # Commission disclosure
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(Disclose any commissions or fees paid or to be paid to
+Disclose any commissions or fees paid or to be paid to
 agents or any other party with respect to the bidding
 process or execution of the Contract, including at least
 the name and address of the agent or other party, the
 amount and currency, and the purpose of the commission,
-gratuity or fee.)
+gratuity or fee. Source: SPD GCC 25.1-25.2
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
 
 From the contract page: **Commission disclosure**. The Employer
 requires the Contractor to disclose any commissions or fees paid

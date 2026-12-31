@@ -5,7 +5,7 @@ All notable changes to Claimward are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-31
 
 ### Added
 
@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docker-compose.yml` (builds the Dockerfile, port 8762, database
   on a named volume so it survives a rebuild) and a devcontainer
   that installs the locked requirements. The README setup section
-  is bilingual and names the three environment variables.
+  names the three environment variables.
 
 ### Changed
 
@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is no longer bilingual. Arabic names, notes and files entered by
   the user, Arabic-Indic numerals and Windows-1256 CSV files still
   work as data.
+- The documentation pages under `docs/` carry their lead sentence
+  in English again, with its heading, clause number and source
+  link beside it, instead of the parenthetical fragment that was
+  left when the Arabic text was removed. A sentence with no source
+  and no code behind it was not written.
 - Oversized modules split by job, with no behaviour change proven
   per split: the store, the web routes, the schema tables, the
   migration steps, the claim calculation helpers, the contract and
@@ -43,6 +48,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A correction made today to an old claim is calculated under the
+  terms of its own day, not today's settings, and lands in the
+  quarter of its certificate, so a closed quarter or month does
+  not change. Debt age and late-payment interest run from the
+  first certificate in the chain, and a returned payment keeps
+  the date it was returned, which the reversal form now asks for.
 - Materials on site, purchase orders and cost to complete now round
   by the contract's rounding rule (line or total, half-up or
   half-even, cent or whole unit), on screen and in CSV alike,

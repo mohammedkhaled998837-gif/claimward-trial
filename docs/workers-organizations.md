@@ -1,7 +1,6 @@
 # Workers' organizations
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(From the contract page: **Workers' organizations**. Where labor
+From the contract page: **Workers' organizations**. Where labor
 laws recognize workers' rights to form and join organizations of
 their choosing and bargain collectively without interference, the
 Contractor complies and legally established organizations and
@@ -11,7 +10,7 @@ where laws substantially restrict organizations, alternative
 means are enabled without Contractor influence or control; no
 discrimination or retaliation for participation, GCC 9.4.17.
 Law state is explicit with no default, not yet provided is named
-against the clause with no timely interval invented.)
+against the clause with no timely interval invented.
 
 - Where labor laws substantially restrict workers' organizations, the
   Contractor enables alternative means to express grievances and protect
@@ -28,4 +27,5 @@ against the clause with no timely interval invented.)
 - Correcting the arrangement, cancelling, and restoring each need a
   written reason and preserve the history; an archived contract refuses
   creation, correction, and cancelling.
-- Source: World Bank SPD Small Works Sep 2025 GCC 9.4.17.
+- Source: World Bank SPD Small Works Sep 2025 GCC 9.4.17
+  (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

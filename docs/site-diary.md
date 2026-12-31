@@ -1,13 +1,13 @@
 # Site diary
 
-Columns `diary_date,weather,stopped_hours,work_done,resource_kind,resource_name,count,hours_each,idle_hours`,
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(One diary entry per day: weather as written, stopped hours, work
+One diary entry per day: weather as written, stopped hours, work
 done, labor and equipment lines with idle hours; days link to
 measurement sheets and delay records. Totals are count x hours
 minus idle, standing days only; no weather threshold, standard
-day or productivity rate is invented. CSV import names its
-delimiter and every bad line, and imports 0 on any error.)
+day or productivity rate is invented. CSV import columns are
+`diary_date,weather,stopped_hours,work_done,resource_kind,resource_name,count,hours_each,idle_hours`;
+the import names its delimiter and every bad line, and imports
+0 on any error.
 From the contract page: **Site diary**. Each day is one record: the
 weather as written, stopped-work hours, the work done, and labor
 (trade, count, hours each, idle hours) and equipment (name, count,
@@ -34,4 +34,5 @@ linked sheets and delays. Records and inspection come from the
 contract work (GCC 22.1 and progress reports, GCC 30), compensation
 events from GCC 46, and ordered delay from GCC 33.
 
-Source: SPD Small Works September 2025.
+Source: SPD Small Works September 2025
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

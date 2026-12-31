@@ -1,28 +1,5 @@
 # Portfolio and workload
 
-(Receivables aging: certified but unpaid aged into
-bucket edges you declare each time, due date from the first
-certificate in the claim's chain plus the contract's recorded
-payment days, so a correction never resets the age; a
-tranche with no due date recorded is named in its own bucket,
-fully paid tranches are excluded and counted, CSV export carries
-the declared edges.)
-(Payment certificate register: each claim's
-net as frozen at submission against its net as frozen in the
-certificate, variance in money and as a percent of claimed — the
-consultant's cut that needs a reason, GCC 44 payment on the
-certified amount. Drafts carry no claimed figure, pending claims
-stay out of the certified totals and are named with their claimed
-amount, superseded versions are excluded so nothing counts twice,
-CSV one row per claim. A returned version is
-named returned and kept out of the pending total.)
-(Variation instruction aging: each VO carries the
-instruction date the engineer records, blank named undated; at a
-declared as-of the unapproved orders age from that date with value
-at risk from their lines, an unpriced new-item line is named and
-kept out of the sum, approved orders show approval lag, withdrawn
-are excluded and counted, CSV requires the as-of. Variations are
-GCC 42 in the SPD above; no approval deadline is invented.)
 From the home screen: **All contracts** and **Workload**, as of a
 date you choose — the field is blank and no "today" is assumed.
 Each currency sits in its own block with its own subtotal, and
@@ -70,3 +47,32 @@ design in `docs/multi-contract-design.md`. Source of the payment
 rule: the payment-days setting from your contract (SPD GCC 45:
 28 days in the template, and FAR 52.232-27: 14 days — the program
 uses the number you entered, not the template number).
+
+**Receivables aging**: certified but unpaid amounts are aged into
+bucket edges you declare each time. The due date comes from the
+first certificate in the claim's chain plus the contract's recorded
+payment days, so a correction never resets the age. A tranche with
+no due date recorded is named in its own bucket, fully paid
+tranches are excluded and counted, and the CSV export carries the
+declared edges.
+
+**Payment certificate register**: each claim's net as frozen at
+submission is set against its net as frozen in the certificate,
+with the variance in money and as a percent of claimed — the
+consultant's cut that needs a reason (GCC 44: payment on the
+certified amount). Drafts carry no claimed figure, pending claims
+stay out of the certified totals and are named with their claimed
+amount, and superseded versions are excluded so nothing counts
+twice. The CSV has one row per claim. A returned version is named
+returned and kept out of the pending total.
+
+**Variation instruction aging**: each variation order carries the
+instruction date the engineer records, with a blank named undated.
+At a declared as-of date, the unapproved orders age from that date
+with the value at risk from their lines; an unpriced new-item line
+is named and kept out of the sum, approved orders show their
+approval lag, withdrawn orders are excluded and counted, and the
+CSV requires the as-of date. Variations are GCC 42 in the World
+Bank SPD Small Works
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>);
+no approval deadline is invented.

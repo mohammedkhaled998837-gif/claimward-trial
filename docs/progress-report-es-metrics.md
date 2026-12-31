@@ -1,13 +1,10 @@
 # Progress report ES metrics
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(From the contract page: **Progress report ES metrics**. Unless
+From the contract page: **Progress report ES metrics**. Unless
 otherwise stated in the Specification, each progress report
 shall include the ES metrics set out in Appendix B; if stated
 in the PCC, it shall include cyber security compliance status
-and any foreseeable risk and mitigation, GCC 30.4. The basis
-is explicit with no default, not yet included is named against
-the clause, and no metric is invented.)
+and any foreseeable risk and mitigation (GCC 30.4).
 
 - Each record is an inclusion check for one report: the period and date
   are typed exactly as they are. The basis is chosen explicitly with no
@@ -21,4 +18,4 @@ the clause, and no metric is invented.)
 - Correcting the states, cancelling, and restoring each need a written
   reason and preserve the history; an archived contract refuses
   creation, correction, and cancelling.
-- Source: World Bank SPD Small Works Sep 2025 GCC 30.4.
+- Source: World Bank SPD Small Works Sep 2025 GCC 30.4 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

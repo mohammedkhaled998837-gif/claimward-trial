@@ -1,17 +1,16 @@
 # Other contractors & site sharing
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(Cooperate and share the Site with other contractors, public
-authorities, utilities and the Employer between the Schedule of
-Other Contractors dates referred to in the PCC, providing the
-facilities and services described in the Schedule; the Employer
-may modify the Schedule and shall notify the Contractor; ES
-assessment opportunities are allowed as stated in the
-Specification or instructed by the PM. Kind and source are
-chosen explicitly, schedule days are inclusive, overlaps are
-counted in days, late starts and overruns are named by their
-days, and awaiting/upcoming is judged only at a chosen as-of
-date.)
+The Contractor shall cooperate and share the Site with other
+contractors, public authorities, utilities and the Employer
+between the Schedule of Other Contractors dates referred to in
+the PCC, providing the facilities and services described in the
+Schedule; the Employer may modify the Schedule and shall notify
+the Contractor. Environmental and social assessment opportunities
+are allowed as stated in the Specification or instructed by the
+Project Manager (GCC 8.1-8.2). Kind and source are chosen
+explicitly, schedule days are inclusive, overlaps are counted in
+days, late starts and overruns are named by their days, and
+awaiting/upcoming is judged only at a chosen as-of date.
 
 From the contract page: **Other contractors and site sharing**.
 Each sharing is recorded with its reference, its kind chosen
@@ -31,4 +30,5 @@ its start or without it, or a modification after the end of the
 sharing is refused by name with nothing recorded. Correcting the
 party and facilities, withdrawal, cancellation and restore require
 a written reason, and the history is preserved.
-Source: SPD Small Works, September 2025, GCC 8.1-8.2.
+Source: SPD Small Works, September 2025, GCC 8.1-8.2
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

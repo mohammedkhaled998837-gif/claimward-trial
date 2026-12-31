@@ -1,7 +1,8 @@
 # Mobilization approval & C-ESMP review
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-
+**Mobilization approval & C-ESMP review** — GCC 16.2, SPD
+Small Works, September 2025:
+<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>.
 Mobilization approval and C-ESMP review register: each
 submission with its reference, the kind chosen explicitly
 (mobilization measures, an additional MSIP, or a C-ESMP review

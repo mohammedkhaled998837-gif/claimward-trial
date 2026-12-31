@@ -1,20 +1,17 @@
 # Procedure for disputes
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(A PM decision the Contractor believes was outside the PM's
-authority or wrongly taken is referred to the Adjudicator
-within 14 days of its notification; the Adjudicator decides in
-writing within 28 days; the hourly PCC cost plus reimbursable
-expenses is divided equally between Employer and Contractor;
-either party may refer the decision to arbitration within 28
-days, otherwise it is final and binding; late facts are named
-late by their days and finality is judged only at a chosen
-as-of date.)
-
-From the contract page: **Procedure for disputes**. The
-Adjudicator's fees are hourly at the rate specified in the PCC plus
-the reimbursable expenses of the kinds specified in the PCC, and the
-cost is divided equally between the Employer and the Contractor
+From the contract page: **Procedure for disputes**. A Project
+Manager decision the Contractor believes was outside the Project
+Manager's authority or wrongly taken is referred to the
+Adjudicator within 14 days of its notification (GCC 24.1); the
+Adjudicator decides in writing within 28 days of receipt of a
+notification of a dispute (GCC 24.2); either party may refer the
+decision to arbitration within 28 days of the Adjudicator's
+written decision, otherwise it is final and binding (GCC 24.3).
+The Adjudicator's fees are hourly at the rate specified in the
+PCC plus the reimbursable expenses of the kinds specified in
+the PCC, and the cost is divided equally between the Employer
+and the Contractor
 whatever the decision; arbitration is conducted under the procedures
 of the body named and at the place specified in the PCC (GCC 24.4).
 Each dispute is recorded with its reference, the Project Manager's
@@ -39,4 +36,4 @@ or without it is refused by name with nothing recorded. Withdrawal of
 the referral, the decision, the arbitration or the cost, cancellation
 and restore require a written reason with the history preserved, and
 currencies are not mixed.
-Source: SPD Small Works, September 2025, GCC 24.1-24.4.
+Source: SPD Small Works, September 2025, GCC 24.1-24.4 (<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

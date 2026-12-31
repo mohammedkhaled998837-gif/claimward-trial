@@ -1,11 +1,11 @@
 # Cost position
 
-(Cost position on the cash-flow page: actual cost, cost to
+Cost position on the cash-flow page: actual cost, cost to
 complete and commitments entered as known, Decimal throughout;
 forecast final cost and margin against the revised contract value;
 commitments compared with the remaining contract value and never
 added to cost to complete twice; another currency converted only
-at the standing Contract exchange rate, else named unconverted.)
+at the standing Contract exchange rate, else named unconverted.
 From the **Cash flow forecasts** page itself: **Cost position**.
 The engineer records each position with its reference, date, and
 currency explicitly, and the actual cost to date, the cost to

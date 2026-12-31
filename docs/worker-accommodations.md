@@ -1,14 +1,13 @@
 # Worker accommodations
 
-(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).
-(From the contract page: **Worker accommodations**. Progress
+From the contract page: **Worker accommodations**. Progress
 reports give the number of expats housed in accommodations
 and the number of locals, the date of last inspection and
 highlights including compliance with national and local law
 and good practice including sanitation and space, and
 actions taken to recommend or require improved conditions,
 or to improve conditions, Appendix B(f); states are
-explicit and no period is invented.)
+explicit and no period is invented.
 
 ## Record rules
 
@@ -26,4 +25,5 @@ as such against the clause; or there are no improvement actions, with no
 text, named as such. Correction of the numbers and states, cancellation
 and restoration take a written reason and the history is kept; an
 archived contract refuses creation, correction and cancellation. Source:
-World Bank SPD Small Works September 2025 Appendix B(f).
+World Bank SPD Small Works September 2025 Appendix B(f)
+(<https://documents1.worldbank.org/curated/en/099605511192511790/txt/IDU-29f78cf0-1542-4748-91d4-83e0db077be7.txt>).

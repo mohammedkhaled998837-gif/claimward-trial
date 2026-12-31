@@ -1,9 +1,9 @@
 # Advance recovery forecast
 
-(Balance now from the latest certified claim; each future gross is
+Balance now from the latest certified claim; each future gross is
 written by the user; recovery follows the contract's recorded method
 and rounding, capped at the outstanding balance, and the claim that
-fully recovers the advance is named.)
+fully recovers the advance is named.
 
 From the contract page: **Advance recovery forecast**. The advance
 payment is in GCC 53 and its recovery method is as the contract

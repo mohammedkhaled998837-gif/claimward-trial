@@ -1,12 +1,8 @@
 # Rate variance
 
-(Tender rate against the actual unit cost the engineer writes from
-his cost records, as of a date he writes; variance and margin
-percent per unit, measured quantity from the latest claim,
-tender/actual/margin on measured work, losing items named,
-unrecorded items never zero, CSV export.)
-
-From the contract page: **Rate variance**. The program invents no
+From the contract page: **Rate variance**. The tender rate is
+set against the actual unit cost the engineer writes from his
+cost records, as of a date he writes. The program invents no
 cost: a blank field is refused by name, and an item with no cost
 recorded yet is named not recorded and is not treated as zero.
 The variance per unit = the BOQ rate minus the actual cost, the
