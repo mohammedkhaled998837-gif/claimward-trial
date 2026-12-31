@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_sensitization_training import ENTRY_FIELDS, sensitization_training_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _CORRECT_FIELDS = ENTRY_FIELDS[3:]
@@ -35,9 +36,9 @@ def _state_inputs() -> str:
 
 class SensitizationTrainingMixin(PageHost):
     def sensitization_training_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_sensitization_training(contract_id)
         totals = self.store.sensitization_training_totals(contract_id)
         blocks = [self._sensitization_training_block(row) for row in rows]
@@ -95,8 +96,6 @@ Source: World Bank SPD Small Works Appendix B(i)(iii)
         return page("Sensitization training", body)
 
     def _sensitization_training_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["topic"])}</h2>
 <p>Reporting period: {esc(row["reporting_period"])}<br>
@@ -108,11 +107,7 @@ Standing: <strong>{esc(sensitization_training_standing(row))}</strong></p>
 {_state_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct counts and state</button></form>
-<form method='post' action='/sensitization-training/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct counts and state</button></form>{entry_card_tail("sensitization-training", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_sensitization_training(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

@@ -30,9 +30,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key
-from .store_register import insert_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -92,18 +93,11 @@ _reason = reason_text
 
 
 def _list_language_law(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM language_law_entries WHERE contract_id=? ORDER BY id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "language_law_entries", contract_id, "id")
 
 
 def _get_language_law(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM language_law_entries WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "language_law_entries", entry_id)
 
 
 def _standing_language_law(self: Store, contract_id: int) -> dict[str, Any] | None:
@@ -113,6 +107,7 @@ def _standing_language_law(self: Store, contract_id: int) -> dict[str, Any] | No
     return None
 
 
+@archived_guard("contract", "create_language_law")
 def _create_language_law(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -184,6 +179,7 @@ def _create_language_law(self: Store, contract_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("language_law", "correct_language_law")
 def _correct_language_law(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_language_law(self, entry_id)
@@ -197,6 +193,7 @@ def _correct_language_law(self: Store, entry_id: int, fields: dict[str, Any]) ->
         update_entry(self.conn, "language_law_entries", ("description", "history"), (description, history), entry_id)
 
 
+@archived_guard("language_law", "set_language_law_status")
 def _set_language_law_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_language_law(self, entry_id)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..store_ordered_delays import ENTRY_FIELDS, SCOPES, ordered_delay_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
-from .register import open_register_page
+from .register import entry_card_tail, open_register_page
 
 
 class OrderedDelaysMixin(PageHost):
@@ -43,8 +43,6 @@ class OrderedDelaysMixin(PageHost):
 <input name='resume_reference' required></div>
 </div>
 <button class='secondary'>Record resume</button></form>"""
-            action_name = "cancel" if row["status"] == "standing" else "restore"
-            action_label = "Cancel instruction" if action_name == "cancel" else "Restore instruction"
             blocks.append(f"""
 <div class='card'><h2>Ordered delay {esc(row["reference"])}</h2>
 <p>{esc(SCOPES[row["scope"]])} |
@@ -54,11 +52,7 @@ Status: <strong>{esc(row["status"])}</strong><br>
 {esc(row["activity"])}<br>
 {resume_text}<br>
 Standing: <strong>{esc(standing)}</strong></p>
-{resume_form}
-<form method='post' action='/ordered-delays/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>""")
+{resume_form}{entry_card_tail("ordered-delays", row, [], "Cancel instruction", "Restore instruction")}""")
         body = f"""
 <h1>Delays ordered by the Project Manager</h1>
 <p><a href='/contracts/{contract_id}'>← Contract</a></p>

@@ -24,6 +24,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import (
@@ -123,6 +124,7 @@ def _get_water_supply(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "water_supply", entry_id)
 
 
+@archived_guard("contract", "create_water_supply")
 def _create_water_supply(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -169,6 +171,7 @@ def _create_water_supply(self: Store, contract_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("water_supply", "correct_water_supply")
 def _correct_water_supply(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_water_supply(self, entry_id), "water supply")
@@ -189,6 +192,7 @@ def _correct_water_supply(self: Store, entry_id: int, fields: dict[str, Any]) ->
         )
 
 
+@archived_guard("water_supply", "set_water_supply_status")
 def _set_water_supply_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "water_supply", _get_water_supply(self, entry_id), status, reason, "water supply")

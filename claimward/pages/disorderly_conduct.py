@@ -6,7 +6,7 @@ from typing import Any
 
 from ..store_disorderly_conduct import CONDUCT_TYPES, ENTRY_FIELDS, disorderly_conduct_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
-from .register import review_inputs
+from .register import entry_card_tail, open_contract_page, review_inputs
 
 _FIELDS = ENTRY_FIELDS
 
@@ -27,9 +27,9 @@ def _options(choices: dict[str, str]) -> str:
 
 class DisorderlyConductMixin(PageHost):
     def disorderly_conduct_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_disorderly_conduct(contract_id)
         totals = self.store.disorderly_conduct_totals(contract_id)
         blocks = [self._disorderly_conduct_block(row) for row in rows]
@@ -98,8 +98,6 @@ Contractor's Personnel, GCC 9.4.5.)</p>
         return page("Disorderly conduct prevention", body)
 
     def _disorderly_conduct_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>Measure {esc(row["reference"])} — {esc(row["measure"])}</h2>
 <p>Conduct: {esc(CONDUCT_TYPES[row["conduct_type"]])} |
@@ -122,11 +120,7 @@ Standing: <strong>{esc(disorderly_conduct_standing(row))}</strong></p>
 <input name='incident_description'></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct review and incident</button></form>
-<form method='post' action='/disorderly-conduct/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct review and incident</button></form>{entry_card_tail("disorderly-conduct", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_disorderly_conduct(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

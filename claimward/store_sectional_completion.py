@@ -28,6 +28,7 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import (
@@ -129,6 +130,7 @@ def _get_sectional_completion(self: Store, entry_id: int) -> dict[str, Any] | No
     return get_entry(self.conn, "sectional_completion", entry_id)
 
 
+@archived_guard("contract", "create_sectional_completion")
 def _create_sectional_completion(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -178,6 +180,7 @@ def _create_sectional_completion(self: Store, contract_id: int, fields: dict[str
         )
 
 
+@archived_guard("sectional_completion", "correct_sectional_completion")
 def _correct_sectional_completion(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_sectional_completion(self, entry_id), "sectional completion")
@@ -198,6 +201,7 @@ def _correct_sectional_completion(self: Store, entry_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("sectional_completion", "set_sectional_completion_status")
 def _set_sectional_completion_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

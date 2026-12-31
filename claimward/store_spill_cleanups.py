@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -115,6 +116,7 @@ def _get_spill_cleanups(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "spill_cleanups", entry_id)
 
 
+@archived_guard("contract", "create_spill_cleanups")
 def _create_spill_cleanups(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -141,6 +143,7 @@ def _create_spill_cleanups(self: Store, contract_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("spill_cleanups", "correct_spill_cleanups")
 def _correct_spill_cleanups(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_spill_cleanups(self, entry_id), "spill clean-up")
@@ -164,6 +167,7 @@ def _correct_spill_cleanups(self: Store, entry_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("spill_cleanups", "set_spill_cleanups_status")
 def _set_spill_cleanups_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

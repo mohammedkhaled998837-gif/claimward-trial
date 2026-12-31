@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 from .domain import defects_period_end
 from .importing_table import parse_date
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, text_field
 from .store_identity import identity_key, name_too_long
 from .store_register import update_entry
@@ -116,6 +117,7 @@ def _get_insurance_policy(self: Store, policy_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_insurance_policy")
 def _create_insurance_policy(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         values = _validated(fields)
@@ -139,6 +141,7 @@ def _create_insurance_policy(self: Store, contract_id: int, fields: dict[str, An
 _reason = reason_text
 
 
+@archived_guard("insurance", "correct_insurance_policy")
 def _correct_insurance_policy(self: Store, policy_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_insurance_policy(self, policy_id)
@@ -173,6 +176,7 @@ def _correct_insurance_policy(self: Store, policy_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("insurance", "set_insurance_policy_status")
 def _set_insurance_policy_status(self: Store, policy_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_insurance_policy(self, policy_id)
@@ -244,6 +248,7 @@ def _get_insurance_claim(self: Store, claim_id: int) -> dict[str, Any] | None:
     return _decorate_claim(dict(row)) if row else None
 
 
+@archived_guard("contract", "create_insurance_claim")
 def _create_insurance_claim(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _text(fields, "reference")
@@ -302,6 +307,7 @@ def _create_insurance_claim(self: Store, contract_id: int, fields: dict[str, Any
         return cur.lastrowid
 
 
+@archived_guard("insurance_claim", "record_insurance_recovery")
 def _record_insurance_recovery(self: Store, claim_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_insurance_claim(self, claim_id)
@@ -326,6 +332,7 @@ def _record_insurance_recovery(self: Store, claim_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("insurance_claim", "correct_insurance_claim")
 def _correct_insurance_claim(self: Store, claim_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_insurance_claim(self, claim_id)
@@ -347,6 +354,7 @@ def _correct_insurance_claim(self: Store, claim_id: int, fields: dict[str, Any])
         update_entry(self.conn, "insurance_claims", ("claimed_amount", "history"), (str(claimed), history), claim_id)
 
 
+@archived_guard("insurance_claim", "set_insurance_claim_status")
 def _set_insurance_claim_status(self: Store, claim_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_insurance_claim(self, claim_id)

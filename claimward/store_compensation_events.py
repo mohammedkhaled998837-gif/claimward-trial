@@ -46,6 +46,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, reason_text, required_field
 from .store_identity import field_date, identity_key, name_too_long
 from .store_register import set_entry_status, standing_entry
@@ -268,6 +269,7 @@ _COLUMNS = (
 )
 
 
+@archived_guard("contract", "create_compensation_event")
 def _create_compensation_event(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -303,6 +305,7 @@ def _create_compensation_event(self: Store, contract_id: int, fields: dict[str, 
         return cur.lastrowid
 
 
+@archived_guard("compensation_event", "correct_compensation_event")
 def _correct_compensation_event(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -319,6 +322,7 @@ def _correct_compensation_event(self: Store, entry_id: int, fields: dict[str, An
         self.conn.commit()
 
 
+@archived_guard("compensation_event", "set_compensation_event_status")
 def _set_compensation_event_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

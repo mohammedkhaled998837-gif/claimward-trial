@@ -13,6 +13,7 @@ from typing import Any
 
 from .domain import ZERO_PREVIOUS, adjust_rate_parts, from_jsonable, to_jsonable
 from .money import ZERO, Rounding, fmt
+from .store_archive_guard import archived_guard
 from .store_host import StoreHost
 
 
@@ -20,6 +21,7 @@ class ClaimStatusMixin(StoreHost):
     # The only claim status transitions, each from exactly one state.
     _CLAIM_TRANSITIONS = {"submitted": "draft", "certified": "submitted"}
 
+    @archived_guard("claim", "set_claim_status")
     def set_claim_status(
         self,
         claim_id: int,

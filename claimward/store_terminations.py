@@ -30,6 +30,7 @@ from datetime import date, timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
 from .store_identity import identity_key
 from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
@@ -110,6 +111,7 @@ def _get_termination(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "terminations", entry_id)
 
 
+@archived_guard("contract", "create_termination")
 def _create_termination(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -157,6 +159,7 @@ def _create_termination(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("termination", "pm_decide_termination")
 def _pm_decide_termination(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_termination(self, entry_id), "termination")
@@ -192,6 +195,7 @@ def _pm_decide_termination(self: Store, entry_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("termination", "withdraw_pm_decision")
 def _withdraw_pm_decision(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
         row = standing_entry(_get_termination(self, entry_id), "termination")
@@ -217,6 +221,7 @@ def _withdraw_pm_decision(self: Store, entry_id: int, reason: str) -> None:
         self.conn.commit()
 
 
+@archived_guard("termination", "terminate")
 def _terminate(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_termination(self, entry_id), "termination")
@@ -252,6 +257,7 @@ def _terminate(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
         update_entry(self.conn, "terminations", ("termination_date", "history"), (termination, history), entry_id)
 
 
+@archived_guard("termination", "withdraw_termination")
 def _withdraw_termination(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
         row = standing_entry(_get_termination(self, entry_id), "termination")
@@ -275,6 +281,7 @@ def _withdraw_termination(self: Store, entry_id: int, reason: str) -> None:
         self.conn.commit()
 
 
+@archived_guard("termination", "record_termination_duty")
 def _record_termination_duty(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_termination(self, entry_id), "termination")
@@ -302,6 +309,7 @@ def _record_termination_duty(self: Store, entry_id: int, fields: dict[str, Any])
         update_entry(self.conn, "terminations", (column, "history"), (duty_date, history), entry_id)
 
 
+@archived_guard("termination", "withdraw_termination_duty")
 def _withdraw_termination_duty(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_termination(self, entry_id), "termination")
@@ -320,6 +328,7 @@ def _withdraw_termination_duty(self: Store, entry_id: int, fields: dict[str, Any
         self.conn.commit()
 
 
+@archived_guard("termination", "correct_termination")
 def _correct_termination(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_termination(self, entry_id), "termination")
@@ -329,6 +338,7 @@ def _correct_termination(self: Store, entry_id: int, fields: dict[str, Any]) -> 
         update_entry(self.conn, "terminations", ("description", "history"), (description, history), entry_id)
 
 
+@archived_guard("termination", "set_termination_status")
 def _set_termination_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "terminations", _get_termination(self, entry_id), status, reason, "termination")

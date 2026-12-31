@@ -25,6 +25,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import (
     reason_text,
     required_field,
@@ -82,6 +83,7 @@ def _get_safety_officer(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "safety_officer", entry_id)
 
 
+@archived_guard("contract", "create_safety_officer")
 def _create_safety_officer(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -105,6 +107,7 @@ def _create_safety_officer(self: Store, contract_id: int, fields: dict[str, Any]
         return cur.lastrowid
 
 
+@archived_guard("safety_officer", "correct_safety_officer")
 def _correct_safety_officer(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_safety_officer(self, entry_id), "safety officer")
@@ -121,6 +124,7 @@ def _correct_safety_officer(self: Store, entry_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("safety_officer", "set_safety_officer_status")
 def _set_safety_officer_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

@@ -22,6 +22,7 @@ import re
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -119,6 +120,7 @@ _COLUMNS = (
 )
 
 
+@archived_guard("contract", "create_tree_plantings")
 def _create_tree_plantings(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -134,6 +136,7 @@ def _create_tree_plantings(self: Store, contract_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("tree_plantings", "correct_tree_plantings")
 def _correct_tree_plantings(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_tree_plantings(self, entry_id), "tree plantings")
@@ -147,6 +150,7 @@ def _correct_tree_plantings(self: Store, entry_id: int, fields: dict[str, Any]) 
         update_metric_entry(self.conn, "tree_plantings", _COLUMNS, metric, history, entry_id)
 
 
+@archived_guard("tree_plantings", "set_tree_plantings_status")
 def _set_tree_plantings_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

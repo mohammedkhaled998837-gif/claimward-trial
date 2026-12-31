@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_ethics_requirements import ENTRY_FIELDS, ethics_requirements_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _CORRECT_FIELDS = ENTRY_FIELDS[2:]
@@ -52,9 +53,9 @@ def _entry_inputs() -> str:
 
 class EthicsRequirementsMixin(PageHost):
     def ethics_requirements_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_ethics_requirements(contract_id)
         totals = self.store.ethics_requirements_totals(contract_id)
         blocks = [self._ethics_requirements_block(row) for row in rows]
@@ -99,8 +100,6 @@ and Corruption.)</p>
         return page("Ethics requirement", body)
 
     def _ethics_requirements_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Recorded on: {esc(row["recorded_on"])}<br>
@@ -111,11 +110,7 @@ Standing: <strong>{esc(ethics_requirements_standing(row))}</strong></p>
 {_entry_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct ethics requirement</button></form>
-<form method='post' action='/ethics-requirements/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct ethics requirement</button></form>{entry_card_tail("ethics-requirements", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_ethics_requirements(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

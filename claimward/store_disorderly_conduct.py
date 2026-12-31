@@ -25,6 +25,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field, review_state_field
 from .store_identity import identity_key, name_too_long
 from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry
@@ -138,6 +139,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_disorderly_conduct(self, entry_id), "disorderly conduct")
 
 
+@archived_guard("contract", "create_disorderly_conduct")
 def _create_disorderly_conduct(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -189,6 +191,7 @@ def _create_disorderly_conduct(self: Store, contract_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("disorderly_conduct", "correct_disorderly_conduct")
 def _correct_disorderly_conduct(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -218,6 +221,7 @@ def _correct_disorderly_conduct(self: Store, entry_id: int, fields: dict[str, An
         self.conn.commit()
 
 
+@archived_guard("disorderly_conduct", "set_disorderly_conduct_status")
 def _set_disorderly_conduct_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

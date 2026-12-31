@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_practice_classifications import practice_classification_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = (
     "reference",
@@ -58,9 +59,9 @@ def _entry_inputs() -> str:
 
 class PracticeClassificationsMixin(PageHost):
     def practice_classifications_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_practice_classifications(contract_id)
         totals = self.store.practice_classification_totals(contract_id)
         blocks = [self._practice_classification_block(row) for row in rows]
@@ -97,8 +98,6 @@ Source: World Bank SPD Small Works Appendix A 2.2(a)
         return page("Practice classification", body)
 
     def _practice_classification_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Classified on: {esc(row["classified_on"])}<br>
@@ -109,11 +108,7 @@ Standing: <strong>{esc(practice_classification_standing(row))}</strong></p>
 {_entry_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct classification</button></form>
-<form method='post' action='/practice-classifications/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct classification</button></form>{entry_card_tail("practice-classifications", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_practice_classification(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

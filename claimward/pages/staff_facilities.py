@@ -13,6 +13,7 @@ from ..store_staff_facilities import (
     staff_facility_standing,
 )
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -25,9 +26,9 @@ def _options(choices: dict[str, str]) -> str:
 
 class StaffFacilitiesMixin(PageHost):
     def staff_facilities_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_staff_facilities(contract_id)
         totals = self.store.staff_facilities_totals(contract_id)
         blocks = [self._staff_facility_block(row) for row in rows]
@@ -92,8 +93,6 @@ awaiting provision. Source: World Bank SPD Small Works GCC 9.4.6
         return page("Facilities for staff and labor", body)
 
     def _staff_facility_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         spec = f" | Specification: {esc(row['spec_reference'])}" if row["spec_reference"] else ""
         needs = f" | Needs: {esc(NEEDS_TYPES.get(row['needs_type'], row['needs_type']))}" if row["needs_type"] else ""
         return f"""
@@ -112,11 +111,7 @@ Standing: <strong>{esc(staff_facility_standing(row))}</strong></p>
 <input name='last_checked_date' placeholder='YYYY-MM-DD'></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct provision</button></form>
-<form method='post' action='/staff-facilities/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct provision</button></form>{entry_card_tail("staff-facilities", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_staff_facility(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

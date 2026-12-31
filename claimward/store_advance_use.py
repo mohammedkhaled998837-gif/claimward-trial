@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, reason_text, required_field, text_field
 from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, update_entry
 
@@ -133,6 +134,7 @@ def _get_advance_use(self: Store, entry_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_advance_use")
 def _create_advance_use(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -212,6 +214,7 @@ def _create_advance_use(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("advance_use", "correct_advance_use")
 def _correct_advance_use(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_advance_use(self, entry_id)
@@ -227,6 +230,7 @@ def _correct_advance_use(self: Store, entry_id: int, fields: dict[str, Any]) -> 
         update_entry(self.conn, "advance_use", ("amount", "history"), (str(amount), history), entry_id)
 
 
+@archived_guard("advance_use", "set_advance_use_status")
 def _set_advance_use_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "advance_use", _get_advance_use(self, entry_id), status, reason, "advance use")

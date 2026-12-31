@@ -10,12 +10,14 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
+from .store_archive_guard import archived_guard
 from .store_contracts import identity_key, reason_too_long
 from .store_host import StoreHost
 
 
 class ClaimDeductionsMixin(StoreHost):
     # -- deductions & measurement sheets ---------------------------------------
+    @archived_guard("claim", "add_deduction")
     def add_deduction(
         self, claim_id: int, item_id: int | None, qty_deducted: Decimal, amount_deducted: Decimal, reason: str
     ) -> int | None:
@@ -70,6 +72,7 @@ class ClaimDeductionsMixin(StoreHost):
         row = self.conn.execute("SELECT * FROM measurement_sheets WHERE id=?", (sheet_id,)).fetchone()
         return dict(row) if row else None
 
+    @archived_guard("claim", "add_measurement_sheet")
     def add_measurement_sheet(
         self,
         claim_id: int,

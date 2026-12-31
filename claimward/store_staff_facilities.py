@@ -27,6 +27,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
@@ -126,6 +127,7 @@ def _get_staff_facility(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "staff_facilities", entry_id)
 
 
+@archived_guard("contract", "create_staff_facility")
 def _create_staff_facility(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -228,6 +230,7 @@ def _create_staff_facility(self: Store, contract_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("staff_facility", "correct_staff_facility")
 def _correct_staff_facility(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_staff_facility(self, entry_id), "staff facility")
@@ -244,6 +247,7 @@ def _correct_staff_facility(self: Store, entry_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("staff_facility", "set_staff_facility_status")
 def _set_staff_facility_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

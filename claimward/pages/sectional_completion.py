@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_sectional_completion import ENTRY_FIELDS, sectional_completion_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -14,9 +15,9 @@ _CORRECT_FIELDS = ("completion_state", "completion_date", "certificate_reference
 
 class SectionalCompletionMixin(PageHost):
     def sectional_completion_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_sectional_completion(contract_id)
         totals = self.store.sectional_completion_totals(contract_id)
         blocks = [self._sectional_completion_block(row) for row in rows]
@@ -77,8 +78,6 @@ Source: World Bank SPD Small Works GCC 2.2
         return page("Sectional completion", body)
 
     def _sectional_completion_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>Section {esc(row["reference"])} — {esc(row["section_name"])}</h2>
 <p>{esc(row["scope"])}<br>
@@ -99,11 +98,7 @@ Standing: <strong>{esc(sectional_completion_standing(row))}</strong></p>
 <input name='certificate_reference'></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct completion</button></form>
-<form method='post' action='/sectional-completion/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct completion</button></form>{entry_card_tail("sectional-completion", row, [], "Cancel entry with reason", "Restore entry with reason")}"""
 
     def create_sectional_completion(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

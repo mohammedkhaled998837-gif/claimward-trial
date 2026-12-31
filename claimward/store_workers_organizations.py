@@ -41,6 +41,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, incident_state_field, reason_text, required_field
 from .store_identity import name_too_long
 from .store_register import (
@@ -176,6 +177,7 @@ def _get_workers_organizations(self: Store, entry_id: int) -> dict[str, Any] | N
     return get_entry(self.conn, "workers_organizations", entry_id)
 
 
+@archived_guard("contract", "create_workers_organizations")
 def _create_workers_organizations(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -219,6 +221,7 @@ def _create_workers_organizations(self: Store, contract_id: int, fields: dict[st
         )
 
 
+@archived_guard("workers_organizations", "correct_workers_organizations")
 def _correct_workers_organizations(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_workers_organizations(self, entry_id), "workers' organizations")
@@ -236,6 +239,7 @@ def _correct_workers_organizations(self: Store, entry_id: int, fields: dict[str,
         )
 
 
+@archived_guard("workers_organizations", "set_workers_organizations_status")
 def _set_workers_organizations_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

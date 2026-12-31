@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import insert_entry, update_entry
@@ -145,6 +146,7 @@ def _rate_variance_totals(self: Store, contract_id: int) -> dict[str, Any]:
     return totals
 
 
+@archived_guard("contract", "create_rate_variance")
 def _create_rate_variance(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         boq_code = _required(fields, "boq_code")
@@ -184,6 +186,7 @@ def _create_rate_variance(self: Store, contract_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("rate_variance", "correct_rate_variance")
 def _correct_rate_variance(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         record = _get_rate_variance_record(self, record_id)
@@ -202,6 +205,7 @@ def _correct_rate_variance(self: Store, record_id: int, fields: dict[str, Any]) 
         update_entry(self.conn, "rate_variances", ("actual_unit_cost", "history"), (str(actual), history), record_id)
 
 
+@archived_guard("rate_variance", "set_rate_variance_status")
 def _set_rate_variance_status(self: Store, record_id: int, status: str, reason: str) -> None:
     with self.immediate():
         record = _get_rate_variance_record(self, record_id)

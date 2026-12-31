@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -113,6 +114,7 @@ def _get_unresolved_es_issues(self: Store, entry_id: int) -> dict[str, Any] | No
     return get_entry(self.conn, "unresolved_es_issues", entry_id)
 
 
+@archived_guard("contract", "create_unresolved_es_issues")
 def _create_unresolved_es_issues(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -137,6 +139,7 @@ def _create_unresolved_es_issues(self: Store, contract_id: int, fields: dict[str
         )
 
 
+@archived_guard("unresolved_es_issues", "correct_unresolved_es_issues")
 def _correct_unresolved_es_issues(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_unresolved_es_issues(self, entry_id), "unresolved ES issue")
@@ -152,6 +155,7 @@ def _correct_unresolved_es_issues(self: Store, entry_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("unresolved_es_issues", "set_unresolved_es_issues_status")
 def _set_unresolved_es_issues_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

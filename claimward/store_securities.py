@@ -27,6 +27,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import required_field
 from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import insert_entry, update_entry
@@ -110,6 +111,7 @@ def _security_required_valid_until(self: Store, contract_id: int, form_kind: str
     return ""
 
 
+@archived_guard("contract", "create_security")
 def _create_security(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         if not self.get_contract(contract_id):
@@ -184,6 +186,7 @@ def _create_security(self: Store, contract_id: int, fields: dict[str, Any]) -> i
         )
 
 
+@archived_guard("security", "correct_security")
 def _correct_security(self: Store, security_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_security(security_id)
@@ -220,6 +223,7 @@ def _correct_security(self: Store, security_id: int, fields: dict[str, Any]) -> 
         )
 
 
+@archived_guard("security", "set_security_status")
 def _set_security_status(self: Store, security_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_security(security_id)

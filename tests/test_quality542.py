@@ -50,7 +50,13 @@ class SubmitCalculationFailureTest(unittest.TestCase):
         claim_id = int(headers["Location"].rsplit("/", 1)[1])
 
         def broken(claim, certified=False):
-            raise RuntimeError("boom542")
+            # A real calculation error, named in the narrowed except
+            # clause at submit (0.3.0 cleanup item 5); a programming
+            # error such as RuntimeError now surfaces instead of being
+            # reported as a calculation failure.
+            from decimal import InvalidOperation
+
+            raise InvalidOperation("boom542")
 
         self.app.compute_for_claim = broken
         status, _, payload, _ = self.post(f"/claims/{claim_id}/submit", {"submitted_date": ["2027-02-01"]})

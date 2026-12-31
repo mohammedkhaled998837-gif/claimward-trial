@@ -22,6 +22,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import COMPLIANCE_FIELDS, blank_field, compliance_entry, reason_text, required_field, text_field
 from .store_register import (
     correct_compliance_entry,
@@ -82,6 +83,7 @@ def _get_seash_compliance(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "seash_compliance", entry_id)
 
 
+@archived_guard("contract", "create_seash_compliance")
 def _create_seash_compliance(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -101,6 +103,7 @@ def _create_seash_compliance(self: Store, contract_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("seash_compliance", "correct_seash_compliance")
 def _correct_seash_compliance(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         correct_compliance_entry(
@@ -113,6 +116,7 @@ def _correct_seash_compliance(self: Store, entry_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("seash_compliance", "set_seash_compliance_status")
 def _set_seash_compliance_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

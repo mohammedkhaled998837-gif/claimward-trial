@@ -26,6 +26,7 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import money_field, reason_text, required_field
 from .store_identity import name_too_long
 from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry, update_entry
@@ -131,6 +132,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_unpriced_items(self, entry_id), "unpriced item")
 
 
+@archived_guard("contract", "create_unpriced_items")
 def _create_unpriced_items(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -161,6 +163,7 @@ def _create_unpriced_items(self: Store, contract_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("unpriced_items", "correct_unpriced_items")
 def _correct_unpriced_items(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -176,6 +179,7 @@ def _correct_unpriced_items(self: Store, entry_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("unpriced_items", "set_unpriced_items_status")
 def _set_unpriced_items_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

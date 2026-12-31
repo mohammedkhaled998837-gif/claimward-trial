@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, withholding_field
 from .store_identity import identity_key
 from .store_register import insert_entry
@@ -96,6 +97,7 @@ def _get_program_report(self: Store, report_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_program_report")
 def _create_program_report(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference", "reference")
@@ -171,6 +173,7 @@ def _standing(self: Store, report_id: int) -> dict[str, Any]:
     return row
 
 
+@archived_guard("program_report", "approve_program_report")
 def _approve_program_report(self: Store, report_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing(self, report_id)
@@ -185,6 +188,7 @@ def _approve_program_report(self: Store, report_id: int, fields: dict[str, Any])
         _update(self, row, "approved_date=?", (approved,), note)
 
 
+@archived_guard("program_report", "withdraw_program_approval")
 def _withdraw_program_approval(self: Store, report_id: int, reason: str) -> None:
     with self.immediate():
         row = _standing(self, report_id)
@@ -199,6 +203,7 @@ def _withdraw_program_approval(self: Store, report_id: int, reason: str) -> None
         )
 
 
+@archived_guard("program_report", "set_program_report_status")
 def _set_program_report_status(self: Store, report_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_program_report(self, report_id)

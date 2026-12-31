@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_insurance_conditions import ENTRY_FIELDS, insurance_conditions_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _COMPLIANCE_FIELDS = ENTRY_FIELDS[4:]
@@ -27,9 +28,9 @@ def _compliance_inputs() -> str:
 
 class InsuranceConditionsMixin(PageHost):
     def insurance_conditions_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_insurance_conditions(contract_id)
         totals = self.store.insurance_conditions_totals(contract_id)
         blocks = [self._insurance_conditions_block(row) for row in rows]
@@ -80,8 +81,6 @@ policies, GCC 13.4.)</p>
         return page("Insurance conditions compliance", body)
 
     def _insurance_conditions_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["policy"])}</h2>
 <p>Condition: {esc(row["condition_text"])}<br>
@@ -93,11 +92,7 @@ Standing: <strong>{esc(insurance_conditions_standing(row))}</strong></p>
 {_compliance_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct compliance</button></form>
-<form method='post' action='/insurance-conditions/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct compliance</button></form>{entry_card_tail("insurance-conditions", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_insurance_conditions(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

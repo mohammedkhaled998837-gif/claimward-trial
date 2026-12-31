@@ -6,7 +6,7 @@ from typing import Any
 
 from ..store_arms_ammunition import ACTS, ENTRY_FIELDS, ITEM_KINDS, arms_ammunition_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
-from .register import incident_inputs
+from .register import entry_card_tail, incident_inputs, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _REVIEW_FIELDS = ("review_state", "review_date", "review_outcome")
@@ -32,9 +32,9 @@ def _review_inputs() -> str:
 
 class ArmsAmmunitionMixin(PageHost):
     def arms_ammunition_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_arms_ammunition(contract_id)
         totals = self.store.arms_ammunition_totals(contract_id)
         blocks = [self._arms_ammunition_block(row) for row in rows]
@@ -96,8 +96,6 @@ Contractor's Personnel to do so, GCC 9.4.12.)</p>
         return page("Arms and ammunition", body)
 
     def _arms_ammunition_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["item_kind"])} / {esc(row["act"])}</h2>
 <p>{esc(row["actor_group"])} | Place: {esc(row["place"])}<br>
@@ -110,11 +108,7 @@ Standing: <strong>{esc(arms_ammunition_standing(row))}</strong></p>
 {_review_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct review</button></form>
-<form method='post' action='/arms-ammunition/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct review</button></form>{entry_card_tail("arms-ammunition", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_arms_ammunition(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

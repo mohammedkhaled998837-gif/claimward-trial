@@ -33,6 +33,7 @@ from decimal import Decimal, InvalidOperation
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import insert_entry, set_entry_status, standing_entry
@@ -263,6 +264,7 @@ def _summary(provision: dict[str, str]) -> str:
     return f"provider {provision['provider']}, maintenance {provision['maintenance']}, {departed}{cost}"
 
 
+@archived_guard("contract", "create_repatriation")
 def _create_repatriation(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -310,6 +312,7 @@ def _create_repatriation(self: Store, contract_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("repatriation", "correct_repatriation")
 def _correct_repatriation(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -338,6 +341,7 @@ def _correct_repatriation(self: Store, entry_id: int, fields: dict[str, Any]) ->
         self.conn.commit()
 
 
+@archived_guard("repatriation", "set_repatriation_status")
 def _set_repatriation_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "repatriation", _get_repatriation(self, entry_id), status, reason, "repatriation")

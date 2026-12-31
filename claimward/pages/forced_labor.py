@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_forced_labor import EMPLOYERS, ENTRY_FIELDS, INCIDENT_FORMS, forced_labor_standing
 from .common import Form, PageHost, Response, _first, _incident_fields, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -23,9 +24,9 @@ def _options(choices: dict[str, str]) -> str:
 
 class ForcedLaborMixin(PageHost):
     def forced_labor_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_forced_labor(contract_id)
         totals = self.store.forced_labor_totals(contract_id)
         blocks = [self._forced_labor_block(row) for row in rows]
@@ -94,8 +95,6 @@ have been subject to trafficking, GCC 9.4.14.)</p>
         return page("Forced labor", body)
 
     def _forced_labor_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>Control {esc(row["reference"])} — {esc(row["work_group"])}</h2>
 <p>Employer: {esc(EMPLOYERS[row["employer"]])} |
@@ -116,11 +115,7 @@ Standing: <strong>{esc(forced_labor_standing(row))}</strong></p>
 <div><label>Review outcome</label><input name='review_outcome'></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct review state</button></form>
-<form method='post' action='/forced-labor/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct review state</button></form>{entry_card_tail("forced-labor", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_forced_labor(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

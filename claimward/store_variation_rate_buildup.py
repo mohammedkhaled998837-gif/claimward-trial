@@ -18,6 +18,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import positive_decimal_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import insert_entry, update_entry
@@ -98,6 +99,7 @@ def _check_duplicate(self: Store, entry_id: int, kind: str, description: str, ex
             )
 
 
+@archived_guard("variation_rate_entry", "create_rate_component")
 def _create_rate_component(self: Store, entry_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         entry = _standing_entry(self, entry_id)
@@ -121,6 +123,7 @@ def _create_rate_component(self: Store, entry_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("rate_component", "correct_rate_component")
 def _correct_rate_component(self: Store, component_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_rate_component(self, component_id)
@@ -146,6 +149,7 @@ def _correct_rate_component(self: Store, component_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("rate_component", "set_rate_component_status")
 def _set_rate_component_status(self: Store, component_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_rate_component(self, component_id)

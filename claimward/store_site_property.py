@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
@@ -122,6 +123,7 @@ def _get_site_property(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "site_property", entry_id)
 
 
+@archived_guard("contract", "create_site_property")
 def _create_site_property(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -166,6 +168,7 @@ def _create_site_property(self: Store, contract_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("site_property", "correct_site_property")
 def _correct_site_property(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_site_property(self, entry_id), "site property")
@@ -183,6 +186,7 @@ def _correct_site_property(self: Store, entry_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("site_property", "set_site_property_status")
 def _set_site_property_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

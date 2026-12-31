@@ -32,6 +32,7 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, whole_field
 from .store_identity import reason_too_long
 from .store_register import (
@@ -157,6 +158,7 @@ def _get_sensitization_training(self: Store, entry_id: int) -> dict[str, Any] | 
     return get_entry(self.conn, "sensitization_training", entry_id)
 
 
+@archived_guard("contract", "create_sensitization_training")
 def _create_sensitization_training(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -188,6 +190,7 @@ def _create_sensitization_training(self: Store, contract_id: int, fields: dict[s
         )
 
 
+@archived_guard("sensitization_training", "correct_sensitization_training")
 def _correct_sensitization_training(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_sensitization_training(self, entry_id), "sensitization training")
@@ -207,6 +210,7 @@ def _correct_sensitization_training(self: Store, entry_id: int, fields: dict[str
         )
 
 
+@archived_guard("sensitization_training", "set_sensitization_training_status")
 def _set_sensitization_training_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

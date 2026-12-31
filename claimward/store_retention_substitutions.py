@@ -28,6 +28,7 @@ from decimal import Decimal
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, money_field, reason_text, required_field
 from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, standing_entry, update_entry
 
@@ -137,6 +138,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_retention_substitutions(self, entry_id), "retention substitution")
 
 
+@archived_guard("contract", "create_retention_substitutions")
 def _create_retention_substitutions(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -166,6 +168,7 @@ def _create_retention_substitutions(self: Store, contract_id: int, fields: dict[
         )
 
 
+@archived_guard("retention_substitutions", "correct_retention_substitutions")
 def _correct_retention_substitutions(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -181,6 +184,7 @@ def _correct_retention_substitutions(self: Store, entry_id: int, fields: dict[st
         )
 
 
+@archived_guard("retention_substitutions", "set_retention_substitutions_status")
 def _set_retention_substitutions_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

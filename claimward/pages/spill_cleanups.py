@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_spill_cleanups import ENTRY_FIELDS, spill_cleanups_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _CORRECT_FIELDS = ENTRY_FIELDS[2:]
@@ -35,9 +36,9 @@ def _spill_inputs() -> str:
 
 class SpillCleanupsMixin(PageHost):
     def spill_cleanups_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_spill_cleanups(contract_id)
         totals = self.store.spill_cleanups_totals(contract_id)
         blocks = [self._spill_cleanups_block(row) for row in rows]
@@ -80,8 +81,6 @@ Source: World Bank SPD Small Works Appendix B(m)(v)
         return page("Spill clean-ups", body)
 
     def _spill_cleanups_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Reporting period: {esc(row["reporting_period"])}<br>
@@ -92,11 +91,7 @@ Standing: <strong>{esc(spill_cleanups_standing(row))}</strong></p>
 {_spill_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct spill clean-up</button></form>
-<form method='post' action='/spill-cleanups/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct spill clean-up</button></form>{entry_card_tail("spill-cleanups", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_spill_cleanups(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

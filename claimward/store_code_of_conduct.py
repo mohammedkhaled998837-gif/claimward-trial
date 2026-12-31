@@ -31,6 +31,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_register import (
     get_entry,
@@ -86,6 +87,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_code_of_conduct_record(self, entry_id), "code of conduct")
 
 
+@archived_guard("contract", "create_code_of_conduct_record")
 def _create_code_of_conduct_record(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -112,6 +114,7 @@ def _create_code_of_conduct_record(self: Store, contract_id: int, fields: dict[s
         )
 
 
+@archived_guard("code_of_conduct", "record_code_of_conduct_signature")
 def _record_code_of_conduct_signature(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -138,6 +141,7 @@ def _record_code_of_conduct_signature(self: Store, entry_id: int, fields: dict[s
         update_entry(self.conn, "code_of_conduct_records", ("signed_date", "history"), (signed, history), entry_id)
 
 
+@archived_guard("code_of_conduct", "withdraw_code_of_conduct_signature")
 def _withdraw_code_of_conduct_signature(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_code_of_conduct_record(self, entry_id)
@@ -156,6 +160,7 @@ def _withdraw_code_of_conduct_signature(self: Store, entry_id: int, reason: str)
         self.conn.commit()
 
 
+@archived_guard("code_of_conduct", "correct_code_of_conduct_record")
 def _correct_code_of_conduct_record(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -174,6 +179,7 @@ def _correct_code_of_conduct_record(self: Store, entry_id: int, fields: dict[str
         )
 
 
+@archived_guard("code_of_conduct", "set_code_of_conduct_status")
 def _set_code_of_conduct_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

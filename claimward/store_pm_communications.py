@@ -35,9 +35,10 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, reason_field, required_field
 from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
-from .store_register import insert_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -74,18 +75,11 @@ ENTRY_FIELDS = (
 
 
 def _list_pm_communications(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM pm_communications WHERE contract_id=? ORDER BY sent_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "pm_communications", contract_id, "sent_date")
 
 
 def _get_pm_communication(self: Store, entry_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM pm_communications WHERE id=?", (entry_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "pm_communications", entry_id)
 
 
 def _by_reference(rows: list[dict[str, Any]], reference: str) -> dict[str, Any] | None:
@@ -105,6 +99,7 @@ def _revoked_on(rows: list[dict[str, Any]], delegation: dict[str, Any]) -> date 
     return min(dates) if dates else None
 
 
+@archived_guard("contract", "create_pm_communication")
 def _create_pm_communication(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         if not self.get_contract(contract_id):
@@ -230,6 +225,7 @@ def _standing_entry(self: Store, entry_id: int, verb: str) -> dict[str, Any]:
     return row
 
 
+@archived_guard("pm_communication", "deliver_pm_communication")
 def _deliver_pm_communication(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_entry(self, entry_id, "recording a delivery")
@@ -258,6 +254,7 @@ def _deliver_pm_communication(self: Store, entry_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("pm_communication", "withdraw_pm_communication_delivery")
 def _withdraw_pm_communication_delivery(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_pm_communication(entry_id)
@@ -293,6 +290,7 @@ def _withdraw_pm_communication_delivery(self: Store, entry_id: int, fields: dict
         self.conn.commit()
 
 
+@archived_guard("pm_communication", "correct_pm_communication")
 def _correct_pm_communication(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_pm_communication(entry_id)
@@ -321,6 +319,7 @@ def _correct_pm_communication(self: Store, entry_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("pm_communication", "set_pm_communication_status")
 def _set_pm_communication_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_pm_communication(entry_id)

@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
 import sqlite3
+import sqlite3 as _sqlite3
+import tempfile
 from datetime import datetime
 
+from ..store_schema import SCHEMA, apply_migrations
 from .common import Files, Form, PageHost, Response, _first, error_page, redirect
 
 
 class BackupMixin(PageHost):
     def backup_download(self) -> Response:
         # Serialize through a temp file in workspace tmp via backup API.
-        import os
-        import sqlite3 as _sqlite3
-        import tempfile
-
         fd, path = tempfile.mkstemp(dir=os.environ.get("TMPDIR") or None, suffix=".sqlite3")
         os.close(fd)
         dest: sqlite3.Connection | None = None
@@ -38,10 +39,6 @@ class BackupMixin(PageHost):
         )
 
     def restore_backup(self, form: Form, files: Files) -> Response:
-        import os
-        import sqlite3 as _sqlite3
-        import tempfile
-
         filename, data = files.get("backup_file", ("", b""))
         if not filename or not data.startswith(b"SQLite format 3"):
             return error_page(
@@ -147,8 +144,6 @@ class BackupMixin(PageHost):
             current_totals = fingerprint(self.store.conn)
 
             def content_hash(conn: sqlite3.Connection) -> str:
-                import hashlib
-
                 digest = hashlib.sha256()
                 names = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
                 for name in names:
@@ -205,8 +200,6 @@ class BackupMixin(PageHost):
             # An older backup may lack newer tables;
             # create them empty and migrate, exactly as opening the
             # file directly would.
-            from ..store_schema import SCHEMA, apply_migrations
-
             self.store.conn.executescript(SCHEMA)
             apply_migrations(self.store.conn)
             self.store.conn.commit()

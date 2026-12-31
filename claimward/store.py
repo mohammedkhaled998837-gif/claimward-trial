@@ -5,15 +5,10 @@ from __future__ import annotations
 
 import sqlite3
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
 
-from .store_archive_guarded_a import ARCHIVED_GUARDED_A
-from .store_archive_guarded_b import ARCHIVED_GUARDED_B
-from .store_archive_guarded_c import ARCHIVED_GUARDED_C
-from .store_archive_resolvers import ARCHIVED_RESOLVERS as _ARCHIVED_RESOLVERS
 from .store_bindings_a import BindingsAMixin
 from .store_bindings_b import BindingsBMixin
 from .store_bindings_c import BindingsCMixin
@@ -129,6 +124,8 @@ class Store(
             with _immediate(self.conn):
                 yield
 
+    # Called by the archived_guard decorator (store_archive_guard.py)
+    # that every mutating store method carries at its definition.
     def _refuse_if_archived(self, contract_id: int | None) -> None:
         if contract_id is None:
             return
@@ -143,88 +140,3 @@ class Store(
     # A plain function assigned in the class body would bind the store
     # instance as the row argument; keep it a static method.
     index_correction_amount = staticmethod(correction_amount)
-
-
-# -- archived contracts do not operate ----------------------
-# Archived contracts are excluded from the portfolio, so any work
-# recorded on one lands hidden.  The guard therefore covers every
-# mutation: a new claim, a payment, an approved VO, a BOQ import, a
-# subcontractor, a claim event, a settings change, a quantities
-# update, a submit and a certify on an archived contract.
-# Every mutating store method is wrapped here, in one place, so no
-# screen or side path can operate on an archived contract: the refusal
-# names the archive reason and the unarchive path, and nothing is
-# saved.  Reading, the portfolio, backup, and archive/unarchive itself
-# (the screen correction path) stay open.
-_ARCHIVED_GUARDED = {**ARCHIVED_GUARDED_A, **ARCHIVED_GUARDED_B, **ARCHIVED_GUARDED_C}
-
-
-def _archived_guard(name: str, kind: str) -> Callable[..., Any]:
-    original = getattr(Store, name)
-    resolver = _ARCHIVED_RESOLVERS[kind]
-
-    def guarded(self: Store, *args: Any, **kwargs: Any) -> Any:
-        # The guard reads and the write run under the same per-copy
-        # write lock: same-copy threads share one connection, and a
-        # guard read interleaved with another thread's transaction on
-        # that connection (or holding a read lock against the other
-        # copy's commit) otherwise surfaces raw
-        # 'database is locked' instead of the named refusal.
-        with self._write_lock:
-            depth = getattr(self._guard_local, "depth", 0)
-            self._guard_local.depth = depth + 1
-            try:
-                if args:
-                    target = args[0]
-                else:
-                    target = next(
-                        (
-                            kwargs[key]
-                            for key in (
-                                "contract_id",
-                                "claim_id",
-                                "vo_id",
-                                "sub_id",
-                                "event_id",
-                                "payment_id",
-                                "deduction_id",
-                                "sheet_id",
-                                "preview_id",
-                                "original",
-                            )
-                            if key in kwargs
-                        ),
-                        None,
-                    )
-                if resolver is None:
-                    contract_id = target
-                elif resolver == "dict":
-                    contract_id = target.get("contract_id") if isinstance(target, dict) else None
-                elif target is None:
-                    contract_id = None
-                else:
-                    row = self.conn.execute(resolver, (target,)).fetchone()
-                    contract_id = row[0] if row else None
-                self._refuse_if_archived(contract_id)
-                return original(self, *args, **kwargs)
-            except sqlite3.OperationalError as exc:
-                if "locked" not in str(exc) and "busy" not in str(exc):
-                    raise
-                if depth == 0 and self.conn.in_transaction:
-                    self.conn.rollback()
-                raise ValueError(
-                    f"database is locked by another copy of Claimward, "
-                    f"so {name} was refused and nothing was saved; "
-                    "wait for the other copy to finish and try again"
-                ) from exc
-            finally:
-                self._guard_local.depth = depth
-
-    guarded.__name__ = name
-    return guarded
-
-
-for _kind, _names in _ARCHIVED_GUARDED.items():
-    for _name in _names:
-        setattr(Store, _name, _archived_guard(_name, _kind))
-del _kind, _names, _name

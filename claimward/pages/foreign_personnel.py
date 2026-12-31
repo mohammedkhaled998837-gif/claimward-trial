@@ -10,6 +10,7 @@ from ..store_foreign_personnel import (
     foreign_personnel_standing,
 )
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _DOCUMENT_FIELDS = tuple(
     f"{prefix}_{suffix}"
@@ -66,9 +67,9 @@ def _assistance_inputs() -> str:
 
 class ForeignPersonnelMixin(PageHost):
     def foreign_personnel_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         as_of = str(query.get("as_of") or "").strip()
         rows = self.store.list_foreign_personnel(contract_id)
         totals = self.store.foreign_personnel_totals(contract_id)
@@ -132,8 +133,6 @@ Source: World Bank SPD Small Works GCC 9.4.3
         return page("Foreign personnel", body)
 
     def _foreign_block(self, row: dict[str, Any], as_of: str) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["person_name"])}</h2>
 <p>{esc(row["home_country"])} | {esc(row["role"])}<br>
@@ -150,11 +149,7 @@ Standing: <strong>{esc(foreign_personnel_standing(row, as_of))}</strong></p>
 {_assistance_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct documents</button></form>
-<form method='post' action='/foreign-personnel/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct documents</button></form>{entry_card_tail("foreign-personnel", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_foreign_personnel(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

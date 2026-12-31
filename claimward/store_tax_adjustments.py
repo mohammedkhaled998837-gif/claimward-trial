@@ -30,6 +30,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, optional_date_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
@@ -151,6 +152,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_tax_adjustment(self, entry_id), "tax adjustment")
 
 
+@archived_guard("contract", "create_tax_adjustment")
 def _create_tax_adjustment(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -191,6 +193,7 @@ def _create_tax_adjustment(self: Store, contract_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("tax_adjustment", "record_tax_adjustment")
 def _record_tax_adjustment(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -227,6 +230,7 @@ def _record_tax_adjustment(self: Store, entry_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("tax_adjustment", "withdraw_tax_adjustment")
 def _withdraw_tax_adjustment(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_tax_adjustment(self, entry_id)
@@ -248,6 +252,7 @@ def _withdraw_tax_adjustment(self: Store, entry_id: int, reason: str) -> None:
         self.conn.commit()
 
 
+@archived_guard("tax_adjustment", "correct_tax_adjustment")
 def _correct_tax_adjustment(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -274,6 +279,7 @@ def _correct_tax_adjustment(self: Store, entry_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("tax_adjustment", "set_tax_adjustment_status")
 def _set_tax_adjustment_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

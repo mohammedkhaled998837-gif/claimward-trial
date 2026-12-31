@@ -21,9 +21,10 @@ from datetime import date, timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, recorded_date_field, text_field
 from .store_identity import identity_key, present
-from .store_register import insert_entry
+from .store_register import get_entry, insert_entry, list_entries
 
 if TYPE_CHECKING:
     from .store import Store
@@ -118,18 +119,12 @@ def _decorate(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _list_procurement(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        _decorate(dict(r))
-        for r in self.conn.execute(
-            "SELECT * FROM procurement_items WHERE contract_id=? ORDER BY required_on_site, id",
-            (contract_id,),
-        )
-    ]
+    return [_decorate(r) for r in list_entries(self.conn, "procurement_items", contract_id, "required_on_site")]
 
 
 def _get_procurement(self: Store, record_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM procurement_items WHERE id=?", (record_id,)).fetchone()
-    return _decorate(dict(row)) if row else None
+    row = get_entry(self.conn, "procurement_items", record_id)
+    return _decorate(row) if row else None
 
 
 def _standing_reference(self: Store, contract_id: int, reference: str, exclude_id: int = 0) -> bool:
@@ -140,6 +135,7 @@ def _standing_reference(self: Store, contract_id: int, reference: str, exclude_i
     )
 
 
+@archived_guard("contract", "create_procurement")
 def _create_procurement(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _text(fields, "reference")
@@ -168,6 +164,7 @@ def _create_procurement(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("procurement", "correct_procurement")
 def _correct_procurement(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_procurement(self, record_id)
@@ -200,6 +197,7 @@ def _correct_procurement(self: Store, record_id: int, fields: dict[str, Any]) ->
         self.conn.commit()
 
 
+@archived_guard("procurement", "set_procurement_status")
 def _set_procurement_status(self: Store, record_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_procurement(self, record_id)

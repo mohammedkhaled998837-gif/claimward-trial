@@ -21,6 +21,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import insert_entry, refuse_duplicate_reference, update_entry
@@ -157,6 +158,7 @@ def _check_total(self: Store, contract_id: int, currency: str, percent: Decimal,
         )
 
 
+@archived_guard("contract", "create_currency_proportion")
 def _create_currency_proportion(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -181,6 +183,7 @@ def _create_currency_proportion(self: Store, contract_id: int, fields: dict[str,
         )
 
 
+@archived_guard("currency_proportion", "correct_currency_proportion")
 def _correct_currency_proportion(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_currency_proportion(self, entry_id)
@@ -207,6 +210,7 @@ def _correct_currency_proportion(self: Store, entry_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("currency_proportion", "set_currency_proportion_status")
 def _set_currency_proportion_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_currency_proportion(self, entry_id)

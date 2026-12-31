@@ -6,15 +6,16 @@ from typing import Any
 
 from ..store_value_engineering import BENEFITS, DECISIONS, ENTRY_FIELDS, payable_amount, proposal_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
 
 class ValueEngineeringMixin(PageHost):
     def value_engineering_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_value_engineering(contract_id)
         totals = self.store.value_engineering_totals(contract_id)
         currency_rows = "".join(
@@ -130,8 +131,6 @@ Rejected: <strong>{totals["per_decision"]["rejected"]}</strong></p>
         return page("Value engineering", body)
 
     def _value_engineering_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         correct_form = ""
         if row["price_outcome"] == "reduction":
             correct_form = f"""
@@ -161,11 +160,7 @@ Performance: {esc(row["performance_effect"])}<br>
 Work: {esc(row["proposed_work"])}<br>
 Program: {esc(row["execution_program"])}<br>
 ES: {esc(row["es_information"])}</p>
-{correct_form}
-<form method='post' action='/value-engineering/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+{correct_form}{entry_card_tail("value-engineering", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_value_engineering(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

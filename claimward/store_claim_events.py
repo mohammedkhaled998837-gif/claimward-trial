@@ -7,11 +7,12 @@ money or quantities in the database either.
 from __future__ import annotations
 
 import sqlite3
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from .domain import prolongation_totals
 from .money import ZERO
+from .store_archive_guard import archived_guard
 from .store_contracts import identity_key, reason_too_long
 from .store_identity import field_date as _claim_date
 from .store_identity import present
@@ -51,6 +52,7 @@ def _event_days(fields: dict[str, Any], name: str) -> int | None:
     return int(text)
 
 
+@archived_guard("contract", "create_claim_event")
 def _create_claim_event(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         text_errors = _written_text_too_long(
@@ -183,6 +185,7 @@ def _require_open_claim_event(self: Store, event_id: int) -> dict[str, Any]:
     return ev
 
 
+@archived_guard("event", "add_prolongation_line")
 def _add_prolongation_line(self: Store, event_id: int, fields: dict[str, Any]) -> int | None:
     _require_open_claim_event(self, event_id)
     text_errors = _written_text_too_long(
@@ -203,7 +206,7 @@ def _add_prolongation_line(self: Store, event_id: int, fields: dict[str, Any]) -
             raise ValueError(f"{name} is empty — empty cell is an error, the program does not fill it; line not stored")
         try:
             number = Decimal(value)
-        except Exception:
+        except InvalidOperation:
             raise ValueError(f"{name} {value!r} is not a number — refused by name, line not stored") from None
         if not number.is_finite():
             raise ValueError(f"{name} {value!r} is not a finite number — refused by name, line not stored")
@@ -247,6 +250,7 @@ def _add_prolongation_line(self: Store, event_id: int, fields: dict[str, Any]) -
     return cur.lastrowid
 
 
+@archived_guard("event", "decide_claim_event")
 def _decide_claim_event(self: Store, event_id: int, fields: dict[str, Any]) -> None:
     ev = _require_open_claim_event(self, event_id)
     text_errors = _written_text_too_long(
@@ -286,7 +290,7 @@ def _decide_claim_event(self: Store, event_id: int, fields: dict[str, Any]) -> N
     if certified_raw:
         try:
             certified = Decimal(certified_raw)
-        except Exception:
+        except InvalidOperation:
             raise ValueError(
                 f"certified_amount {certified_raw!r} is not a number — refused by name, nothing changed"
             ) from None
@@ -355,6 +359,7 @@ def _decide_claim_event(self: Store, event_id: int, fields: dict[str, Any]) -> N
     self.conn.commit()
 
 
+@archived_guard("event", "set_claim_event_status")
 def _set_claim_event_status(self: Store, event_id: int, status: str, reason: str) -> None:
     if not (reason or "").strip():
         raise ValueError("Refused — reason is required")

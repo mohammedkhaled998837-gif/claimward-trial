@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import reason_too_long
 from .store_register import (
@@ -91,6 +92,7 @@ def _get_quarry_relocation(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "quarry_relocation", entry_id)
 
 
+@archived_guard("contract", "create_quarry_relocation")
 def _create_quarry_relocation(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -109,6 +111,7 @@ def _create_quarry_relocation(self: Store, contract_id: int, fields: dict[str, A
         return cur.lastrowid
 
 
+@archived_guard("quarry_relocation", "correct_quarry_relocation")
 def _correct_quarry_relocation(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_quarry_relocation(self, entry_id), "quarry relocation")
@@ -124,6 +127,7 @@ def _correct_quarry_relocation(self: Store, entry_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("quarry_relocation", "set_quarry_relocation_status")
 def _set_quarry_relocation_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

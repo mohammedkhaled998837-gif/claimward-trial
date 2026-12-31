@@ -28,6 +28,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
 from .store_identity import identity_key
 from .store_register import get_entry, list_entries, set_entry_status, standing_entry
@@ -141,6 +142,7 @@ def _get_funeral_arrangements(self: Store, entry_id: int) -> dict[str, Any] | No
     return get_entry(self.conn, "funeral_arrangements", entry_id)
 
 
+@archived_guard("contract", "create_funeral_arrangements")
 def _create_funeral_arrangements(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -206,6 +208,7 @@ def _create_funeral_arrangements(self: Store, contract_id: int, fields: dict[str
         return cur.lastrowid
 
 
+@archived_guard("funeral_arrangements", "correct_funeral_arrangements")
 def _correct_funeral_arrangements(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_funeral_arrangements(self, entry_id), "funeral arrangements")
@@ -225,6 +228,7 @@ def _correct_funeral_arrangements(self: Store, entry_id: int, fields: dict[str, 
         self.conn.commit()
 
 
+@archived_guard("funeral_arrangements", "set_funeral_arrangements_status")
 def _set_funeral_arrangements_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

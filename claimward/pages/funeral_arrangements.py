@@ -10,6 +10,7 @@ from ..store_funeral_arrangements import (
     funeral_arrangements_standing,
 )
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = (
     "reference",
@@ -57,9 +58,9 @@ def _arrangement_inputs() -> str:
 
 class FuneralArrangementsMixin(PageHost):
     def funeral_arrangements_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_funeral_arrangements(contract_id)
         totals = self.store.funeral_arrangements_totals(contract_id)
         blocks = [self._funeral_arrangements_block(row) for row in rows]
@@ -122,8 +123,6 @@ Works, GCC 9.4.13.)</p>
         return page("Funeral arrangements", body)
 
     def _funeral_arrangements_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["employee_name"])}</h2>
 <p>{esc(row["personnel_group"])}<br>
@@ -137,11 +136,7 @@ Standing: <strong>{esc(funeral_arrangements_standing(row))}</strong></p>
 {_arrangement_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct arrangements</button></form>
-<form method='post' action='/funeral-arrangements/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct arrangements</button></form>{entry_card_tail("funeral-arrangements", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_funeral_arrangements(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

@@ -30,6 +30,7 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -166,6 +167,7 @@ def _get_incident_notification(self: Store, entry_id: int) -> dict[str, Any] | N
     return get_entry(self.conn, "incident_notifications", entry_id)
 
 
+@archived_guard("contract", "create_incident_notification")
 def _create_incident_notification(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -251,6 +253,7 @@ def _create_incident_notification(self: Store, contract_id: int, fields: dict[st
         )
 
 
+@archived_guard("incident_notification", "correct_incident_notification")
 def _correct_incident_notification(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_incident_notification(self, entry_id), "incident notification")
@@ -271,6 +274,7 @@ def _correct_incident_notification(self: Store, entry_id: int, fields: dict[str,
         )
 
 
+@archived_guard("incident_notification", "set_incident_notification_status")
 def _set_incident_notification_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

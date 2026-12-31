@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 from .money import Rounding
+from .store_archive_guard import archived_guard
 from .store_contracts_variations import RATE_CHANGE_SCOPES, ContractsVariationsMixin, variation_line_value
 from .store_identity import (
     CONTRACT_COLUMNS,
@@ -77,6 +78,7 @@ class ContractsMixin(ContractsVariationsMixin):
             dict(r) for r in self.conn.execute("SELECT * FROM items WHERE contract_id=? ORDER BY code", (contract_id,))
         ]
 
+    @archived_guard("contract", "add_items")
     def add_items(
         self,
         contract_id: int,

@@ -22,9 +22,10 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_field, required_field
 from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
-from .store_register import update_entry
+from .store_register import get_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -37,20 +38,14 @@ _reason = reason_field
 
 
 def _list_site_possessions(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM site_possessions WHERE contract_id=? ORDER BY pcc_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "site_possessions", contract_id, "pcc_date")
 
 
 def _get_site_possession(self: Store, possession_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM site_possessions WHERE id=?", (possession_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "site_possessions", possession_id)
 
 
+@archived_guard("contract", "create_site_possession")
 def _create_site_possession(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         if not self.get_contract(contract_id):
@@ -99,6 +94,7 @@ def _standing_possession(self: Store, possession_id: int, verb: str) -> dict[str
     return row
 
 
+@archived_guard("site_possession", "record_possession_given")
 def _record_possession_given(self: Store, possession_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_possession(self, possession_id, "recording possession given")
@@ -123,6 +119,7 @@ def _record_possession_given(self: Store, possession_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("site_possession", "withdraw_possession_given")
 def _withdraw_possession_given(self: Store, possession_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_site_possession(possession_id)
@@ -141,6 +138,7 @@ def _withdraw_possession_given(self: Store, possession_id: int, fields: dict[str
         self.conn.commit()
 
 
+@archived_guard("site_possession", "correct_site_possession")
 def _correct_site_possession(self: Store, possession_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_site_possession(possession_id)
@@ -155,6 +153,7 @@ def _correct_site_possession(self: Store, possession_id: int, fields: dict[str, 
         update_entry(self.conn, "site_possessions", ("part", "history"), (part, history), possession_id)
 
 
+@archived_guard("site_possession", "set_site_possession_status")
 def _set_site_possession_status(self: Store, possession_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_site_possession(possession_id)

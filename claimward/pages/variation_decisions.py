@@ -12,6 +12,7 @@ from ..store_variation_decisions import (
     variation_decision_standing,
 )
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ("reference", "variation", "decision_date") + _COLUMNS
 
@@ -57,9 +58,9 @@ def _decision_inputs() -> str:
 
 class VariationDecisionsMixin(PageHost):
     def variation_decisions_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_variation_decisions(contract_id)
         totals = self.store.variation_decision_totals(contract_id)
         blocks = [self._decision_block(row) for row in rows]
@@ -115,8 +116,6 @@ Forecast changes by currency:
         return page("Variation decisions", body)
 
     def _decision_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry with a reason" if action_name == "cancel" else "Restore entry with a reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["variation"])}</h2>
 <p>Decision date: {esc(row["decision_date"])}<br>
@@ -139,11 +138,7 @@ Standing: <strong>{esc(variation_decision_standing(row))}</strong></p>
 {_decision_inputs()}
 <div><label>Correction reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct path</button></form>
-<form method='post' action='/variation-decisions/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct path</button></form>{entry_card_tail("variation-decisions", row, [], "Cancel entry with a reason", "Restore entry with a reason")}"""
 
     def create_variation_decision(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

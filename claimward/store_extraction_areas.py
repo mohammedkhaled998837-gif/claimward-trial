@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, text_field
 from .store_identity import reason_too_long
 from .store_register import (
@@ -132,6 +133,7 @@ def _get_extraction_area(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "extraction_areas", entry_id)
 
 
+@archived_guard("contract", "create_extraction_area")
 def _create_extraction_area(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -157,6 +159,7 @@ def _create_extraction_area(self: Store, contract_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("extraction_areas", "correct_extraction_area")
 def _correct_extraction_area(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_extraction_area(self, entry_id), "extraction area")
@@ -172,6 +175,7 @@ def _correct_extraction_area(self: Store, entry_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("extraction_areas", "set_extraction_area_status")
 def _set_extraction_area_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

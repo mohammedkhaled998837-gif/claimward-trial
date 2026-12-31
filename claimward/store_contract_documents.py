@@ -29,6 +29,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, text_field
 from .store_identity import identity_key
 from .store_register import (
@@ -92,6 +93,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_contract_document(self, entry_id), "contract document")
 
 
+@archived_guard("contract", "create_contract_document")
 def _create_contract_document(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -147,11 +149,13 @@ def _create_contract_document(self: Store, contract_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("contract_document", "correct_contract_document")
 def _correct_contract_document(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         correct_title_description(self.conn, "contract_documents", _standing_row(self, entry_id), fields, entry_id)
 
 
+@archived_guard("contract_document", "set_contract_document_status")
 def _set_contract_document_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

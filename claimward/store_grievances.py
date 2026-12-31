@@ -34,6 +34,7 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import (
@@ -140,6 +141,7 @@ def _get_grievance(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "grievances", entry_id)
 
 
+@archived_guard("contract", "create_grievance")
 def _create_grievance(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -199,6 +201,7 @@ def _create_grievance(self: Store, contract_id: int, fields: dict[str, Any]) -> 
         )
 
 
+@archived_guard("grievance", "correct_grievance")
 def _correct_grievance(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_grievance(self, entry_id), "grievance")
@@ -215,6 +218,7 @@ def _correct_grievance(self: Store, entry_id: int, fields: dict[str, Any]) -> No
         )
 
 
+@archived_guard("grievance", "set_grievance_status")
 def _set_grievance_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "grievances", _get_grievance(self, entry_id), status, reason, "grievance")

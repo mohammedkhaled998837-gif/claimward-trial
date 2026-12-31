@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import insert_entry, update_entry
@@ -124,6 +125,7 @@ def _get_tender_bid(self: Store, bid_id: int) -> dict[str, Any] | None:
     return next(b for b in _list_tender_bids(self, int(row["contract_id"])) if b["id"] == bid_id)
 
 
+@archived_guard("contract", "create_tender_bid")
 def _create_tender_bid(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         package = _required(fields, "package")
@@ -175,6 +177,7 @@ def _standing_bid(self: Store, bid_id: int) -> dict[str, Any]:
     return row
 
 
+@archived_guard("tender_bid", "correct_tender_bid")
 def _correct_tender_bid(self: Store, bid_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_bid(self, bid_id)
@@ -194,6 +197,7 @@ def _correct_tender_bid(self: Store, bid_id: int, fields: dict[str, Any]) -> Non
         )
 
 
+@archived_guard("tender_bid", "award_tender_bid")
 def _award_tender_bid(self: Store, bid_id: int, reason: str) -> None:
     with self.immediate():
         row = _standing_bid(self, bid_id)
@@ -217,6 +221,7 @@ def _award_tender_bid(self: Store, bid_id: int, reason: str) -> None:
         self.conn.commit()
 
 
+@archived_guard("tender_bid", "unaward_tender_bid")
 def _unaward_tender_bid(self: Store, bid_id: int, reason: str) -> None:
     with self.immediate():
         row = _standing_bid(self, bid_id)
@@ -228,6 +233,7 @@ def _unaward_tender_bid(self: Store, bid_id: int, reason: str) -> None:
         self.conn.commit()
 
 
+@archived_guard("tender_bid", "set_tender_bid_status")
 def _set_tender_bid_status(self: Store, bid_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_tender_bid(self, bid_id)

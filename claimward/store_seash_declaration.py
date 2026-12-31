@@ -31,6 +31,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -172,6 +173,7 @@ _COLUMNS = (
 )
 
 
+@archived_guard("contract", "create_seash_declaration")
 def _create_seash_declaration(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -190,6 +192,7 @@ def _create_seash_declaration(self: Store, contract_id: int, fields: dict[str, A
         return cur.lastrowid
 
 
+@archived_guard("seash_declarations", "correct_seash_declaration")
 def _correct_seash_declaration(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_seash_declaration(self, entry_id), "SEA/SH declaration")
@@ -203,6 +206,7 @@ def _correct_seash_declaration(self: Store, entry_id: int, fields: dict[str, Any
         update_metric_entry(self.conn, "seash_declarations", _COLUMNS, metric, history, entry_id)
 
 
+@archived_guard("seash_declarations", "set_seash_declaration_status")
 def _set_seash_declaration_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

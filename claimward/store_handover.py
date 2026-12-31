@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import ZERO
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, withholding_field
 from .store_identity import identity_key, name_too_long
 from .store_register import insert_entry
@@ -72,6 +73,7 @@ def _get_handover_document(self: Store, document_id: int) -> dict[str, Any] | No
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_handover_document")
 def _create_handover_document(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference", "reference")
@@ -137,6 +139,7 @@ def _standing(self: Store, document_id: int) -> dict[str, Any]:
     return row
 
 
+@archived_guard("handover", "supply_handover_document")
 def _supply_handover_document(self: Store, document_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing(self, document_id)
@@ -155,6 +158,7 @@ def _supply_handover_document(self: Store, document_id: int, fields: dict[str, A
         _update(self, row, "supplied_date=?", (supplied,), note)
 
 
+@archived_guard("handover", "approve_handover_document")
 def _approve_handover_document(self: Store, document_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing(self, document_id)
@@ -176,6 +180,7 @@ def _approve_handover_document(self: Store, document_id: int, fields: dict[str, 
         _update(self, row, "approved_date=?", (approved,), note)
 
 
+@archived_guard("handover", "withdraw_handover_approval")
 def _withdraw_handover_approval(self: Store, document_id: int, reason: str) -> None:
     with self.immediate():
         row = _standing(self, document_id)
@@ -190,6 +195,7 @@ def _withdraw_handover_approval(self: Store, document_id: int, reason: str) -> N
         )
 
 
+@archived_guard("handover", "withdraw_handover_supply")
 def _withdraw_handover_supply(self: Store, document_id: int, reason: str) -> None:
     with self.immediate():
         row = _standing(self, document_id)
@@ -205,6 +211,7 @@ def _withdraw_handover_supply(self: Store, document_id: int, reason: str) -> Non
         )
 
 
+@archived_guard("handover", "set_handover_document_status")
 def _set_handover_document_status(self: Store, document_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_handover_document(self, document_id)

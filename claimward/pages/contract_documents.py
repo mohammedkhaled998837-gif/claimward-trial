@@ -6,13 +6,14 @@ from typing import Any
 
 from ..store_contract_documents import DOCUMENT_KINDS, ENTRY_FIELDS, document_priority
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 
 class ContractDocumentsMixin(PageHost):
     def contract_documents_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_contract_documents(contract_id)
         totals = self.store.contract_document_totals(contract_id)
         missing = totals["missing_kinds"]
@@ -107,8 +108,6 @@ of {totals["kinds_total"]}</strong></p>
         listing = ""
         if row["pcc_listing_reference"]:
             listing = f"<br>PCC listing: {esc(row['pcc_listing_reference'])}"
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry with a reason" if action_name == "cancel" else "Restore entry with a reason"
         return f"""
 <div class='card'><h2>Document {esc(row["reference"])}</h2>
 <p>Priority: <strong>{esc(document_priority(row))}</strong><br>
@@ -123,11 +122,7 @@ Description: {esc(row["description"])}</p>
 <input name='description' value='{esc(row["description"])}' required></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct title &amp; description</button></form>
-<form method='post' action='/contract-documents/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct title &amp; description</button></form>{entry_card_tail("contract-documents", row, [], "Cancel entry with a reason", "Restore entry with a reason")}"""
 
     def create_contract_document(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

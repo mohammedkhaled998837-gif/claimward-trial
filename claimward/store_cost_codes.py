@@ -21,6 +21,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_register import insert_entry, update_entry
 
@@ -108,6 +109,7 @@ def _check_code_free(self: Store, contract_id: int, code: str, exclude_id: int |
             )
 
 
+@archived_guard("contract", "create_cost_code")
 def _create_cost_code(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         code = _required(fields, "code")
@@ -132,6 +134,7 @@ def _create_cost_code(self: Store, contract_id: int, fields: dict[str, Any]) -> 
         )
 
 
+@archived_guard("cost_code", "correct_cost_code")
 def _correct_cost_code(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_cost_code(self, record_id)
@@ -156,6 +159,7 @@ def _correct_cost_code(self: Store, record_id: int, fields: dict[str, Any]) -> N
         )
 
 
+@archived_guard("cost_code", "set_cost_code_status")
 def _set_cost_code_status(self: Store, record_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_cost_code(self, record_id)

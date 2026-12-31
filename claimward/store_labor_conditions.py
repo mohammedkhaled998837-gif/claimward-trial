@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, text_field
 from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, update_entry
 
@@ -182,6 +183,7 @@ def _get_labor_condition(self: Store, entry_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_labor_condition")
 def _create_labor_condition(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -294,6 +296,7 @@ def _create_labor_condition(self: Store, contract_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("labor_conditions", "correct_labor_condition")
 def _correct_labor_condition(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_labor_condition(self, entry_id)
@@ -317,6 +320,7 @@ def _correct_labor_condition(self: Store, entry_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("labor_conditions", "set_labor_condition_status")
 def _set_labor_condition_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

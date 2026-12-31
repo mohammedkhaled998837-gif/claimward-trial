@@ -6,7 +6,7 @@ from typing import Any
 
 from ..store_pest_nuisance import ENTRY_FIELDS, NUISANCE_TYPES, pest_nuisance_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
-from .register import review_inputs
+from .register import entry_card_tail, open_contract_page, review_inputs
 
 _FIELDS = ENTRY_FIELDS
 
@@ -27,9 +27,9 @@ def _options(choices: dict[str, str]) -> str:
 
 class PestNuisanceMixin(PageHost):
     def pest_nuisance_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_pest_nuisance(contract_id)
         totals = self.store.pest_nuisance_totals(contract_id)
         blocks = [self._pest_nuisance_block(row) for row in rows]
@@ -100,8 +100,6 @@ Source: World Bank SPD Small Works GCC 9.4.10
         return page("Insect and pest nuisance", body)
 
     def _pest_nuisance_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>Precaution {esc(row["reference"])} — {esc(row["precaution"])}</h2>
 <p>Nuisance: {esc(NUISANCE_TYPES[row["nuisance_type"]])} |
@@ -125,11 +123,7 @@ Standing: <strong>{esc(pest_nuisance_standing(row))}</strong></p>
 <input name='insecticide_date' type='date'></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct review and insecticide</button></form>
-<form method='post' action='/pest-nuisance/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct review and insecticide</button></form>{entry_card_tail("pest-nuisance", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_pest_nuisance(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

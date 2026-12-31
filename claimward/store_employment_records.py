@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key
 from .store_register import insert_entry, update_entry
@@ -180,6 +181,7 @@ def _check_duplicates(
             )
 
 
+@archived_guard("contract", "create_employment_record")
 def _create_employment_record(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -218,6 +220,7 @@ def _create_employment_record(self: Store, contract_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("employment_record", "correct_employment_record")
 def _correct_employment_record(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -240,6 +243,7 @@ def _correct_employment_record(self: Store, entry_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("employment_record", "set_employment_record_status")
 def _set_employment_record_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_employment_record(self, entry_id)

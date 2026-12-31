@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_grievances_metric import _COLUMNS, grievances_metric_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _METRIC_FIELDS = _COLUMNS
 _FIELDS = ("reference", "reporting_period", *_METRIC_FIELDS)
@@ -59,9 +60,9 @@ def _metric_inputs() -> str:
 
 class GrievancesMetricMixin(PageHost):
     def grievances_metric_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_grievances_metric(contract_id)
         totals = self.store.grievances_metric_totals(contract_id)
         blocks = [self._grievances_metric_block(row) for row in rows]
@@ -116,8 +117,6 @@ Source: World Bank SPD Small Works Appendix B(k)
         return page("Grievances list", body)
 
     def _grievances_metric_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
 <p>Category: {esc(row["category"])}, Allegation:
@@ -130,11 +129,7 @@ Standing: <strong>{esc(grievances_metric_standing(row))}</strong></p>
 {_metric_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct record</button></form>
-<form method='post' action='/grievances-metric/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct record</button></form>{entry_card_tail("grievances-metric", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_grievances_metric(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

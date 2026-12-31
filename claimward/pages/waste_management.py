@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_waste_management import ENTRY_FIELDS, waste_management_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _CORRECT_FIELDS = ENTRY_FIELDS[2:]
@@ -35,9 +36,9 @@ def _waste_inputs() -> str:
 
 class WasteManagementMixin(PageHost):
     def waste_management_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_waste_management(contract_id)
         totals = self.store.waste_management_totals(contract_id)
         blocks = [self._waste_management_block(row) for row in rows]
@@ -82,8 +83,6 @@ Source: World Bank SPD Small Works Appendix B(m)(vi)
         return page("Waste management", body)
 
     def _waste_management_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Reporting period: {esc(row["reporting_period"])}<br>
@@ -94,11 +93,7 @@ Standing: <strong>{esc(waste_management_standing(row))}</strong></p>
 {_waste_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct waste management</button></form>
-<form method='post' action='/waste-management/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct waste management</button></form>{entry_card_tail("waste-management", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_waste_management(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

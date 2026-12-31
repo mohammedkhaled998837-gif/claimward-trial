@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, text_field
 from .store_identity import name_too_long, present
 
@@ -211,6 +212,7 @@ def _standing_entry(self: Store, entry_id: int) -> dict[str, Any]:
     return row
 
 
+@archived_guard("contract", "create_site_diary")
 def _create_site_diary(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         diary_date = _date(fields)
@@ -234,6 +236,7 @@ def _create_site_diary(self: Store, contract_id: int, fields: dict[str, Any]) ->
         return entry_id
 
 
+@archived_guard("site_diary", "correct_site_diary")
 def _correct_site_diary(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_entry(self, entry_id)
@@ -266,6 +269,7 @@ def _correct_site_diary(self: Store, entry_id: int, fields: dict[str, Any]) -> N
         self.conn.commit()
 
 
+@archived_guard("site_diary", "set_site_diary_status")
 def _set_site_diary_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_site_diary(self, entry_id)
@@ -282,6 +286,7 @@ def _set_site_diary_status(self: Store, entry_id: int, status: str, reason: str)
         self.conn.commit()
 
 
+@archived_guard("site_diary", "link_diary_measurement")
 def _link_measurement(self: Store, entry_id: int, sheet_id: int) -> None:
     with self.immediate():
         row = _standing_entry(self, entry_id)
@@ -306,6 +311,7 @@ def _link_measurement(self: Store, entry_id: int, sheet_id: int) -> None:
         self.conn.commit()
 
 
+@archived_guard("site_diary", "unlink_diary_measurement")
 def _unlink_measurement(self: Store, entry_id: int, sheet_id: int, reason: str) -> None:
     with self.immediate():
         row = _standing_entry(self, entry_id)
@@ -321,6 +327,7 @@ def _unlink_measurement(self: Store, entry_id: int, sheet_id: int, reason: str) 
         self.conn.commit()
 
 
+@archived_guard("site_diary", "link_diary_delay")
 def _link_delay(self: Store, entry_id: int, delay_kind: str, delay_id: int) -> None:
     with self.immediate():
         row = _standing_entry(self, entry_id)
@@ -354,6 +361,7 @@ def _link_delay(self: Store, entry_id: int, delay_kind: str, delay_id: int) -> N
         self.conn.commit()
 
 
+@archived_guard("site_diary", "unlink_diary_delay")
 def _unlink_delay(self: Store, entry_id: int, delay_kind: str, delay_id: int, reason: str) -> None:
     with self.immediate():
         row = _standing_entry(self, entry_id)

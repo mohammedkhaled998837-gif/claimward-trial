@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_quarry_relocation import quarry_relocation_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = (
     "reference",
@@ -34,9 +35,9 @@ def _state_inputs() -> str:
 
 class QuarryRelocationMixin(PageHost):
     def quarry_relocation_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_quarry_relocation(contract_id)
         totals = self.store.quarry_relocation_totals(contract_id)
         blocks = [self._quarry_relocation_block(row) for row in rows]
@@ -78,8 +79,6 @@ Source: World Bank SPD Small Works Appendix B(d)(ii)
         return page("Quarry relocation and compensation", body)
 
     def _quarry_relocation_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["quarry"])}</h2>
 <p>Reporting period: {esc(row["reporting_period"])}<br>
@@ -90,11 +89,7 @@ Standing: <strong>{esc(quarry_relocation_standing(row))}</strong></p>
 {_state_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct state</button></form>
-<form method='post' action='/quarry-relocation/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct state</button></form>{entry_card_tail("quarry-relocation", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_quarry_relocation(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

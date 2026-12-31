@@ -34,9 +34,10 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, reason_field, required_field
 from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
-from .store_register import update_entry
+from .store_register import get_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -62,20 +63,14 @@ _choice = partial(choice_field, style="tuple_slash_required")
 
 
 def _list_site_security_records(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM site_security_records WHERE contract_id=? ORDER BY event_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "site_security_records", contract_id, "event_date")
 
 
 def _get_site_security_record(self: Store, record_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM site_security_records WHERE id=?", (record_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "site_security_records", record_id)
 
 
+@archived_guard("contract", "create_site_security_record")
 def _create_site_security_record(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         if not self.get_contract(contract_id):
@@ -134,6 +129,7 @@ def _standing_record(self: Store, record_id: int, verb: str) -> dict[str, Any]:
     return row
 
 
+@archived_guard("site_security", "record_site_security_decision")
 def _record_site_security_decision(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_record(self, record_id, "recording a decision")
@@ -167,6 +163,7 @@ def _record_site_security_decision(self: Store, record_id: int, fields: dict[str
         )
 
 
+@archived_guard("site_security", "withdraw_site_security_decision")
 def _withdraw_site_security_decision(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_site_security_record(record_id)
@@ -191,6 +188,7 @@ _FACTS = {
 }
 
 
+@archived_guard("site_security", "record_site_security_fact")
 def _record_site_security_fact(self: Store, record_id: int, fact: str, fields: dict[str, Any]) -> None:
     column, label = _FACTS[fact]
     with self.immediate():
@@ -218,6 +216,7 @@ def _record_site_security_fact(self: Store, record_id: int, fact: str, fields: d
         update_entry(self.conn, "site_security_records", (column, "history"), (when.isoformat(), history), record_id)
 
 
+@archived_guard("site_security", "withdraw_site_security_fact")
 def _withdraw_site_security_fact(self: Store, record_id: int, fact: str, fields: dict[str, Any]) -> None:
     column, label = _FACTS[fact]
     with self.immediate():
@@ -237,6 +236,7 @@ def _withdraw_site_security_fact(self: Store, record_id: int, fact: str, fields:
         self.conn.commit()
 
 
+@archived_guard("site_security", "correct_site_security_record")
 def _correct_site_security_record(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_site_security_record(record_id)
@@ -251,6 +251,7 @@ def _correct_site_security_record(self: Store, record_id: int, fields: dict[str,
         update_entry(self.conn, "site_security_records", ("description", "history"), (description, history), record_id)
 
 
+@archived_guard("site_security", "set_site_security_record_status")
 def _set_site_security_record_status(self: Store, record_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_site_security_record(record_id)

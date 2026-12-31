@@ -42,6 +42,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_register import (
     get_entry,
@@ -114,6 +115,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_key_personnel(self, entry_id), "key personnel")
 
 
+@archived_guard("contract", "create_key_personnel")
 def _create_key_personnel(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -151,6 +153,7 @@ def _create_key_personnel(self: Store, contract_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("key_personnel", "record_key_personnel_decision")
 def _record_key_personnel_decision(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -214,6 +217,7 @@ def _record_key_personnel_decision(self: Store, entry_id: int, fields: dict[str,
         )
 
 
+@archived_guard("key_personnel", "record_key_personnel_removal")
 def _record_key_personnel_removal(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -270,6 +274,7 @@ def _record_key_personnel_removal(self: Store, entry_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("key_personnel", "withdraw_key_personnel_fact")
 def _withdraw_key_personnel_fact(self: Store, entry_id: int, fact: str, reason: str) -> None:
     with self.immediate():
         row = _get_key_personnel(self, entry_id)
@@ -309,6 +314,7 @@ def _withdraw_key_personnel_fact(self: Store, entry_id: int, fact: str, reason: 
         self.conn.commit()
 
 
+@archived_guard("key_personnel", "correct_key_personnel")
 def _correct_key_personnel(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -323,6 +329,7 @@ def _correct_key_personnel(self: Store, entry_id: int, fields: dict[str, Any]) -
         self.conn.commit()
 
 
+@archived_guard("key_personnel", "set_key_personnel_status")
 def _set_key_personnel_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

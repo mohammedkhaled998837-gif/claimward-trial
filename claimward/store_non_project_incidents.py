@@ -22,6 +22,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import follow_up_field, reason_text, required_field, text_field
 from .store_register import (
     correct_incident_entry,
@@ -94,6 +95,7 @@ def _get_non_project_incidents(self: Store, entry_id: int) -> dict[str, Any] | N
     return get_entry(self.conn, "non_project_incidents", entry_id)
 
 
+@archived_guard("contract", "create_non_project_incidents")
 def _create_non_project_incidents(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -110,6 +112,7 @@ def _create_non_project_incidents(self: Store, contract_id: int, fields: dict[st
         )
 
 
+@archived_guard("non_project_incidents", "correct_non_project_incidents")
 def _correct_non_project_incidents(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         correct_incident_entry(
@@ -123,6 +126,7 @@ def _correct_non_project_incidents(self: Store, entry_id: int, fields: dict[str,
         )
 
 
+@archived_guard("non_project_incidents", "set_non_project_incidents_status")
 def _set_non_project_incidents_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

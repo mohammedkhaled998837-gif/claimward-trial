@@ -19,6 +19,7 @@ from decimal import Decimal, localcontext
 from typing import TYPE_CHECKING, Any
 
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key
 from .store_register import insert_entry, update_entry
@@ -101,6 +102,7 @@ def _get_preliminary(self: Store, record_id: int) -> dict[str, Any] | None:
     return _decorate(dict(row)) if row else None
 
 
+@archived_guard("contract", "create_preliminary")
 def _create_preliminary(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -162,6 +164,7 @@ def _create_preliminary(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("preliminary", "correct_preliminary")
 def _correct_preliminary(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_preliminary(self, record_id)
@@ -184,6 +187,7 @@ def _correct_preliminary(self: Store, record_id: int, fields: dict[str, Any]) ->
         update_entry(self.conn, "preliminaries", ("elapsed_days", "history"), (elapsed_days, history), record_id)
 
 
+@archived_guard("preliminary", "set_preliminary_status")
 def _set_preliminary_status(self: Store, record_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_preliminary(self, record_id)

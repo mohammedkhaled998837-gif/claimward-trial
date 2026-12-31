@@ -17,6 +17,7 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import TYPE_CHECKING, Any
 
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text
 from .store_register import insert_entry, update_entry
 
@@ -91,6 +92,7 @@ def _get_earned_value(self: Store, record_id: int) -> dict[str, Any] | None:
     return _decorate(dict(row)) if row else None
 
 
+@archived_guard("contract", "create_earned_value")
 def _create_earned_value(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         month = _month(fields)
@@ -118,6 +120,7 @@ def _create_earned_value(self: Store, contract_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("earned_value", "correct_earned_value")
 def _correct_earned_value(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_earned_value(self, record_id)
@@ -142,6 +145,7 @@ def _correct_earned_value(self: Store, record_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("earned_value", "set_earned_value_status")
 def _set_earned_value_status(self: Store, record_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_earned_value(self, record_id)

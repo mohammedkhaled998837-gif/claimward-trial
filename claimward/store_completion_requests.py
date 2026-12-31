@@ -23,6 +23,7 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import name_too_long
 from .store_register import (
@@ -120,6 +121,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_completion_requests(self, entry_id), "completion request")
 
 
+@archived_guard("contract", "create_completion_requests")
 def _create_completion_requests(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -145,6 +147,7 @@ def _create_completion_requests(self: Store, contract_id: int, fields: dict[str,
         )
 
 
+@archived_guard("completion_requests", "correct_completion_requests")
 def _correct_completion_requests(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -160,6 +163,7 @@ def _correct_completion_requests(self: Store, entry_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("completion_requests", "set_completion_requests_status")
 def _set_completion_requests_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

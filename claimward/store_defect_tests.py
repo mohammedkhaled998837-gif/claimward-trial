@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key
 from .store_register import insert_entry, update_entry
@@ -65,6 +66,7 @@ def _get_defect_test(self: Store, test_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_defect_test")
 def _create_defect_test(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -96,6 +98,7 @@ def _create_defect_test(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("defect_test", "record_defect_test_result")
 def _record_defect_test_result(self: Store, test_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_defect_test(self, test_id)
@@ -142,6 +145,7 @@ def _record_defect_test_result(self: Store, test_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("defect_test", "withdraw_defect_test_result")
 def _withdraw_defect_test_result(self: Store, test_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_defect_test(self, test_id)
@@ -164,6 +168,7 @@ def _withdraw_defect_test_result(self: Store, test_id: int, reason: str) -> None
         self.conn.commit()
 
 
+@archived_guard("defect_test", "set_defect_test_status")
 def _set_defect_test_status(self: Store, test_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_defect_test(self, test_id)

@@ -31,9 +31,10 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, reason_field, required_field
 from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
-from .store_register import update_entry
+from .store_register import get_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -61,20 +62,14 @@ def _add_months(day: date, months: int) -> date:
 
 
 def _list_mobilization_submissions(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM mobilization_submissions WHERE contract_id=? ORDER BY submitted_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "mobilization_submissions", contract_id, "submitted_date")
 
 
 def _get_mobilization_submission(self: Store, submission_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM mobilization_submissions WHERE id=?", (submission_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "mobilization_submissions", submission_id)
 
 
+@archived_guard("contract", "create_mobilization_submission")
 def _create_mobilization_submission(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         if not self.get_contract(contract_id):
@@ -126,6 +121,7 @@ def _standing_submission(self: Store, submission_id: int, verb: str) -> dict[str
     return row
 
 
+@archived_guard("mobilization", "record_mobilization_decision")
 def _record_mobilization_decision(self: Store, submission_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_submission(self, submission_id, "recording a decision")
@@ -153,6 +149,7 @@ def _record_mobilization_decision(self: Store, submission_id: int, fields: dict[
         )
 
 
+@archived_guard("mobilization", "withdraw_mobilization_decision")
 def _withdraw_mobilization_decision(self: Store, submission_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_mobilization_submission(submission_id)
@@ -178,6 +175,7 @@ def _withdraw_mobilization_decision(self: Store, submission_id: int, fields: dic
         self.conn.commit()
 
 
+@archived_guard("mobilization", "record_mobilized")
 def _record_mobilized(self: Store, submission_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_submission(self, submission_id, "recording mobilization")
@@ -222,6 +220,7 @@ def _record_mobilized(self: Store, submission_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("mobilization", "withdraw_mobilized")
 def _withdraw_mobilized(self: Store, submission_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_mobilization_submission(submission_id)
@@ -241,6 +240,7 @@ def _withdraw_mobilized(self: Store, submission_id: int, fields: dict[str, Any])
         self.conn.commit()
 
 
+@archived_guard("mobilization", "correct_mobilization_submission")
 def _correct_mobilization_submission(self: Store, submission_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_mobilization_submission(submission_id)
@@ -257,6 +257,7 @@ def _correct_mobilization_submission(self: Store, submission_id: int, fields: di
         )
 
 
+@archived_guard("mobilization", "set_mobilization_submission_status")
 def _set_mobilization_submission_status(self: Store, submission_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_mobilization_submission(submission_id)

@@ -54,6 +54,14 @@ def open_register_page(
     return contract, as_of, raw_as_of, None
 
 
+def open_contract_page(store: Any, contract_id: int) -> tuple[Row, Response | None]:
+    """The contract, or the refusal page to return when there is none."""
+    contract = store.get_contract(contract_id)
+    if not contract:
+        return {}, error_page(["contract not found"], status=404)
+    return contract, None
+
+
 def entry_card_tail(slug: str, row: Row, forms: list[str], cancel_label: str, restore_label: str) -> str:
     """Forms, cancel/restore-with-reason form and history ending a card."""
     action_name = "cancel" if row["status"] == "standing" else "restore"

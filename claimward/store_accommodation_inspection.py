@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import inspected_date_highlights, reason_text, required_field
 from .store_identity import reason_too_long
 from .store_register import (
@@ -117,6 +118,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_accommodation_inspection(self, entry_id), "accommodation inspection")
 
 
+@archived_guard("contract", "create_accommodation_inspection")
 def _create_accommodation_inspection(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -143,6 +145,7 @@ def _create_accommodation_inspection(self: Store, contract_id: int, fields: dict
         )
 
 
+@archived_guard("accommodation_inspection", "correct_accommodation_inspection")
 def _correct_accommodation_inspection(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -158,6 +161,7 @@ def _correct_accommodation_inspection(self: Store, entry_id: int, fields: dict[s
         )
 
 
+@archived_guard("accommodation_inspection", "set_accommodation_inspection_status")
 def _set_accommodation_inspection_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

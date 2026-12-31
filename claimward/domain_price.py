@@ -9,7 +9,7 @@ named message instead of being applied silently.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, Overflow
 from typing import Any
 
 from .money import ZERO, Rounding, parse_decimal
@@ -91,7 +91,7 @@ def price_adjustment(
         pc = price_factor(fixed_a, inputs)
         try:
             adjusted = rnd.money(gross_before * pc)
-        except Exception:
+        except (InvalidOperation, Overflow):
             raise ValueError(
                 f"price factor Pc={pc} on gross {gross_before} is out "
                 "of range; check the index values — nothing was "

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_field
 from .store_identity import identity_key, name_too_long
 from .store_register import insert_entry, update_entry
@@ -77,6 +78,7 @@ def _get_advance_instalment(self: Store, instalment_id: int) -> dict[str, Any] |
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_advance_instalment")
 def _create_advance_instalment(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference, amount, instalment_date = _validated(fields)
@@ -105,6 +107,7 @@ def _require(self: Store, instalment_id: int) -> dict[str, Any]:
 _reason = partial(reason_field, arabic_required=True)
 
 
+@archived_guard("advance_instalment", "correct_advance_instalment")
 def _correct_advance_instalment(self: Store, instalment_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _require(self, instalment_id)
@@ -125,6 +128,7 @@ def _correct_advance_instalment(self: Store, instalment_id: int, fields: dict[st
         )
 
 
+@archived_guard("advance_instalment", "set_advance_instalment_status")
 def _set_advance_instalment_status(self: Store, instalment_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _require(self, instalment_id)
@@ -195,6 +199,7 @@ def _check_guarantee_duplicate(self: Store, contract_id: int, reference: str, ex
             )
 
 
+@archived_guard("contract", "create_advance_guarantee")
 def _create_advance_guarantee(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference, bank, amount, issue_date, expiry_date = _guarantee_validated(fields)
@@ -222,6 +227,7 @@ def _require_guarantee(self: Store, guarantee_id: int) -> dict[str, Any]:
     return row
 
 
+@archived_guard("advance_guarantee", "correct_advance_guarantee")
 def _correct_advance_guarantee(self: Store, guarantee_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _require_guarantee(self, guarantee_id)
@@ -242,6 +248,7 @@ def _correct_advance_guarantee(self: Store, guarantee_id: int, fields: dict[str,
         )
 
 
+@archived_guard("advance_guarantee", "set_advance_guarantee_status")
 def _set_advance_guarantee_status(self: Store, guarantee_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _require_guarantee(self, guarantee_id)

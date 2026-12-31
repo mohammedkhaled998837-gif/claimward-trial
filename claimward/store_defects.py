@@ -22,6 +22,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_identity import field_date as _defect_date
 from .store_identity import identity_key, present, reason_too_long
 from .store_register import insert_entry
@@ -59,6 +60,7 @@ def _register_identity_dup(self: Store, contract_id: int, number: str) -> dict[s
     return next((dict(r) for r in rows if identity_key(r["number"]) == identity_key(number)), None)
 
 
+@archived_guard("contract", "create_defect_notice")
 def _create_defect_notice(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         number = _required_text(fields, "number")
@@ -137,6 +139,7 @@ def _require_defect(self: Store, defect_id: int) -> dict[str, Any]:
     return defect
 
 
+@archived_guard("defect", "certify_defect_corrected")
 def _certify_defect_corrected(self: Store, defect_id: int, fields: dict[str, Any]) -> None:
     defect = _require_defect(self, defect_id)
     if defect["status"] != "notified":
@@ -172,6 +175,7 @@ def _certify_defect_corrected(self: Store, defect_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("defect", "set_defect_notice_status")
 def _set_defect_notice_status(self: Store, defect_id: int, status: str, reason: str) -> None:
     """Reopen a certification, withdraw a notice recorded in error,
     or restore a withdrawn notice — always with a written reason."""
@@ -209,6 +213,7 @@ def _set_defect_notice_status(self: Store, defect_id: int, status: str, reason: 
             )
 
 
+@archived_guard("defect", "assess_defect_cost")
 def _assess_defect_cost(self: Store, defect_id: int, fields: dict[str, Any]) -> None:
     """GCC 39.1: PM-assessed cost of an uncorrected defect."""
     defect = _require_defect(self, defect_id)
@@ -241,6 +246,7 @@ def _assess_defect_cost(self: Store, defect_id: int, fields: dict[str, Any]) -> 
         )
 
 
+@archived_guard("defect", "clear_defect_cost")
 def _clear_defect_cost(self: Store, defect_id: int, reason: str) -> None:
     defect = _require_defect(self, defect_id)
     reason = (reason or "").strip()
@@ -295,6 +301,7 @@ def assessed_cost(defect: dict[str, Any]) -> Decimal | None:
 # step is reversible from the screen with a written reason.
 
 
+@archived_guard("contract", "create_snag")
 def _create_snag(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         number = _required_text(fields, "reference")
@@ -367,6 +374,7 @@ def _snag_totals(self: Store, contract_id: int, today: date) -> dict[str, Any]:
     }
 
 
+@archived_guard("defect", "mark_snag_ready")
 def _mark_snag_ready(self: Store, snag_id: int, fields: dict[str, Any]) -> None:
     snag = _require_snag(self, snag_id)
     if snag["status"] != "open":
@@ -389,6 +397,7 @@ def _mark_snag_ready(self: Store, snag_id: int, fields: dict[str, Any]) -> None:
         )
 
 
+@archived_guard("defect", "reinspect_snag")
 def _reinspect_snag(self: Store, snag_id: int, fields: dict[str, Any]) -> None:
     snag = _require_snag(self, snag_id)
     if snag["status"] != "ready":
@@ -432,6 +441,7 @@ def _reinspect_snag(self: Store, snag_id: int, fields: dict[str, Any]) -> None:
             )
 
 
+@archived_guard("defect", "set_snag_status")
 def _set_snag_status(self: Store, snag_id: int, status: str, reason: str) -> None:
     """Withdraw a snag raised in error, restore it, or reopen a
     closed one — always with a written reason."""
@@ -458,6 +468,7 @@ def _set_snag_status(self: Store, snag_id: int, status: str, reason: str) -> Non
         )
 
 
+@archived_guard("defect", "correct_snag")
 def _correct_snag(self: Store, snag_id: int, fields: dict[str, Any]) -> None:
     snag = _require_snag(self, snag_id)
     if snag["status"] in ("closed", "withdrawn"):

@@ -26,6 +26,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -120,6 +121,7 @@ def _get_foodstuffs(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "foodstuffs", entry_id)
 
 
+@archived_guard("contract", "create_foodstuffs")
 def _create_foodstuffs(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -176,6 +178,7 @@ def _create_foodstuffs(self: Store, contract_id: int, fields: dict[str, Any]) ->
         return cur.lastrowid
 
 
+@archived_guard("foodstuffs", "correct_foodstuffs")
 def _correct_foodstuffs(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_foodstuffs(self, entry_id), "foodstuffs")
@@ -199,6 +202,7 @@ def _correct_foodstuffs(self: Store, entry_id: int, fields: dict[str, Any]) -> N
         self.conn.commit()
 
 
+@archived_guard("foodstuffs", "set_foodstuffs_status")
 def _set_foodstuffs_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "foodstuffs", _get_foodstuffs(self, entry_id), status, reason, "foodstuffs")

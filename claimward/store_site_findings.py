@@ -21,9 +21,10 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key
-from .store_register import insert_entry
+from .store_register import get_entry, insert_entry, list_entries
 
 if TYPE_CHECKING:
     from .store import Store
@@ -62,20 +63,14 @@ ENTRY_FIELDS = (
 
 
 def _list_site_findings(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM site_findings WHERE contract_id=? ORDER BY discovery_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "site_findings", contract_id, "discovery_date")
 
 
 def _get_site_finding(self: Store, finding_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM site_findings WHERE id=?", (finding_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "site_findings", finding_id)
 
 
+@archived_guard("contract", "create_site_finding")
 def _create_site_finding(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -114,6 +109,7 @@ def _create_site_finding(self: Store, contract_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("site_finding", "record_site_finding_fact")
 def _record_site_finding_fact(self: Store, finding_id: int, fact: str, fields: dict[str, Any]) -> None:
     date_col, ref_col, label = _FACTS[fact]
     with self.immediate():
@@ -165,6 +161,7 @@ def _record_site_finding_fact(self: Store, finding_id: int, fact: str, fields: d
         self.conn.commit()
 
 
+@archived_guard("site_finding", "withdraw_site_finding_fact")
 def _withdraw_site_finding_fact(self: Store, finding_id: int, fact: str, reason: str) -> None:
     date_col, ref_col, label = _FACTS[fact]
     with self.immediate():
@@ -191,6 +188,7 @@ def _withdraw_site_finding_fact(self: Store, finding_id: int, fact: str, reason:
         self.conn.commit()
 
 
+@archived_guard("site_finding", "set_site_finding_status")
 def _set_site_finding_status(self: Store, finding_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_site_finding(self, finding_id)

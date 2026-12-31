@@ -41,6 +41,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, optional_date_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import (
@@ -210,6 +211,7 @@ def _get_risk_event(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "risk_events", entry_id)
 
 
+@archived_guard("contract", "create_risk_event")
 def _create_risk_event(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -264,6 +266,7 @@ def _create_risk_event(self: Store, contract_id: int, fields: dict[str, Any]) ->
         )
 
 
+@archived_guard("risk_event", "record_risk_rectification")
 def _record_risk_rectification(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_risk_event(self, entry_id), "risk event")
@@ -291,6 +294,7 @@ def _record_risk_rectification(self: Store, entry_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("risk_event", "withdraw_risk_rectification")
 def _withdraw_risk_rectification(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_risk_event(self, entry_id)
@@ -313,6 +317,7 @@ def _withdraw_risk_rectification(self: Store, entry_id: int, reason: str) -> Non
         self.conn.commit()
 
 
+@archived_guard("risk_event", "correct_risk_event")
 def _correct_risk_event(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_risk_event(self, entry_id), "risk event")
@@ -339,6 +344,7 @@ def _correct_risk_event(self: Store, entry_id: int, fields: dict[str, Any]) -> N
         )
 
 
+@archived_guard("risk_event", "set_risk_event_status")
 def _set_risk_event_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "risk_events", _get_risk_event(self, entry_id), status, reason, "risk event")

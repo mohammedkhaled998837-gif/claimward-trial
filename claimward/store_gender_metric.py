@@ -34,6 +34,7 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, whole_field
 from .store_identity import reason_too_long
 from .store_register import (
@@ -157,6 +158,7 @@ _COLUMNS = (
 )
 
 
+@archived_guard("contract", "create_gender_metric")
 def _create_gender_metric(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -173,6 +175,7 @@ def _create_gender_metric(self: Store, contract_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("gender_metric", "correct_gender_metric")
 def _correct_gender_metric(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_gender_metric(self, entry_id), "gender metric")
@@ -187,6 +190,7 @@ def _correct_gender_metric(self: Store, entry_id: int, fields: dict[str, Any]) -
         update_metric_entry(self.conn, "gender_metric", _COLUMNS, metric, history, entry_id)
 
 
+@archived_guard("gender_metric", "set_gender_metric_status")
 def _set_gender_metric_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

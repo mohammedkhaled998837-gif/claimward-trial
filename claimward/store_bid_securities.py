@@ -30,6 +30,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, text_field
 from .store_register import refuse_duplicate_reference, set_entry_status, standing_entry
 
@@ -195,6 +196,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_bid_securities(self, entry_id), "bid security")
 
 
+@archived_guard("contract", "create_bid_securities")
 def _create_bid_securities(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -215,6 +217,7 @@ def _create_bid_securities(self: Store, contract_id: int, fields: dict[str, Any]
         return cur.lastrowid
 
 
+@archived_guard("bid_securities", "correct_bid_securities")
 def _correct_bid_securities(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -232,6 +235,7 @@ def _correct_bid_securities(self: Store, entry_id: int, fields: dict[str, Any]) 
         self.conn.commit()
 
 
+@archived_guard("bid_securities", "set_bid_securities_status")
 def _set_bid_securities_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

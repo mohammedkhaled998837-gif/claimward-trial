@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_award_notifications import award_notifications_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = (
     "reference",
@@ -70,9 +71,9 @@ def _entry_inputs() -> str:
 
 class AwardNotificationsMixin(PageHost):
     def award_notifications_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_award_notifications(contract_id)
         totals = self.store.award_notifications_totals(contract_id)
         blocks = [self._award_notifications_block(row) for row in rows]
@@ -127,8 +128,6 @@ requested and/or a Procurement-related Complaint submitted.)</p>
         return page("Notification of Intention to Award", body)
 
     def _award_notifications_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Transmitted on: {esc(row["transmitted_on"])}<br>
@@ -139,11 +138,7 @@ Standing: <strong>{esc(award_notifications_standing(row))}</strong></p>
 {_entry_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct award notification</button></form>
-<form method='post' action='/award-notifications/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct award notification</button></form>{entry_card_tail("award-notifications", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_award_notifications(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

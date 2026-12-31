@@ -31,6 +31,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -184,6 +185,7 @@ _COLUMNS = (
 )
 
 
+@archived_guard("contract", "create_beneficial_ownership")
 def _create_beneficial_ownership(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -201,6 +203,7 @@ def _create_beneficial_ownership(self: Store, contract_id: int, fields: dict[str
         )
 
 
+@archived_guard("beneficial_ownership", "correct_beneficial_ownership")
 def _correct_beneficial_ownership(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -213,6 +216,7 @@ def _correct_beneficial_ownership(self: Store, entry_id: int, fields: dict[str, 
         update_metric_entry(self.conn, "beneficial_ownership", _COLUMNS, metric, history, entry_id)
 
 
+@archived_guard("beneficial_ownership", "set_beneficial_ownership_status")
 def _set_beneficial_ownership_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

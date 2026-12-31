@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, Overflow
 
 from .. import importing
 from ..domain import stale_price_index_errors
@@ -31,7 +31,7 @@ class ClaimSubmitMixin(PageHost):
             totals[sheet["item_id"]] = totals.get(sheet["item_id"], ZERO) + Decimal(sheet["quantity"])
         try:
             _, result = self.compute_for_claim(claim)
-        except Exception as exc:
+        except (ValueError, InvalidOperation, Overflow, KeyError, TypeError) as exc:
             return [f"claim calculation failed ({exc}); nothing was {action}."]
         errors = []
         for line in result["lines"]:
@@ -125,7 +125,7 @@ class ClaimSubmitMixin(PageHost):
         try:
             _, live = self.compute_for_claim(claim)
             gross_current = Decimal(live["summary"]["gross_current"])
-        except Exception as exc:
+        except (ValueError, InvalidOperation, Overflow, KeyError, TypeError) as exc:
             # A failed calculation must stop submission by name: treating
             # the claim value as zero would silently disable the 10x
             # sanity guard below and submit unchecked figures.

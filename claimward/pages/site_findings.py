@@ -6,7 +6,7 @@ from typing import Any
 
 from ..store_site_findings import ENTRY_FIELDS, KINDS, site_finding_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
-from .register import open_register_page
+from .register import entry_card_tail, open_register_page
 
 _ACTIONS = {
     "notify": ("notification", ("notification_date",)),
@@ -85,8 +85,6 @@ class SiteFindingsMixin(PageHost):
 </div>
 <button class='secondary'>Record custody</button></form>"""
                 )
-            action_name = "cancel" if row["status"] == "standing" else "restore"
-            action_label = "Cancel finding" if action_name == "cancel" else "Restore finding"
             blocks.append(f"""
 <div class='card'><h2>Finding {esc(row["reference"])}</h2>
 <p>{esc(KINDS[row["kind"]])} |
@@ -96,11 +94,7 @@ Status: <strong>{esc(row["status"])}</strong><br>
 {esc(row["description"])}<br>
 {"<br>".join(facts)}<br>
 Standing: <strong>{esc(standing)}</strong></p>
-{"".join(forms)}
-<form method='post' action='/site-findings/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>""")
+{"".join(forms)}{entry_card_tail("site-findings", row, [], "Cancel finding", "Restore finding")}""")
         body = f"""
 <h1>Archaeological &amp; geological findings</h1>
 <p><a href='/contracts/{contract_id}'>← Contract</a></p>

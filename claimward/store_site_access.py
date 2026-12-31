@@ -33,9 +33,10 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_field, required_field
 from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
-from .store_register import insert_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -66,20 +67,14 @@ ENTRY_FIELDS = (
 
 
 def _list_site_access_events(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM site_access_events WHERE contract_id=? ORDER BY event_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "site_access_events", contract_id, "event_date")
 
 
 def _get_site_access_event(self: Store, event_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM site_access_events WHERE id=?", (event_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "site_access_events", event_id)
 
 
+@archived_guard("contract", "create_site_access_event")
 def _create_site_access_event(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         if not self.get_contract(contract_id):
@@ -151,6 +146,7 @@ def _standing_event(self: Store, event_id: int, verb: str) -> dict[str, Any]:
     return row
 
 
+@archived_guard("site_access", "complete_site_access_event")
 def _complete_site_access_event(self: Store, event_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_event(self, event_id, "recording a completion")
@@ -189,6 +185,7 @@ def _complete_site_access_event(self: Store, event_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("site_access", "withdraw_site_access_completion")
 def _withdraw_site_access_completion(self: Store, event_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_site_access_event(event_id)
@@ -207,6 +204,7 @@ def _withdraw_site_access_completion(self: Store, event_id: int, fields: dict[st
         self.conn.commit()
 
 
+@archived_guard("site_access", "correct_site_access_event")
 def _correct_site_access_event(self: Store, event_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_site_access_event(event_id)
@@ -235,6 +233,7 @@ def _correct_site_access_event(self: Store, event_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("site_access", "set_site_access_event_status")
 def _set_site_access_event_status(self: Store, event_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_site_access_event(event_id)

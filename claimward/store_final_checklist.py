@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from .domain import FINAL_CHECKLIST_KEYS
 from .money import ZERO, fmt
+from .store_archive_guard import archived_guard
 from .store_contracts import MAX_TITLE_CHARS, reason_too_long
 from .store_payments_portfolio import _claim_summary
 
@@ -78,6 +79,7 @@ def _list_final_checklist(self: Store, contract_id: int) -> list[dict[str, Any]]
     return out
 
 
+@archived_guard("contract", "set_final_checklist_item")
 def _set_final_checklist_item(self: Store, contract_id: int, item_key: str, fields: dict[str, Any]) -> None:
     if item_key not in FINAL_CHECKLIST_KEYS:
         raise ValueError(f"unknown final checklist item: {item_key}")

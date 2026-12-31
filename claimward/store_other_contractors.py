@@ -30,6 +30,7 @@ from datetime import date
 from itertools import combinations
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
@@ -85,6 +86,7 @@ def _get_other_contractor(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "other_contractors", entry_id)
 
 
+@archived_guard("contract", "create_other_contractor")
 def _create_other_contractor(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -123,6 +125,7 @@ def _create_other_contractor(self: Store, contract_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("other_contractor", "record_other_contractor_start")
 def _record_other_contractor_start(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_other_contractor(self, entry_id), "other-contractor")
@@ -144,6 +147,7 @@ def _record_other_contractor_start(self: Store, entry_id: int, fields: dict[str,
         update_entry(self.conn, "other_contractors", ("started_date", "history"), (started, history), entry_id)
 
 
+@archived_guard("other_contractor", "record_other_contractor_finish")
 def _record_other_contractor_finish(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_other_contractor(self, entry_id), "other-contractor")
@@ -177,6 +181,7 @@ def _record_other_contractor_finish(self: Store, entry_id: int, fields: dict[str
         update_entry(self.conn, "other_contractors", ("finished_date", "history"), (finished, history), entry_id)
 
 
+@archived_guard("other_contractor", "record_other_contractor_modification")
 def _record_other_contractor_modification(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_other_contractor(self, entry_id), "other-contractor")
@@ -213,6 +218,7 @@ def _record_other_contractor_modification(self: Store, entry_id: int, fields: di
         self.conn.commit()
 
 
+@archived_guard("other_contractor", "withdraw_other_contractor_fact")
 def _withdraw_other_contractor_fact(self: Store, entry_id: int, fact: str, reason: str) -> None:
     with self.immediate():
         row = _get_other_contractor(self, entry_id)
@@ -268,6 +274,7 @@ def _withdraw_other_contractor_fact(self: Store, entry_id: int, fact: str, reaso
         self.conn.commit()
 
 
+@archived_guard("other_contractor", "correct_other_contractor")
 def _correct_other_contractor(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_other_contractor(self, entry_id), "other-contractor")
@@ -284,6 +291,7 @@ def _correct_other_contractor(self: Store, entry_id: int, fields: dict[str, Any]
         self.conn.commit()
 
 
+@archived_guard("other_contractor", "set_other_contractor_status")
 def _set_other_contractor_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

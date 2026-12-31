@@ -21,9 +21,10 @@ from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key, name_too_long
-from .store_register import insert_entry, update_entry
+from .store_register import insert_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -91,16 +92,7 @@ def _decorate(rows: list[dict[str, Any]], as_of: str) -> list[dict[str, Any]]:
 
 
 def _list_transmittals(self: Store, contract_id: int, as_of: str = "") -> list[dict[str, Any]]:
-    return _decorate(
-        [
-            dict(r)
-            for r in self.conn.execute(
-                "SELECT * FROM transmittals WHERE contract_id=? ORDER BY sent_date, id",
-                (contract_id,),
-            )
-        ],
-        as_of,
-    )
+    return _decorate(list_entries(self.conn, "transmittals", contract_id, "sent_date"), as_of)
 
 
 def _get_transmittal(self: Store, transmittal_id: int) -> dict[str, Any] | None:
@@ -123,6 +115,7 @@ def _standing_reference_taken(
     return None
 
 
+@archived_guard("contract", "create_transmittal")
 def _create_transmittal(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -168,6 +161,7 @@ def _standing(self: Store, transmittal_id: int) -> dict[str, Any]:
     return row
 
 
+@archived_guard("transmittal", "acknowledge_transmittal")
 def _acknowledge_transmittal(self: Store, transmittal_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing(self, transmittal_id)
@@ -190,6 +184,7 @@ def _acknowledge_transmittal(self: Store, transmittal_id: int, fields: dict[str,
         )
 
 
+@archived_guard("transmittal", "withdraw_transmittal_ack")
 def _withdraw_transmittal_ack(self: Store, transmittal_id: int, reason: str) -> None:
     with self.immediate():
         row = _standing(self, transmittal_id)
@@ -206,6 +201,7 @@ def _withdraw_transmittal_ack(self: Store, transmittal_id: int, reason: str) -> 
         self.conn.commit()
 
 
+@archived_guard("transmittal", "correct_transmittal")
 def _correct_transmittal(self: Store, transmittal_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing(self, transmittal_id)
@@ -231,6 +227,7 @@ def _correct_transmittal(self: Store, transmittal_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("transmittal", "set_transmittal_status")
 def _set_transmittal_status(self: Store, transmittal_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_transmittal(self, transmittal_id)

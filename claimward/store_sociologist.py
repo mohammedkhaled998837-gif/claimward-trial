@@ -28,6 +28,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import (
     reason_text,
     required_field,
@@ -122,6 +123,7 @@ def _get_sociologist(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "sociologist", entry_id)
 
 
+@archived_guard("contract", "create_sociologist")
 def _create_sociologist(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -156,6 +158,7 @@ def _create_sociologist(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("sociologist", "correct_sociologist")
 def _correct_sociologist(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_sociologist(self, entry_id), "sociologist")
@@ -182,6 +185,7 @@ def _correct_sociologist(self: Store, entry_id: int, fields: dict[str, Any]) -> 
         )
 
 
+@archived_guard("sociologist", "set_sociologist_status")
 def _set_sociologist_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "sociologist", _get_sociologist(self, entry_id), status, reason, "sociologist")

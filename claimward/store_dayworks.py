@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key
 from .store_register import insert_entry, update_entry
@@ -125,6 +126,7 @@ def _get_daywork_instruction(self: Store, instruction_id: int) -> dict[str, Any]
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_daywork_instruction")
 def _create_daywork_instruction(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -157,6 +159,7 @@ def _create_daywork_instruction(self: Store, contract_id: int, fields: dict[str,
         )
 
 
+@archived_guard("daywork_instruction", "set_daywork_instruction_status")
 def _set_daywork_instruction_status(self: Store, instruction_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_daywork_instruction(self, instruction_id)
@@ -211,6 +214,7 @@ def _get_daywork_form(self: Store, form_id: int) -> dict[str, Any] | None:
     return _with_lines(self, dict(row)) if row else None
 
 
+@archived_guard("daywork_instruction", "create_daywork_form")
 def _create_daywork_form(self: Store, instruction_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         instruction = _get_daywork_instruction(self, instruction_id)
@@ -270,6 +274,7 @@ def _create_daywork_form(self: Store, instruction_id: int, fields: dict[str, Any
         return form_id
 
 
+@archived_guard("daywork_form", "sign_daywork_form")
 def _sign_daywork_form(self: Store, form_id: int, signed_date_raw: str, signer: str) -> None:
     with self.immediate():
         row = _get_daywork_form(self, form_id)
@@ -297,6 +302,7 @@ def _sign_daywork_form(self: Store, form_id: int, signed_date_raw: str, signer: 
         )
 
 
+@archived_guard("daywork_form", "unsign_daywork_form")
 def _unsign_daywork_form(self: Store, form_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_daywork_form(self, form_id)
@@ -317,6 +323,7 @@ def _unsign_daywork_form(self: Store, form_id: int, reason: str) -> None:
         self.conn.commit()
 
 
+@archived_guard("daywork_form", "set_daywork_form_status")
 def _set_daywork_form_status(self: Store, form_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_daywork_form(self, form_id)

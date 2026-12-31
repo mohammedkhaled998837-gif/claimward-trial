@@ -19,6 +19,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .money import Rounding, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import field_date, future_date_error, identity_key, present
 from .store_register import update_entry
@@ -83,6 +84,7 @@ def _lines(self: Store, po_id: int) -> list[dict[str, Any]]:
     ]
 
 
+@archived_guard("contract", "create_purchase_order")
 def _create_purchase_order(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -105,6 +107,7 @@ def _create_purchase_order(self: Store, contract_id: int, fields: dict[str, Any]
         return cur.lastrowid
 
 
+@archived_guard("purchase_order", "add_purchase_line")
 def _add_purchase_line(self: Store, po_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         _standing_po(self, po_id)
@@ -127,6 +130,7 @@ def _add_purchase_line(self: Store, po_id: int, fields: dict[str, Any]) -> int |
         return cur.lastrowid
 
 
+@archived_guard("purchase_order", "import_purchase_lines")
 def _import_purchase_lines(self: Store, po_id: int, rows: list[dict[str, Any]]) -> int:
     """All rows or none; the page collects every line error first."""
     with self.immediate():
@@ -201,6 +205,7 @@ def _check_reference(self: Store, table: str, po_id: int, reference: str, label:
             )
 
 
+@archived_guard("purchase_order", "record_delivery")
 def _record_delivery(self: Store, po_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         _standing_po(self, po_id)
@@ -225,6 +230,7 @@ def _record_delivery(self: Store, po_id: int, fields: dict[str, Any]) -> int | N
         return delivery_id
 
 
+@archived_guard("purchase_order", "record_supplier_invoice")
 def _record_supplier_invoice(self: Store, po_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         _standing_po(self, po_id)
@@ -271,18 +277,22 @@ def _set_status(self: Store, table: str, entry_id: int, status: str, reason: str
         self.conn.commit()
 
 
+@archived_guard("purchase_order", "set_purchase_order_status")
 def _set_purchase_order_status(self: Store, po_id: int, status: str, reason: str) -> None:
     _set_status(self, "purchase_orders", po_id, status, reason, "purchase order")
 
 
+@archived_guard("delivery_note", "set_delivery_status")
 def _set_delivery_status(self: Store, delivery_id: int, status: str, reason: str) -> None:
     _set_status(self, "delivery_notes", delivery_id, status, reason, "delivery note")
 
 
+@archived_guard("supplier_invoice", "set_supplier_invoice_status")
 def _set_supplier_invoice_status(self: Store, invoice_id: int, status: str, reason: str) -> None:
     _set_status(self, "supplier_invoices", invoice_id, status, reason, "supplier invoice")
 
 
+@archived_guard("purchase_order", "correct_purchase_terms")
 def _correct_purchase_terms(self: Store, po_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_po(self, po_id)

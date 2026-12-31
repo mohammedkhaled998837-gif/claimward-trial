@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, Overflow
 from typing import Any
 
 from ..domain import (
@@ -50,7 +50,7 @@ class ClaimEventsMixin(PageHost):
                     f"{fmt(totals['difference'])}</span> "
                     f"{esc(contract['currency'])}"
                 )
-            except Exception as exc:
+            except (ValueError, InvalidOperation, Overflow) as exc:
                 totals_html = f"invalid stored prolongation line on {esc(ev['number'])}: {esc(exc)}"
             notice = ""
             if ev["notice_date"] and ev["notice_window_days"] and not bad_dates:
@@ -61,7 +61,7 @@ class ClaimEventsMixin(PageHost):
             def safe_fmt(value: Decimal | int | str | None) -> str:
                 try:
                     return fmt(value)
-                except Exception:
+                except InvalidOperation:
                     return f"{esc(value)} (invalid)"
 
             lines = "".join(
@@ -219,7 +219,7 @@ Notice-before-event rule (from your contract)</label>
         contract = self.store.get_contract(ev["contract_id"])
         try:
             prolongation_totals([fields], contract["rounding_rule"])
-        except Exception as exc:
+        except (ValueError, InvalidOperation, Overflow) as exc:
             return error_page([str(exc)], f"/contracts/{ev['contract_id']}/claim-events")
         try:
             self.store.add_prolongation_line(event_id, fields)

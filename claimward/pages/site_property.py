@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_site_property import ENTRY_FIELDS, OUTCOMES, PROPERTY_KINDS, property_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -26,9 +27,9 @@ def _outcome_inputs() -> str:
 
 class SitePropertyMixin(PageHost):
     def site_property_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_site_property(contract_id)
         totals = self.store.site_property_totals(contract_id)
         blocks = [self._property_block(row) for row in rows]
@@ -82,8 +83,6 @@ default.)</p>
         return page("Site property on termination", body)
 
     def _property_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["item"])}</h2>
 <p>{esc(PROPERTY_KINDS[row["kind"]])} | {esc(row["quantity"])}
@@ -97,11 +96,7 @@ Standing: <strong>{esc(property_standing(row))}</strong></p>
 {_outcome_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct outcome</button></form>
-<form method='post' action='/site-property/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct outcome</button></form>{entry_card_tail("site-property", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_site_property(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

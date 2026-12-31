@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_design_parts import CONSIDERATIONS, DESIGN_BASES, design_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = (
     "reference",
@@ -43,9 +44,9 @@ def _consideration_inputs(prefix: str = "") -> str:
 
 class DesignPartsMixin(PageHost):
     def design_parts_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_design_parts(contract_id)
         totals = self.store.design_part_totals(contract_id)
         blocks = [self._design_block(row) for row in rows]
@@ -104,8 +105,6 @@ public-exposure risks.)</p>
         return page("Contractor design parts", body)
 
     def _design_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>Part {esc(row["reference"])} — {esc(row["part"])}</h2>
 <p>{esc(row["specification_reference"])} | {esc(row["drawings_reference"])}<br>
@@ -117,11 +116,7 @@ Standing: <strong>{esc(design_standing(row))}</strong></p>
 {_consideration_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct considerations</button></form>
-<form method='post' action='/design-parts/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct considerations</button></form>{entry_card_tail("design-parts", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_design_part(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

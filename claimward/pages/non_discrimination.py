@@ -13,6 +13,7 @@ from ..store_non_discrimination import (
     non_discrimination_standing,
 )
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -23,9 +24,9 @@ def _options(choices: dict[str, str]) -> str:
 
 class NonDiscriminationMixin(PageHost):
     def non_discrimination_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_non_discrimination(contract_id)
         totals = self.store.non_discrimination_totals(contract_id)
         blocks = [self._nd_block(row) for row in rows]
@@ -103,8 +104,6 @@ Source: World Bank SPD Small Works GCC 9.4.18
         return page("Non-discrimination and equal opportunity", body)
 
     def _nd_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["personnel"])}</h2>
 <p>{esc(ASPECTS.get(row["aspect"], row["aspect"]))} |
@@ -129,11 +128,7 @@ Standing: <strong>{esc(non_discrimination_standing(row))}</strong></p>
 <input name='remedy_action'></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct outcome</button></form>
-<form method='post' action='/non-discrimination/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct outcome</button></form>{entry_card_tail("non-discrimination", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_non_discrimination(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

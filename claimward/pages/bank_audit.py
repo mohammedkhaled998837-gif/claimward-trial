@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_bank_audit import ENTRY_FIELDS, bank_audit_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _CORRECT_FIELDS = _FIELDS[1:]
@@ -47,9 +48,9 @@ def _entry_inputs() -> str:
 
 class BankAuditMixin(PageHost):
     def bank_audits_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_bank_audits(contract_id)
         totals = self.store.bank_audit_totals(contract_id)
         blocks = [self._bank_audit_block(row) for row in rows]
@@ -87,8 +88,6 @@ Source: World Bank SPD Small Works Appendix A 2.2(e)
         return page("Bank inspection/audit", body)
 
     def _bank_audit_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Requested on: {esc(row["requested_on"])}<br>
@@ -99,11 +98,7 @@ Standing: <strong>{esc(bank_audit_standing(row))}</strong></p>
 {_entry_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct access</button></form>
-<form method='post' action='/bank-audits/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct access</button></form>{entry_card_tail("bank-audits", row, [], "Cancel entry with reason", "Restore entry with reason")}"""
 
     def create_bank_audit(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

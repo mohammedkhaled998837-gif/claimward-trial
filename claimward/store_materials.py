@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import ZERO, Rounding, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import required_field
 from .store_identity import identity_key, reason_too_long
 from .store_register import update_entry
@@ -109,6 +110,7 @@ def _get_material(self: Store, entry_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_material")
 def _create_material(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -129,6 +131,7 @@ def _create_material(self: Store, contract_id: int, fields: dict[str, Any]) -> i
         return cur.lastrowid
 
 
+@archived_guard("material", "correct_material")
 def _correct_material(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_material(self, entry_id)
@@ -171,6 +174,7 @@ def _correct_material(self: Store, entry_id: int, fields: dict[str, Any]) -> Non
         self.conn.commit()
 
 
+@archived_guard("material", "set_material_status")
 def _set_material_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_material(self, entry_id)
@@ -217,6 +221,7 @@ def _materials_totals(self: Store, contract_id: int, as_of: str | None = None) -
     return totals
 
 
+@archived_guard("contract", "import_materials")
 def _import_materials(self: Store, contract_id: int, rows: list[dict[str, Any]]) -> int:
     """All-or-nothing import; every bad row named by line."""
     errors: list[str] = []

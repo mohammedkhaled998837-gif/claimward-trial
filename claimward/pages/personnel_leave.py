@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_personnel_leave import ENTRY_FIELDS, LEAVE_BASES, LEAVE_TYPES, personnel_leave_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -16,9 +17,9 @@ def _options(choices: dict[str, str]) -> str:
 
 class PersonnelLeaveMixin(PageHost):
     def personnel_leave_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_personnel_leave(contract_id)
         totals = self.store.personnel_leave_totals(contract_id)
         blocks = [self._leave_block(row) for row in rows]
@@ -84,8 +85,6 @@ Source: World Bank SPD Small Works GCC 9.4.7
         return page("Personnel leave", body)
 
     def _leave_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["person_name"])}</h2>
 <p>{esc(LEAVE_TYPES.get(row["leave_type"], row["leave_type"]))} |
@@ -103,11 +102,7 @@ Standing: <strong>{esc(personnel_leave_standing(row))}</strong></p>
 <input name='taken_days' required></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct taken days</button></form>
-<form method='post' action='/personnel-leave/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct taken days</button></form>{entry_card_tail("personnel-leave", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_personnel_leave(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

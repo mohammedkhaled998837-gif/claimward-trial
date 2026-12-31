@@ -28,6 +28,7 @@ from decimal import Decimal, InvalidOperation
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import (
@@ -150,6 +151,7 @@ def _overlap_refusal(
             )
 
 
+@archived_guard("contract", "create_personnel_leave")
 def _create_personnel_leave(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -203,6 +205,7 @@ def _create_personnel_leave(self: Store, contract_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("personnel_leave", "correct_personnel_leave")
 def _correct_personnel_leave(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_personnel_leave(self, entry_id), "personnel leave")
@@ -222,6 +225,7 @@ def _correct_personnel_leave(self: Store, entry_id: int, fields: dict[str, Any])
         update_entry(self.conn, "personnel_leave", ("taken_days", "history"), (_fmt(taken), history), entry_id)
 
 
+@archived_guard("personnel_leave", "set_personnel_leave_status")
 def _set_personnel_leave_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_personnel_leave(self, entry_id)

@@ -6,7 +6,7 @@ from typing import Any
 
 from ..store_bank_sanctions import ENTRY_FIELDS, bank_sanction_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
-from .register import practice_select
+from .register import entry_card_tail, open_contract_page, practice_select
 
 _FIELDS = ENTRY_FIELDS
 _CORRECT_FIELDS = ENTRY_FIELDS[2:]
@@ -46,9 +46,9 @@ def _sanction_inputs() -> str:
 
 class BankSanctionsMixin(PageHost):
     def bank_sanctions_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_bank_sanctions(contract_id)
         totals = self.store.bank_sanctions_totals(contract_id)
         blocks = [self._bank_sanction_block(row) for row in rows]
@@ -93,8 +93,6 @@ Source: World Bank SPD Small Works Appendix A 2.2(d)
         return page("Bank sanctions and ineligibility", body)
 
     def _bank_sanction_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Declared on: {esc(row["declared_on"])}<br>
@@ -105,11 +103,7 @@ Standing: <strong>{esc(bank_sanction_standing(row))}</strong></p>
 {_sanction_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct bank sanction</button></form>
-<form method='post' action='/bank-sanctions/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct bank sanction</button></form>{entry_card_tail("bank-sanctions", row, [], "Cancel entry with reason", "Restore entry with reason")}"""
 
     def create_bank_sanction(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

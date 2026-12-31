@@ -19,6 +19,7 @@ import re
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, recorded_date_field
 from .store_identity import present
 from .store_register import get_entry, insert_entry, list_entries
@@ -143,6 +144,7 @@ def _standing_month(self: Store, contract_id: int, month: str, exclude_id: int =
     )
 
 
+@archived_guard("contract", "create_claim_calendar")
 def _create_claim_calendar(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         values = _validated(fields)
@@ -172,6 +174,7 @@ def _create_claim_calendar(self: Store, contract_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("claim_calendar", "correct_claim_calendar")
 def _correct_claim_calendar(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_claim_calendar(self, record_id)
@@ -209,6 +212,7 @@ def _correct_claim_calendar(self: Store, record_id: int, fields: dict[str, Any])
         self.conn.commit()
 
 
+@archived_guard("claim_calendar", "set_claim_calendar_status")
 def _set_claim_calendar_status(self: Store, record_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_claim_calendar(self, record_id)

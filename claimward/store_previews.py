@@ -8,12 +8,14 @@ from collections.abc import Sequence
 from typing import Any
 
 from .domain import from_jsonable, to_jsonable
+from .store_archive_guard import archived_guard
 from .store_contracts import identity_key
 from .store_host import StoreHost
 
 
 class PreviewsMixin(StoreHost):
     # -- import previews ---------------------------------------------------------
+    @archived_guard("contract", "save_preview")
     def save_preview(
         self,
         contract_id: int,
@@ -33,10 +35,12 @@ class PreviewsMixin(StoreHost):
             )
         return cur.lastrowid
 
+    @archived_guard("preview", "consume_preview")
     def consume_preview(self, preview_id: int) -> None:
         with self.conn:
             self.conn.execute("UPDATE import_previews SET consumed=1 WHERE id=?", (preview_id,))
 
+    @archived_guard("contract", "apply_boq_preview")
     def apply_boq_preview(self, contract_id: int, preview_id: int) -> int:
         """Apply a BOQ preview atomically.
 

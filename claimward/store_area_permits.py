@@ -24,6 +24,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_register import (
     get_entry,
@@ -132,6 +133,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_area_permit(self, entry_id), "area permit")
 
 
+@archived_guard("contract", "create_area_permit")
 def _create_area_permit(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -164,6 +166,7 @@ def _create_area_permit(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("area_permit", "correct_area_permit")
 def _correct_area_permit(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -179,6 +182,7 @@ def _correct_area_permit(self: Store, entry_id: int, fields: dict[str, Any]) -> 
         )
 
 
+@archived_guard("area_permit", "set_area_permit_status")
 def _set_area_permit_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "area_permits", _get_area_permit(self, entry_id), status, reason, "area permit")

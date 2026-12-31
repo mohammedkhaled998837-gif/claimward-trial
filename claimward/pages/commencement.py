@@ -11,6 +11,7 @@ from ..store_commencement import (
     commencement_standing,
 )
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -48,9 +49,9 @@ def _state_inputs() -> str:
 
 class CommencementMixin(PageHost):
     def commencement_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_commencement(contract_id)
         totals = self.store.commencement_totals(contract_id)
         blocks = [self._commencement_block(row) for row in rows]
@@ -106,8 +107,6 @@ Intended Completion Date.)</p>
         return page("Commencement and approved Program", body)
 
     def _commencement_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["section"])}</h2>
 <p>Start Date: {esc(row["start_date"])} |
@@ -125,11 +124,7 @@ Standing: <strong>{esc(commencement_standing(row))}</strong></p>
 {_state_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct state</button></form>
-<form method='post' action='/commencement/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct state</button></form>{entry_card_tail("commencement", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_commencement(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

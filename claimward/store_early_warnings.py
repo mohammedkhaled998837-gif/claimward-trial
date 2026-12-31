@@ -28,6 +28,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_field, required_field
 from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import insert_entry, update_entry
@@ -68,6 +69,7 @@ def _get_early_warning(self: Store, warning_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_early_warning")
 def _create_early_warning(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         if not self.get_contract(contract_id):
@@ -128,6 +130,7 @@ def _create_early_warning(self: Store, contract_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("early_warning", "record_early_warning_estimate")
 def _record_early_warning_estimate(self: Store, warning_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_early_warning(warning_id)
@@ -172,6 +175,7 @@ def _record_early_warning_estimate(self: Store, warning_id: int, fields: dict[st
         )
 
 
+@archived_guard("early_warning", "withdraw_early_warning_estimate")
 def _withdraw_early_warning_estimate(self: Store, warning_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_early_warning(warning_id)
@@ -194,6 +198,7 @@ def _withdraw_early_warning_estimate(self: Store, warning_id: int, fields: dict[
         self.conn.commit()
 
 
+@archived_guard("early_warning", "record_early_warning_instruction")
 def _record_early_warning_instruction(self: Store, warning_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_early_warning(warning_id)
@@ -225,6 +230,7 @@ def _record_early_warning_instruction(self: Store, warning_id: int, fields: dict
         )
 
 
+@archived_guard("early_warning", "withdraw_early_warning_instruction")
 def _withdraw_early_warning_instruction(self: Store, warning_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_early_warning(warning_id)
@@ -246,6 +252,7 @@ def _withdraw_early_warning_instruction(self: Store, warning_id: int, fields: di
         self.conn.commit()
 
 
+@archived_guard("early_warning", "correct_early_warning")
 def _correct_early_warning(self: Store, warning_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_early_warning(warning_id)
@@ -260,6 +267,7 @@ def _correct_early_warning(self: Store, warning_id: int, fields: dict[str, Any])
         update_entry(self.conn, "early_warnings", ("description", "history"), (description, history), warning_id)
 
 
+@archived_guard("early_warning", "set_early_warning_status")
 def _set_early_warning_status(self: Store, warning_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_early_warning(warning_id)

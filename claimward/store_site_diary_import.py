@@ -12,6 +12,7 @@ import io
 from typing import TYPE_CHECKING, Any
 
 from .importing_table import csv_directive_offset, csv_text_and_delimiter, header_width, value_beyond_header
+from .store_archive_guard import archived_guard
 from .store_identity import present
 from .store_site_diary import (
     _date,
@@ -39,6 +40,7 @@ SITE_DIARY_IMPORT_COLUMNS = (
 )
 
 
+@archived_guard("contract", "import_site_diary")
 def _import_site_diary(self: Store, contract_id: int, text: str) -> tuple[int, list[str], str]:
     """Import diary CSV: one row per resource line, day fields repeated.
 

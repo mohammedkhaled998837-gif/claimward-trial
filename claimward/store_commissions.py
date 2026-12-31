@@ -27,6 +27,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_register import (
     get_entry,
@@ -107,6 +108,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_commission(self, entry_id), "commission")
 
 
+@archived_guard("contract", "create_commission")
 def _create_commission(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -153,6 +155,7 @@ def _create_commission(self: Store, contract_id: int, fields: dict[str, Any]) ->
         )
 
 
+@archived_guard("commission", "record_commission_paid")
 def _record_commission_paid(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -171,6 +174,7 @@ def _record_commission_paid(self: Store, entry_id: int, fields: dict[str, Any]) 
         self.conn.commit()
 
 
+@archived_guard("commission", "withdraw_commission_paid")
 def _withdraw_commission_paid(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_commission(self, entry_id)
@@ -189,6 +193,7 @@ def _withdraw_commission_paid(self: Store, entry_id: int, reason: str) -> None:
         self.conn.commit()
 
 
+@archived_guard("commission", "correct_commission")
 def _correct_commission(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -211,6 +216,7 @@ def _correct_commission(self: Store, entry_id: int, fields: dict[str, Any]) -> N
         )
 
 
+@archived_guard("commission", "set_commission_status")
 def _set_commission_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "commissions", _get_commission(self, entry_id), status, reason, "commission")

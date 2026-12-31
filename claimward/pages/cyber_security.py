@@ -14,6 +14,7 @@ from ..store_cyber_security import (
     cyber_standing,
 )
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -33,9 +34,9 @@ def _select(name: str, label: str, choices: dict[str, str]) -> str:
 
 class CyberSecurityMixin(PageHost):
     def cyber_security_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_cyber_security(contract_id)
         totals = self.store.cyber_security_totals(contract_id)
         blocks = [self._cyber_block(row) for row in rows]
@@ -98,8 +99,6 @@ Source: World Bank SPD Small Works GCC 66.1
         return page("Cyber security measures", body)
 
     def _cyber_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>Measure {esc(row["reference"])} — {esc(row["party_name"])}</h2>
 <p>{esc(row["system_or_data"])} | {esc(row["description"])}<br>
@@ -113,11 +112,7 @@ Standing: <strong>{esc(cyber_standing(row))}</strong></p>
 <div><label>Description *</label><input name='description' required></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct stage</button></form>
-<form method='post' action='/cyber-security/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct stage</button></form>{entry_card_tail("cyber-security", row, [], "Cancel entry with reason", "Restore entry with reason")}"""
 
     def create_cyber_security(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

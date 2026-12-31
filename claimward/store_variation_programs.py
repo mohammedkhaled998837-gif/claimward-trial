@@ -19,6 +19,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import name_too_long
 from .store_register import (
@@ -103,6 +104,7 @@ def _get_variation_programs(self: Store, entry_id: int) -> dict[str, Any] | None
     return get_entry(self.conn, "variation_programs", entry_id)
 
 
+@archived_guard("contract", "create_variation_programs")
 def _create_variation_programs(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -128,6 +130,7 @@ def _create_variation_programs(self: Store, contract_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("variation_programs", "correct_variation_programs")
 def _correct_variation_programs(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_variation_programs(self, entry_id), "variation program")
@@ -143,6 +146,7 @@ def _correct_variation_programs(self: Store, entry_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("variation_programs", "set_variation_programs_status")
 def _set_variation_programs_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

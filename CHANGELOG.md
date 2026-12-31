@@ -5,6 +5,31 @@ All notable changes to Claimward are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-31
+
+### Changed
+
+- Cleanup only, no new feature. Register groups K-V merged onto the
+  shared register helpers: store list/get for 15 registers and the
+  repeated page opening and entry-card tail for 85 register pages,
+  each group compared against 0.2.0 with no differing register.
+  Create, correct, standing row, status change and money files were
+  not moved.
+- `claimward/web.py` imports the names it uses explicitly instead of
+  a star import, and `claimward/pages/backup.py` keeps its imports at
+  the top of the file. The global lock in `web.py` is unchanged.
+- The archived-contract protection in the store is now an explicit
+  decorator above each of the 677 protected functions instead of
+  being installed by `setattr` at import time; the protected list is
+  identical by name and type and each function still refuses an
+  archived contract.
+- Ten named `except Exception` clauses (price adjustment, claim
+  events, claim submission, measurement import, prolongation lines,
+  certified amount and the settings comparison) now name the decimal
+  arithmetic and calculation errors that actually arrive there. The
+  refusal and reply text is unchanged; the clauses in `web.py`,
+  `web_security.py`, `store.py` and the migrations stay as they were.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

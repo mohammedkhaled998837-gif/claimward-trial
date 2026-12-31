@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_tree_plantings import tree_plantings_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _METRIC_FIELDS = (
     "location",
@@ -40,9 +41,9 @@ def _metric_inputs() -> str:
 
 class TreePlantingsMixin(PageHost):
     def tree_plantings_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_tree_plantings(contract_id)
         totals = self.store.tree_plantings_totals(contract_id)
         blocks = [self._tree_plantings_block(row) for row in rows]
@@ -84,8 +85,6 @@ Source: World Bank SPD Small Works Appendix B(m)(vii)
         return page("Tree plantings", body)
 
     def _tree_plantings_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
 <p>Location: {esc(row["location"])}, Kind:
@@ -97,11 +96,7 @@ Standing: <strong>{esc(tree_plantings_standing(row))}</strong></p>
 {_metric_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct record</button></form>
-<form method='post' action='/tree-plantings/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct record</button></form>{entry_card_tail("tree-plantings", row, [], "Cancel entry with reason", "Restore entry with reason")}"""
 
     def create_tree_plantings(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

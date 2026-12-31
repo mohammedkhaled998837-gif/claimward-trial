@@ -29,6 +29,7 @@ from datetime import date, timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, reason_field, required_field
 from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
 from .store_register import get_entry, list_entries, update_entry
@@ -64,6 +65,7 @@ def _get_adjudicator_appointment(self: Store, appointment_id: int) -> dict[str, 
     return get_entry(self.conn, "adjudicator_appointments", appointment_id)
 
 
+@archived_guard("contract", "create_adjudicator_appointment")
 def _create_adjudicator_appointment(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         if not self.get_contract(contract_id):
@@ -111,6 +113,7 @@ def _standing_appointment(self: Store, appointment_id: int, verb: str) -> dict[s
     return row
 
 
+@archived_guard("adjudicator", "record_adjudicator_request")
 def _record_adjudicator_request(self: Store, appointment_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_appointment(self, appointment_id, "recording a request")
@@ -146,6 +149,7 @@ def _record_adjudicator_request(self: Store, appointment_id: int, fields: dict[s
         )
 
 
+@archived_guard("adjudicator", "withdraw_adjudicator_request")
 def _withdraw_adjudicator_request(self: Store, appointment_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_adjudicator_appointment(appointment_id)
@@ -169,6 +173,7 @@ def _withdraw_adjudicator_request(self: Store, appointment_id: int, fields: dict
         self.conn.commit()
 
 
+@archived_guard("adjudicator", "record_adjudicator_appointment")
 def _record_adjudicator_appointment(self: Store, appointment_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_appointment(self, appointment_id, "recording an appointment")
@@ -231,6 +236,7 @@ def _record_adjudicator_appointment(self: Store, appointment_id: int, fields: di
         )
 
 
+@archived_guard("adjudicator", "withdraw_adjudicator_appointment")
 def _withdraw_adjudicator_appointment(self: Store, appointment_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_adjudicator_appointment(appointment_id)
@@ -252,6 +258,7 @@ def _withdraw_adjudicator_appointment(self: Store, appointment_id: int, fields: 
         self.conn.commit()
 
 
+@archived_guard("adjudicator", "correct_adjudicator_appointment")
 def _correct_adjudicator_appointment(self: Store, appointment_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_adjudicator_appointment(appointment_id)
@@ -272,6 +279,7 @@ def _correct_adjudicator_appointment(self: Store, appointment_id: int, fields: d
         )
 
 
+@archived_guard("adjudicator", "set_adjudicator_appointment_status")
 def _set_adjudicator_appointment_status(self: Store, appointment_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_adjudicator_appointment(appointment_id)

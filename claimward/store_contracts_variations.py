@@ -15,6 +15,7 @@ from decimal import Decimal
 from typing import Any
 
 from .money import ZERO, fmt
+from .store_archive_guard import archived_guard
 from .store_host import StoreHost
 from .store_identity import identity_key, name_too_long, present, reason_too_long
 
@@ -142,6 +143,7 @@ class ContractsVariationsMixin(StoreHost):
             "line in the next claim) — nothing was recorded"
         )
 
+    @archived_guard("contract", "create_variation")
     def create_variation(
         self,
         contract_id: int,
@@ -295,6 +297,7 @@ class ContractsVariationsMixin(StoreHost):
         row = self.conn.execute("SELECT * FROM variations WHERE id=?", (vo_id,)).fetchone()
         return dict(row) if row else None
 
+    @archived_guard("variation", "apply_variation")
     def apply_variation(self, vo_id: int | None) -> None:
         """Apply an approved VO: new items appear, existing quantities and
         rates change.  Already-certified claims keep their frozen snapshot,
@@ -365,6 +368,7 @@ class ContractsVariationsMixin(StoreHost):
                     )
             self.conn.execute("UPDATE variations SET approved=1, applied=1, value=? WHERE id=?", (str(value), vo_id))
 
+    @archived_guard("variation", "approve_variation")
     def approve_variation(
         self,
         vo_id: int,

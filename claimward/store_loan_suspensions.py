@@ -31,6 +31,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
 from .store_identity import identity_key
 from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
@@ -108,6 +109,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_loan_suspension(self, entry_id), "loan suspension")
 
 
+@archived_guard("contract", "create_loan_suspension")
 def _create_loan_suspension(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -142,6 +144,7 @@ def _create_loan_suspension(self: Store, contract_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("loan_suspension", "notify_loan_suspension")
 def _notify_loan_suspension(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -170,6 +173,7 @@ def _notify_loan_suspension(self: Store, entry_id: int, fields: dict[str, Any]) 
         update_entry(self.conn, "loan_suspensions", ("notified_date", "history"), (notified, history), entry_id)
 
 
+@archived_guard("loan_suspension", "record_loan_suspension_sums")
 def _record_loan_suspension_sums(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -217,6 +221,7 @@ def _record_loan_suspension_sums(self: Store, entry_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("loan_suspension", "termination_notice_loan_suspension")
 def _termination_notice_loan_suspension(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -242,6 +247,7 @@ def _termination_notice_loan_suspension(self: Store, entry_id: int, fields: dict
         update_entry(self.conn, "loan_suspensions", ("notice_date", "history"), (notice, history), entry_id)
 
 
+@archived_guard("loan_suspension", "withdraw_loan_suspension_fact")
 def _withdraw_loan_suspension_fact(self: Store, entry_id: int, fact: str, reason: str) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -270,6 +276,7 @@ def _withdraw_loan_suspension_fact(self: Store, entry_id: int, fact: str, reason
         self.conn.commit()
 
 
+@archived_guard("loan_suspension", "correct_loan_suspension")
 def _correct_loan_suspension(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -279,6 +286,7 @@ def _correct_loan_suspension(self: Store, entry_id: int, fields: dict[str, Any])
         update_entry(self.conn, "loan_suspensions", ("description", "history"), (description, history), entry_id)
 
 
+@archived_guard("loan_suspension", "set_loan_suspension_status")
 def _set_loan_suspension_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

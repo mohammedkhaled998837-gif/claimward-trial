@@ -14,6 +14,7 @@ from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
+from .store_archive_guard import archived_guard
 from .store_claim_deductions import ClaimDeductionsMixin
 from .store_claim_status import ClaimStatusMixin
 from .store_contracts import name_too_long, reason_too_long
@@ -22,6 +23,7 @@ from .store_identity import present
 
 
 class ClaimsMixin(ClaimStatusMixin, ClaimDeductionsMixin, StoreHost):
+    @archived_guard("contract", "create_claim")
     def create_claim(
         self,
         contract_id: int,
@@ -237,6 +239,7 @@ class ClaimsMixin(ClaimStatusMixin, ClaimDeductionsMixin, StoreHost):
                 (claim_id, item_id, str(qty)),
             )
 
+    @archived_guard("claim", "update_claim_quantities")
     def update_claim_quantities(
         self,
         claim_id: int,
@@ -274,6 +277,7 @@ class ClaimsMixin(ClaimStatusMixin, ClaimDeductionsMixin, StoreHost):
                 acceleration_days_paid=acceleration_days_paid,
             )
 
+    @archived_guard("claim", "apply_measurement_import")
     def apply_measurement_import(
         self,
         claim_id: int,

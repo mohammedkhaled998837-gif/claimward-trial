@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import json
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from .domain import from_jsonable
 from .money import ZERO
+from .store_archive_guard import archived_guard
 from .store_contracts import CONTRACT_TERMS_SETTINGS, contract_name_errors, identity_key
 from .store_identity import CONTRACT_COLUMNS
 from .store_undo_claims import (
@@ -63,6 +64,7 @@ def _file_already_imported(self: Store, contract_id: int, kind: str, sha256: str
     return dict(row) if row else None
 
 
+@archived_guard("contract", "record_imported_file")
 def _record_imported_file(
     self: Store, contract_id: int, kind: str, sha256: str, filename: str, claim_id: int | None = None
 ) -> None:
@@ -73,6 +75,7 @@ def _record_imported_file(
         )
 
 
+@archived_guard("contract", "forget_imported_file")
 def _forget_imported_file(self: Store, contract_id: int, kind: str, sha256: str) -> None:
     with self.conn:
         self.conn.execute(
@@ -113,7 +116,7 @@ def _same_setting(old: object, new: object) -> bool:
         return True
     try:
         return Decimal(old_text) == Decimal(new_text)
-    except Exception:
+    except InvalidOperation:
         return False
 
 
@@ -122,6 +125,7 @@ def _same_setting(old: object, new: object) -> bool:
 CONTRACT_SETTINGS_COLUMNS = frozenset(CONTRACT_COLUMNS)
 
 
+@archived_guard("contract", "update_contract_settings")
 def _update_contract_settings(self: Store, contract_id: int, fields: dict[str, Any]) -> None:
     fields = dict(fields)
     confirm_currency = str(fields.pop("confirm_currency_change", "") or "") == "1"
@@ -203,6 +207,7 @@ def _update_contract_settings(self: Store, contract_id: int, fields: dict[str, A
         self.conn.execute(f"UPDATE contracts SET {assignments} WHERE id=?", (*values, contract_id))
 
 
+@archived_guard("contract", "delete_boq_items")
 def _delete_boq_items(self: Store, contract_id: int) -> bool:
     """Reverse a BOQ import.  Refuses when claims/variations use items."""
     claims = self.conn.execute("SELECT COUNT(*) AS n FROM claims WHERE contract_id=?", (contract_id,)).fetchone()["n"]
@@ -217,6 +222,7 @@ def _delete_boq_items(self: Store, contract_id: int) -> bool:
     return True
 
 
+@archived_guard("contract", "delete_item")
 def _delete_item(self: Store, contract_id: int, item_id: int) -> bool:
     item = self.conn.execute("SELECT id FROM items WHERE id=? AND contract_id=?", (item_id, contract_id)).fetchone()
     if not item:

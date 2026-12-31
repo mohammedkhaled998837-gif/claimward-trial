@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import ZERO
+from .store_archive_guard import archived_guard
 from .store_identity import reason_too_long
 
 if TYPE_CHECKING:
@@ -131,6 +132,7 @@ def bond_alerts(
     return out, totals
 
 
+@archived_guard("contract", "set_bond_deadline")
 def _set_bond_deadline(self: Store, contract_id: int, fields: dict[str, Any]) -> None:
     kind = str(fields.get("kind") or "").strip()
     if kind not in _TABLES:

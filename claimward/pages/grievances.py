@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_grievances import ENTRY_FIELDS, MECHANISM_BASES, RAISED_BY, grievance_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -16,9 +17,9 @@ def _options(choices: dict[str, str]) -> str:
 
 class GrievancesMixin(PageHost):
     def grievances_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_grievances(contract_id)
         totals = self.store.grievance_totals(contract_id)
         blocks = [self._grievance_block(row) for row in rows]
@@ -85,8 +86,6 @@ Source: World Bank SPD Small Works GCC 9.4.19
         return page("Personnel grievances", body)
 
     def _grievance_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>Grievance {esc(row["reference"])} — {esc(row["concern"])}</h2>
 <p>Raised by: {esc(RAISED_BY[row["raised_by"]])} |
@@ -102,11 +101,7 @@ Standing: <strong>{esc(grievance_standing(row))}</strong></p>
 <div><label>Outcome</label><input name='outcome'></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct feedback</button></form>
-<form method='post' action='/grievances/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct feedback</button></form>{entry_card_tail("grievances", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_grievance(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

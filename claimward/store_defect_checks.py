@@ -17,9 +17,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key
-from .store_register import insert_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -43,20 +44,14 @@ ENTRY_FIELDS = (
 
 
 def _list_defect_checks(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM defect_checks WHERE contract_id=? ORDER BY check_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "defect_checks", contract_id, "check_date")
 
 
 def _get_defect_check(self: Store, check_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM defect_checks WHERE id=?", (check_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "defect_checks", check_id)
 
 
+@archived_guard("contract", "create_defect_check")
 def _create_defect_check(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -93,6 +88,7 @@ def _create_defect_check(self: Store, contract_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("defect_check", "record_defect_check_outcome")
 def _record_defect_check_outcome(self: Store, check_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_defect_check(self, check_id)
@@ -135,6 +131,7 @@ def _record_defect_check_outcome(self: Store, check_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("defect_check", "withdraw_defect_check_outcome")
 def _withdraw_defect_check_outcome(self: Store, check_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_defect_check(self, check_id)
@@ -155,6 +152,7 @@ def _withdraw_defect_check_outcome(self: Store, check_id: int, reason: str) -> N
         self.conn.commit()
 
 
+@archived_guard("defect_check", "set_defect_check_status")
 def _set_defect_check_status(self: Store, check_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_defect_check(self, check_id)

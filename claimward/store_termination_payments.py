@@ -29,6 +29,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
@@ -128,6 +129,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_termination_payment(self, entry_id), "termination payment")
 
 
+@archived_guard("contract", "create_termination_payment")
 def _create_termination_payment(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -209,6 +211,7 @@ def _create_termination_payment(self: Store, contract_id: int, fields: dict[str,
         )
 
 
+@archived_guard("termination_payment", "correct_termination_payment")
 def _correct_termination_payment(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -218,6 +221,7 @@ def _correct_termination_payment(self: Store, entry_id: int, fields: dict[str, A
         update_entry(self.conn, "termination_payments", ("description", "history"), (description, history), entry_id)
 
 
+@archived_guard("termination_payment", "set_termination_payment_status")
 def _set_termination_payment_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

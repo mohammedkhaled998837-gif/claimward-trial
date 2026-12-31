@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_vehicle_condition import ENTRY_FIELDS, vehicle_condition_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _CORRECT_FIELDS = ENTRY_FIELDS[2:]
@@ -29,9 +30,9 @@ def _condition_inputs() -> str:
 
 class VehicleConditionMixin(PageHost):
     def vehicle_condition_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_vehicle_condition(contract_id)
         totals = self.store.vehicle_condition_totals(contract_id)
         blocks = [self._vehicle_condition_block(row) for row in rows]
@@ -77,8 +78,6 @@ needed to improve safety and/or environmental performance
         return page("Vehicle/equipment condition", body)
 
     def _vehicle_condition_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Reporting period: {esc(row["reporting_period"])}<br>
@@ -89,11 +88,7 @@ Standing: <strong>{esc(vehicle_condition_standing(row))}</strong></p>
 {_condition_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct condition</button></form>
-<form method='post' action='/vehicle-condition/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct condition</button></form>{entry_card_tail("vehicle-condition", row, [], "Cancel entry with reason", "Restore entry with reason")}"""
 
     def create_vehicle_condition(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

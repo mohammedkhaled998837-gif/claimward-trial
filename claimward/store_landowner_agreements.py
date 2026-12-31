@@ -24,6 +24,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_register import (
     get_entry,
@@ -124,6 +125,7 @@ def _get_landowner_agreement(self: Store, entry_id: int) -> dict[str, Any] | Non
     return get_entry(self.conn, "landowner_agreements", entry_id)
 
 
+@archived_guard("contract", "create_landowner_agreement")
 def _create_landowner_agreement(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -152,6 +154,7 @@ def _create_landowner_agreement(self: Store, contract_id: int, fields: dict[str,
         )
 
 
+@archived_guard("landowner_agreement", "correct_landowner_agreement")
 def _correct_landowner_agreement(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_landowner_agreement(self, entry_id), "landowner agreement")
@@ -167,6 +170,7 @@ def _correct_landowner_agreement(self: Store, entry_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("landowner_agreement", "set_landowner_agreement_status")
 def _set_landowner_agreement_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

@@ -35,6 +35,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
@@ -79,6 +80,7 @@ def _get_supplier(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "suppliers", entry_id)
 
 
+@archived_guard("contract", "create_supplier")
 def _create_supplier(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -109,6 +111,7 @@ def _create_supplier(self: Store, contract_id: int, fields: dict[str, Any]) -> i
         )
 
 
+@archived_guard("supplier", "require_supplier_remedy")
 def _require_supplier_remedy(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_supplier(self, entry_id), "supplier")
@@ -141,6 +144,7 @@ def _outcome_row(self: Store, entry_id: int, fact: str) -> dict[str, Any]:
     return row
 
 
+@archived_guard("supplier", "record_supplier_remedied")
 def _record_supplier_remedied(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _outcome_row(self, entry_id, "the remedy")
@@ -169,6 +173,7 @@ def _record_supplier_remedied(self: Store, entry_id: int, fields: dict[str, Any]
         update_entry(self.conn, "suppliers", ("remedied_date", "history"), (remedied, history), entry_id)
 
 
+@archived_guard("supplier", "record_supplier_substitution")
 def _record_supplier_substitution(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _outcome_row(self, entry_id, "substitution")
@@ -207,6 +212,7 @@ def _record_supplier_substitution(self: Store, entry_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("supplier", "withdraw_supplier_fact")
 def _withdraw_supplier_fact(self: Store, entry_id: int, fact: str, reason: str) -> None:
     with self.immediate():
         row = _get_supplier(self, entry_id)
@@ -262,6 +268,7 @@ def _withdraw_supplier_fact(self: Store, entry_id: int, fact: str, reason: str) 
         self.conn.commit()
 
 
+@archived_guard("supplier", "correct_supplier")
 def _correct_supplier(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_supplier(self, entry_id), "supplier")
@@ -278,6 +285,7 @@ def _correct_supplier(self: Store, entry_id: int, fields: dict[str, Any]) -> Non
         self.conn.commit()
 
 
+@archived_guard("supplier", "set_supplier_status")
 def _set_supplier_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "suppliers", _get_supplier(self, entry_id), status, reason, "supplier")

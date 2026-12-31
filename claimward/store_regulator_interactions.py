@@ -23,6 +23,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import name_too_long
 from .store_register import (
@@ -136,6 +137,7 @@ def _get_regulator_interaction(self: Store, entry_id: int) -> dict[str, Any] | N
     return get_entry(self.conn, "regulator_interactions", entry_id)
 
 
+@archived_guard("contract", "create_regulator_interaction")
 def _create_regulator_interaction(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -166,6 +168,7 @@ def _create_regulator_interaction(self: Store, contract_id: int, fields: dict[st
         )
 
 
+@archived_guard("regulator_interaction", "correct_regulator_interaction")
 def _correct_regulator_interaction(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_regulator_interaction(self, entry_id), "regulator interaction")
@@ -185,6 +188,7 @@ def _correct_regulator_interaction(self: Store, entry_id: int, fields: dict[str,
         )
 
 
+@archived_guard("regulator_interaction", "set_regulator_interaction_status")
 def _set_regulator_interaction_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

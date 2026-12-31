@@ -8,22 +8,26 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .domain import to_jsonable
+from .store_archive_guard import archived_guard
 from .store_identity import reason_too_long
 
 if TYPE_CHECKING:
     from .store import Store
 
 
+@archived_guard("deduction", "delete_deduction")
 def _delete_deduction(self: Store, deduction_id: int) -> None:
     with self.conn:
         self.conn.execute("DELETE FROM deductions WHERE id=?", (deduction_id,))
 
 
+@archived_guard("sheet", "delete_measurement_sheet")
 def _delete_measurement_sheet(self: Store, sheet_id: int) -> None:
     with self.conn:
         self.conn.execute("DELETE FROM measurement_sheets WHERE id=?", (sheet_id,))
 
 
+@archived_guard("claim", "delete_claim")
 def _delete_claim(self: Store, claim_id: int) -> bool:
     """Cancel a draft claim (never a submitted/certified one)."""
     claim = self.get_claim(claim_id)
@@ -50,6 +54,7 @@ def _delete_claim(self: Store, claim_id: int) -> bool:
     return True
 
 
+@archived_guard("claim_dict", "create_corrected_claim")
 def _create_corrected_claim(self: Store, original: dict[str, Any], cum_quantities: Mapping[int, Decimal]) -> int | None:
     """Draft corrected version of a certified claim, original preserved."""
     with self.conn:
@@ -104,6 +109,7 @@ def _create_corrected_claim(self: Store, original: dict[str, Any], cum_quantitie
     return claim_id
 
 
+@archived_guard("claim", "supersede_claim")
 def _supersede_claim(
     self: Store, original_id: int, corrected_id: int, snapshot: dict[str, Any], certificate_date: str = ""
 ) -> None:
@@ -153,6 +159,7 @@ def _supersede_claim(
         )
 
 
+@archived_guard("claim", "return_claim_to_draft")
 def _return_claim_to_draft(self: Store, claim_id: int) -> None:
     with self.conn:
         self.conn.execute(
@@ -161,6 +168,7 @@ def _return_claim_to_draft(self: Store, claim_id: int) -> None:
         )
 
 
+@archived_guard("claim", "return_claim")
 def _return_claim(self: Store, claim_id: int, return_date: str, return_reason: str) -> bool:
     """Mark a submitted claim returned; its frozen claimed snapshot
     stays exactly as submitted and readable."""
@@ -178,6 +186,7 @@ def _return_claim(self: Store, claim_id: int, return_date: str, return_reason: s
     return True
 
 
+@archived_guard("claim", "undo_return_claim")
 def _undo_return_claim(self: Store, claim_id: int) -> bool:
     """Undo a return (recorded by mistake): back to submitted, but
     only while no rework version stands on it."""
@@ -194,6 +203,7 @@ def _undo_return_claim(self: Store, claim_id: int) -> bool:
     return True
 
 
+@archived_guard("claim_dict", "create_rework_claim")
 def _create_rework_claim(self: Store, original: dict[str, Any]) -> int | None:
     """Draft reworked version of a returned claim, same number and
     period; the returned version is preserved untouched."""

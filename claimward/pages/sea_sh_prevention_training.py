@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_sea_sh_prevention_training import sea_sh_prevention_training_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _METRIC_FIELDS = (
     "prevention_events",
@@ -37,9 +38,9 @@ def _metric_inputs() -> str:
 
 class SeaShPreventionTrainingMixin(PageHost):
     def sea_sh_prevention_training_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_sea_sh_prevention_training(contract_id)
         totals = self.store.sea_sh_prevention_training_totals(contract_id)
         blocks = [self._sea_sh_prevention_training_block(row) for row in rows]
@@ -88,8 +89,6 @@ Source: World Bank SPD Small Works Appendix B(i)(iv)
         return page("SEA/SH prevention training", body)
 
     def _sea_sh_prevention_training_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["reporting_period"])}</h2>
 <p>Events: {row["prevention_events"]}, Workers in period:
@@ -101,11 +100,7 @@ Standing: <strong>{esc(sea_sh_prevention_training_standing(row))}</strong></p>
 {_metric_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct record</button></form>
-<form method='post' action='/sea-sh-prevention-training/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct record</button></form>{entry_card_tail("sea-sh-prevention-training", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_sea_sh_prevention_training(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

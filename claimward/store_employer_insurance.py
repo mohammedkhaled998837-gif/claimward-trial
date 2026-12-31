@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import name_too_long
 from .store_insurance import EVENTS
@@ -147,6 +148,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_employer_insurance(self, entry_id), "employer insurance")
 
 
+@archived_guard("contract", "create_employer_insurance")
 def _create_employer_insurance(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -231,6 +233,7 @@ def _create_employer_insurance(self: Store, contract_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("employer_insurance", "correct_employer_insurance")
 def _correct_employer_insurance(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -249,6 +252,7 @@ def _correct_employer_insurance(self: Store, entry_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("employer_insurance", "set_employer_insurance_status")
 def _set_employer_insurance_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

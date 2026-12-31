@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_water_supply import ENTRY_FIELDS, WATER_KINDS, water_supply_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -24,9 +25,9 @@ def _options(choices: dict[str, str]) -> str:
 
 class WaterSupplyMixin(PageHost):
     def water_supply_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_water_supply(contract_id)
         totals = self.store.water_supply_totals(contract_id)
         blocks = [self._water_supply_block(row) for row in rows]
@@ -91,8 +92,6 @@ water for the use of the Contractor's Personnel, GCC 9.4.9.)</p>
         return page("Supply of water", body)
 
     def _water_supply_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>Supply point {esc(row["reference"])} — {esc(row["source"])}</h2>
 <p>Kind: {esc(WATER_KINDS[row["kind"]])} |
@@ -113,11 +112,7 @@ Standing: <strong>{esc(water_supply_standing(row))}</strong></p>
 <div><label>Unit</label><input name='unit'></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct supply state</button></form>
-<form method='post' action='/water-supply/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct supply state</button></form>{entry_card_tail("water-supply", row, [], "Cancel entry with reason", "Restore entry with reason")}"""
 
     def create_water_supply(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

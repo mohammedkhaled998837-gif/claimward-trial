@@ -26,6 +26,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, optional_date_field, reason_text, required_field, text_field
 from .store_identity import identity_key
 from .store_register import insert_entry, set_entry_status, standing_entry, update_entry
@@ -130,6 +131,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_frustration_event(self, entry_id), "frustration event")
 
 
+@archived_guard("contract", "create_frustration_event")
 def _create_frustration_event(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -219,6 +221,7 @@ def _create_frustration_event(self: Store, contract_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("frustration_event", "correct_frustration_event")
 def _correct_frustration_event(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -228,6 +231,7 @@ def _correct_frustration_event(self: Store, entry_id: int, fields: dict[str, Any
         update_entry(self.conn, "frustration_events", ("description", "history"), (description, history), entry_id)
 
 
+@archived_guard("frustration_event", "set_frustration_event_status")
 def _set_frustration_event_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

@@ -28,6 +28,7 @@ from decimal import Decimal
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import positive_decimal_field, reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -142,6 +143,7 @@ def _get_variation_rates(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "variation_rates", entry_id)
 
 
+@archived_guard("contract", "create_variation_rates")
 def _create_variation_rates(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -172,6 +174,7 @@ def _create_variation_rates(self: Store, contract_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("variation_rates", "correct_variation_rates")
 def _correct_variation_rates(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_variation_rates(self, entry_id), "variation rate")
@@ -200,6 +203,7 @@ def _correct_variation_rates(self: Store, entry_id: int, fields: dict[str, Any])
         self.conn.commit()
 
 
+@archived_guard("variation_rates", "set_variation_rates_status")
 def _set_variation_rates_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

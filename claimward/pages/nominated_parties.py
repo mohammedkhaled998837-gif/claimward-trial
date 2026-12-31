@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_nominated_parties import nominated_party_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = (
     "reference",
@@ -58,9 +59,9 @@ def _entry_inputs() -> str:
 
 class NominatedPartiesMixin(PageHost):
     def nominated_parties_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_nominated_parties(contract_id)
         totals = self.store.nominated_party_totals(contract_id)
         blocks = [self._nominated_party_block(row) for row in rows]
@@ -98,8 +99,6 @@ Source: World Bank SPD Small Works Appendix A footnote 2
         return page("Nominated party basis", body)
 
     def _nominated_party_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Recorded on: {esc(row["recorded_on"])}<br>
@@ -110,11 +109,7 @@ Standing: <strong>{esc(nominated_party_standing(row))}</strong></p>
 {_entry_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct nominated party</button></form>
-<form method='post' action='/nominated-parties/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct nominated party</button></form>{entry_card_tail("nominated-parties", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_nominated_party(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

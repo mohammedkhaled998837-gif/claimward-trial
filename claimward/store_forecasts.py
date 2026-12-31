@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 from .domain import from_jsonable
 from .importing_table import parse_date
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_identity import identity_key, name_too_long
 from .store_register import set_entry_status
 
@@ -120,6 +121,7 @@ def _current_cash_flow_forecast(self: Store, contract_id: int) -> dict[str, Any]
     return standing[-1] if standing else None
 
 
+@archived_guard("contract", "create_cash_flow_forecast")
 def _create_cash_flow_forecast(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference, forecast_date, currency, lines = _validated(fields)
@@ -152,6 +154,7 @@ def _create_cash_flow_forecast(self: Store, contract_id: int, fields: dict[str, 
         return forecast_id
 
 
+@archived_guard("forecast", "set_cash_flow_forecast_status")
 def _set_cash_flow_forecast_status(self: Store, forecast_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

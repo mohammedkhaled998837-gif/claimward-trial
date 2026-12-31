@@ -13,6 +13,7 @@ from ..store_variation_quotations import (
     variation_quotation_standing,
 )
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = (
     "reference",
@@ -59,9 +60,9 @@ def _quotation_inputs() -> str:
 
 class VariationQuotationsMixin(PageHost):
     def variation_quotations_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_variation_quotations(contract_id)
         totals = self.store.variation_quotation_totals(contract_id)
         blocks = [self._quotation_block(row) for row in rows]
@@ -126,8 +127,6 @@ Manager shall assess it, GCC 42.2.)</p>
         return page("Variation quotations", body)
 
     def _quotation_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["variation"])}</h2>
 <p>Request date: {esc(row["request_date"])}<br>
@@ -150,11 +149,7 @@ Standing: <strong>{esc(variation_quotation_standing(row))}</strong></p>
 {_quotation_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct states</button></form>
-<form method='post' action='/variation-quotations/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct states</button></form>{entry_card_tail("variation-quotations", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_variation_quotation(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

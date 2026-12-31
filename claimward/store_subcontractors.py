@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from .domain import from_jsonable
 from .money import ZERO
+from .store_archive_guard import archived_guard
 from .store_contracts import identity_key, name_too_long, reason_too_long
 from .store_identity import checked_reverse_date, future_date_error, present
 
@@ -34,6 +35,7 @@ def _written_text_errors(
     return errors
 
 
+@archived_guard("contract", "create_subcontract")
 def _create_subcontract(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     cols = [
         "code",
@@ -109,6 +111,7 @@ def _get_subcontract(self: Store, sub_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("subcontract", "add_sub_item")
 def _add_sub_item(self: Store, sub_id: int, fields: dict[str, Any]) -> int | None:
     text_errors = _written_text_errors(
         fields,
@@ -158,6 +161,7 @@ def _list_sub_items(self: Store, sub_id: int) -> list[dict[str, Any]]:
     ]
 
 
+@archived_guard("subcontract", "create_sub_claim")
 def _create_sub_claim(self: Store, sub_id: int, period_from: str, period_to: str) -> int | None:
     overlap = self.conn.execute(
         "SELECT number FROM sub_claims WHERE subcontract_id=? AND "
@@ -287,6 +291,7 @@ def _sub_due_date(self: Store, sub: dict[str, Any], claim: dict[str, Any]) -> st
     return (date.fromisoformat(base) + timedelta(days=int(Decimal(due_days)))).isoformat()
 
 
+@archived_guard("sub_claim", "set_sub_quantities")
 def _set_sub_quantities(self: Store, claim_id: int, quantities: Mapping[int, tuple[Decimal, str]]) -> None:
     sheet_errors = [e for e in (name_too_long("sheet reference", sheet) for _qty, sheet in quantities.values()) if e]
     if sheet_errors:
@@ -316,6 +321,7 @@ def _sub_claim_lines(self: Store, claim_id: int) -> list[dict[str, Any]]:
     ]
 
 
+@archived_guard("sub_claim", "add_sub_deduction")
 def _add_sub_deduction(self: Store, claim_id: int, fields: dict[str, Any]) -> int | None:
     text_errors = _written_text_errors(
         fields,
@@ -397,6 +403,7 @@ def _list_sub_deductions(self: Store, claim_id: int) -> list[dict[str, Any]]:
     ]
 
 
+@archived_guard("sub_deduction", "delete_sub_deduction")
 def _delete_sub_deduction(self: Store, deduction_id: int, reason: str = "") -> None:
     too_long = reason_too_long("deduction withdrawal reason", str(reason or "").strip())
     if too_long:
@@ -414,6 +421,7 @@ _SUB_CLAIM_STATUS_FIELDS = frozenset(
 )
 
 
+@archived_guard("sub_claim", "set_sub_claim_status")
 def _set_sub_claim_status(self: Store, claim_id: int, status: str, **fields: Any) -> None:
     unknown = sorted(set(fields) - _SUB_CLAIM_STATUS_FIELDS)
     if unknown:
@@ -431,6 +439,7 @@ def _set_sub_claim_status(self: Store, claim_id: int, status: str, **fields: Any
         self.conn.execute(f"UPDATE sub_claims SET {','.join(sets)} WHERE id=?", values)
 
 
+@archived_guard("sub_claim", "add_sub_payment")
 def _add_sub_payment(self: Store, claim_id: int, amount: Decimal, paid_date: str, reference: str) -> int | None:
     future = future_date_error(paid_date, "paid_date")
     if future:
@@ -485,6 +494,7 @@ def _list_sub_payments(self: Store, claim_id: int) -> list[dict[str, Any]]:
     ]
 
 
+@archived_guard("sub_payment", "reverse_sub_payment")
 def _reverse_sub_payment(self: Store, payment_id: int, reason: str, reversed_on: str = "") -> None:
     reason = str(reason or "").strip()
     if not reason:
@@ -537,17 +547,20 @@ def _sub_previous(self: Store, sub_id: int, before_number: int) -> dict[str, Dec
     return previous
 
 
+@archived_guard("subcontract", "delete_subcontract")
 def _delete_subcontract(self: Store, sub_id: int) -> None:
     with self.conn:
         self.conn.execute("DELETE FROM sub_items WHERE subcontract_id=?", (sub_id,))
         self.conn.execute("DELETE FROM subcontracts WHERE id=?", (sub_id,))
 
 
+@archived_guard("subcontract", "delete_sub_item")
 def _delete_sub_item(self: Store, sub_id: int, item_id: int) -> None:
     with self.conn:
         self.conn.execute("DELETE FROM sub_items WHERE id=? AND subcontract_id=?", (item_id, sub_id))
 
 
+@archived_guard("sub_claim", "supersede_sub_claim")
 def _supersede_sub_claim(self: Store, claim_id: int, reason: str) -> int | None:
     """Corrected version of a certified sub-claim, in one transaction.
 

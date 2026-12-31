@@ -6,7 +6,7 @@ from typing import Any
 
 from ..store_workers_organizations import ENTRY_FIELDS, LAW_STATES, workers_organizations_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
-from .register import incident_inputs
+from .register import entry_card_tail, incident_inputs, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _ARRANGEMENT_FIELDS = ("arrangement_state", "arrangement_date", "arrangement_detail", "not_influenced")
@@ -38,9 +38,9 @@ def _arrangement_inputs() -> str:
 
 class WorkersOrganizationsMixin(PageHost):
     def workers_organizations_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_workers_organizations(contract_id)
         totals = self.store.workers_organizations_totals(contract_id)
         blocks = [self._workers_organizations_block(row) for row in rows]
@@ -106,8 +106,6 @@ Source: World Bank SPD Small Works GCC 9.4.17
         return page("Workers' organizations", body)
 
     def _workers_organizations_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["organization_name"])}</h2>
 <p>{esc(row["personnel_group"])} | Law state: {esc(row["law_state"])}<br>
@@ -120,11 +118,7 @@ Standing: <strong>{esc(workers_organizations_standing(row))}</strong></p>
 {_arrangement_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct arrangement</button></form>
-<form method='post' action='/workers-organizations/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct arrangement</button></form>{entry_card_tail("workers-organizations", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_workers_organizations(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

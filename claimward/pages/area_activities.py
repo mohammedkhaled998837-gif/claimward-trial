@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_area_activities import ENTRY_FIELDS, area_activity_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _ACTIVITY_FIELDS = ENTRY_FIELDS[3:]
@@ -28,9 +29,9 @@ protection highlights</label>
 
 class AreaActivitiesMixin(PageHost):
     def area_activities_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_area_activities(contract_id)
         totals = self.store.area_activity_totals(contract_id)
         blocks = [self._area_activity_block(row) for row in rows]
@@ -75,8 +76,6 @@ social protection, Appendix B(d)(ii).)</p>
         return page("Area activities", body)
 
     def _area_activity_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["area"])}</h2>
 <p>Status: <strong>{esc(row["status"])}</strong><br>
@@ -86,11 +85,7 @@ Standing: <strong>{esc(area_activity_standing(row))}</strong></p>
 {_activity_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct activity state</button></form>
-<form method='post' action='/area-activities/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct activity state</button></form>{entry_card_tail("area-activities", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_area_activity(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

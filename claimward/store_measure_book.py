@@ -18,6 +18,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import required_field
 from .store_identity import identity_key, reason_too_long
 from .store_register import update_entry
@@ -94,6 +95,7 @@ def _get_measure_book(self: Store, entry_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_measure_book")
 def _create_measure_book(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -114,6 +116,7 @@ def _create_measure_book(self: Store, contract_id: int, fields: dict[str, Any]) 
         return cur.lastrowid
 
 
+@archived_guard("measure_book", "correct_measure_book")
 def _correct_measure_book(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_measure_book(self, entry_id)
@@ -138,6 +141,7 @@ def _correct_measure_book(self: Store, entry_id: int, fields: dict[str, Any]) ->
         self.conn.commit()
 
 
+@archived_guard("measure_book", "set_measure_book_status")
 def _set_measure_book_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_measure_book(self, entry_id)

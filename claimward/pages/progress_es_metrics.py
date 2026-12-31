@@ -12,6 +12,7 @@ from ..store_progress_es_metrics import (
     progress_es_metrics_standing,
 )
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -32,9 +33,9 @@ def _options(choices: dict[str, str]) -> str:
 
 class ProgressEsMetricsMixin(PageHost):
     def progress_es_metrics_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_progress_es_metrics(contract_id)
         totals = self.store.progress_es_metrics_totals(contract_id)
         blocks = [self._report_block(row) for row in rows]
@@ -102,8 +103,6 @@ Source: World Bank SPD Small Works GCC 30.4
         return page("Progress report ES metrics", body)
 
     def _report_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry with reason" if action_name == "cancel" else "Restore entry with reason"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["report_period"])}</h2>
 <p>{esc(ES_BASES.get(row["es_basis"], row["es_basis"]))}
@@ -136,11 +135,7 @@ Standing: <strong>{esc(progress_es_metrics_standing(row))}</strong></p>
 <input name='cyber_mitigation'></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct states</button></form>
-<form method='post' action='/progress-es-metrics/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct states</button></form>{entry_card_tail("progress-es-metrics", row, [], "Cancel entry with reason", "Restore entry with reason")}"""
 
     def create_progress_es_metrics(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

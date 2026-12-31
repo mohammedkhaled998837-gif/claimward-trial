@@ -16,6 +16,7 @@ from typing import Any
 
 from .domain import WITHHOLDING_KINDS
 from .money import ZERO
+from .store_archive_guard import archived_guard
 from .store_contracts import identity_key, name_too_long, reason_too_long
 from .store_host import StoreHost
 
@@ -47,6 +48,7 @@ class WithholdingsMixin(StoreHost):
                 released += Decimal(row["amount"])
         return withheld, released
 
+    @archived_guard("claim", "add_withholding")
     def add_withholding(
         self,
         claim_id: int,
@@ -124,6 +126,7 @@ class WithholdingsMixin(StoreHost):
             raise ValueError("this withholding does not belong to this claim's contract; nothing was changed")
         return claim, row
 
+    @archived_guard("claim", "withdraw_withholding")
     def withdraw_withholding(self, claim_id: int, withholding_id: int) -> None:
         """Undo a withholding before the claim it is held from certifies
         (including on a submitted corrected version of that claim)."""
@@ -138,6 +141,7 @@ class WithholdingsMixin(StoreHost):
         with self.conn:
             self.conn.execute("UPDATE withholdings SET status='withdrawn' WHERE id=?", (withholding_id,))
 
+    @archived_guard("claim", "release_withholding")
     def release_withholding(self, claim_id: int, withholding_id: int, release_note: str, release_date: str) -> None:
         """Credit a held withholding back in this (later) certificate."""
         claim, row = self._withholding_for_action(claim_id, withholding_id)
@@ -211,6 +215,7 @@ class WithholdingsMixin(StoreHost):
                     "the held money twice. Nothing was changed"
                 )
 
+    @archived_guard("claim", "undo_release_withholding")
     def undo_release_withholding(self, claim_id: int, withholding_id: int) -> None:
         claim, row = self._withholding_for_action(claim_id, withholding_id)
         if (

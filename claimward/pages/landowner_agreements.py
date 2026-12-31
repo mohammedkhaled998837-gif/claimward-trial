@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_landowner_agreements import ENTRY_FIELDS, landowner_agreement_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _AGREEMENT_FIELDS = ENTRY_FIELDS[3:]
@@ -27,9 +28,9 @@ def _agreement_inputs() -> str:
 
 class LandownerAgreementsMixin(PageHost):
     def landowner_agreements_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_landowner_agreements(contract_id)
         totals = self.store.landowner_agreement_totals(contract_id)
         blocks = [self._landowner_agreement_block(row) for row in rows]
@@ -73,8 +74,6 @@ submitted to resident engineer, Appendix B(d)(ii).)</p>
         return page("Landowner agreements", body)
 
     def _landowner_agreement_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["area"])}</h2>
 <p>Status: <strong>{esc(row["status"])}</strong><br>
@@ -84,11 +83,7 @@ Standing: <strong>{esc(landowner_agreement_standing(row))}</strong></p>
 {_agreement_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct agreement state</button></form>
-<form method='post' action='/landowner-agreements/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct agreement state</button></form>{entry_card_tail("landowner-agreements", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_landowner_agreement(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

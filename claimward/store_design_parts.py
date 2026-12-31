@@ -29,6 +29,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import (
@@ -147,6 +148,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_design_part(self, entry_id), "design part")
 
 
+@archived_guard("contract", "create_design_part")
 def _create_design_part(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -188,6 +190,7 @@ def _create_design_part(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("design_part", "correct_design_part")
 def _correct_design_part(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -207,6 +210,7 @@ def _correct_design_part(self: Store, entry_id: int, fields: dict[str, Any]) -> 
         )
 
 
+@archived_guard("design_part", "set_design_part_status")
 def _set_design_part_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "design_parts", _get_design_part(self, entry_id), status, reason, "design part")

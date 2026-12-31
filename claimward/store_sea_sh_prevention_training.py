@@ -28,6 +28,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, whole_field
 from .store_identity import reason_too_long
 from .store_register import (
@@ -140,6 +141,7 @@ _COLUMNS = (
 )
 
 
+@archived_guard("contract", "create_sea_sh_prevention_training")
 def _create_sea_sh_prevention_training(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -157,6 +159,7 @@ def _create_sea_sh_prevention_training(self: Store, contract_id: int, fields: di
         )
 
 
+@archived_guard("sea_sh_prevention_training", "correct_sea_sh_prevention_training")
 def _correct_sea_sh_prevention_training(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_sea_sh_prevention_training(self, entry_id), "SEA/SH prevention training")
@@ -171,6 +174,7 @@ def _correct_sea_sh_prevention_training(self: Store, entry_id: int, fields: dict
         update_metric_entry(self.conn, "sea_sh_prevention_training", _COLUMNS, metric, history, entry_id)
 
 
+@archived_guard("sea_sh_prevention_training", "set_sea_sh_prevention_training_status")
 def _set_sea_sh_prevention_training_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

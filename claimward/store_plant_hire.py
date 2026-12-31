@@ -16,6 +16,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import required_field
 from .store_identity import identity_key, reason_too_long
 from .store_register import update_entry
@@ -111,6 +112,7 @@ def _get_plant_hire(self: Store, entry_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_plant_hire")
 def _create_plant_hire(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -131,6 +133,7 @@ def _create_plant_hire(self: Store, contract_id: int, fields: dict[str, Any]) ->
         return cur.lastrowid
 
 
+@archived_guard("plant_hire", "correct_plant_hire")
 def _correct_plant_hire(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_plant_hire(self, entry_id)
@@ -156,6 +159,7 @@ def _correct_plant_hire(self: Store, entry_id: int, fields: dict[str, Any]) -> N
         self.conn.commit()
 
 
+@archived_guard("plant_hire", "set_plant_hire_status")
 def _set_plant_hire_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_plant_hire(self, entry_id)

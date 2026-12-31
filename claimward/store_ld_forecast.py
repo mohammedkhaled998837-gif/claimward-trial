@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 from .domain import delay_damages_cap, delay_damages_rate_per_day
 from .importing_table import parse_date
 from .money import ZERO
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_register import insert_entry, update_entry
 
@@ -110,6 +111,7 @@ def _check_reference_free(self: Store, contract_id: int, reference: str, exclude
             )
 
 
+@archived_guard("contract", "create_ld_forecast")
 def _create_ld_forecast(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -130,6 +132,7 @@ def _create_ld_forecast(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("ld_forecast", "correct_ld_forecast")
 def _correct_ld_forecast(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_ld_forecast(self, record_id)
@@ -143,6 +146,7 @@ def _correct_ld_forecast(self: Store, record_id: int, fields: dict[str, Any]) ->
         update_entry(self.conn, "ld_forecasts", ("forecast_date", "history"), (forecast_date, history), record_id)
 
 
+@archived_guard("ld_forecast", "set_ld_forecast_status")
 def _set_ld_forecast_status(self: Store, record_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_ld_forecast(self, record_id)

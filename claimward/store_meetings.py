@@ -37,9 +37,10 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_field, required_field
 from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
-from .store_register import insert_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -72,18 +73,11 @@ def _choice(fields: dict[str, Any], name: str, allowed: tuple[str, ...]) -> str:
 
 
 def _list_meetings(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM management_meetings WHERE contract_id=? ORDER BY meeting_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "management_meetings", contract_id, "meeting_date")
 
 
 def _get_meeting(self: Store, meeting_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM management_meetings WHERE id=?", (meeting_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "management_meetings", meeting_id)
 
 
 def _list_meeting_actions(self: Store, meeting_id: int) -> list[dict[str, Any]]:
@@ -97,10 +91,10 @@ def _list_meeting_actions(self: Store, meeting_id: int) -> list[dict[str, Any]]:
 
 
 def _get_meeting_action(self: Store, action_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM meeting_actions WHERE id=?", (action_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "meeting_actions", action_id)
 
 
+@archived_guard("contract", "create_meeting")
 def _create_meeting(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         if not self.get_contract(contract_id):
@@ -153,6 +147,7 @@ def _standing_meeting(self: Store, meeting_id: int, verb: str) -> dict[str, Any]
     return row
 
 
+@archived_guard("meeting", "record_meeting_record")
 def _record_meeting_record(self: Store, meeting_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_meeting(self, meeting_id, "recording the record copy")
@@ -173,6 +168,7 @@ def _record_meeting_record(self: Store, meeting_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("meeting", "withdraw_meeting_record")
 def _withdraw_meeting_record(self: Store, meeting_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_meeting(meeting_id)
@@ -189,6 +185,7 @@ def _withdraw_meeting_record(self: Store, meeting_id: int, fields: dict[str, Any
         self.conn.commit()
 
 
+@archived_guard("meeting", "correct_meeting")
 def _correct_meeting(self: Store, meeting_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_meeting(meeting_id)
@@ -203,6 +200,7 @@ def _correct_meeting(self: Store, meeting_id: int, fields: dict[str, Any]) -> No
         update_entry(self.conn, "management_meetings", ("business", "history"), (business, history), meeting_id)
 
 
+@archived_guard("meeting", "set_meeting_status")
 def _set_meeting_status(self: Store, meeting_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_meeting(meeting_id)
@@ -246,6 +244,7 @@ def _boq_link(self: Store, contract_id: int, fields: dict[str, Any]) -> str | No
     return str(match["code"])
 
 
+@archived_guard("meeting", "create_meeting_action")
 def _create_meeting_action(self: Store, meeting_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         meeting = _standing_meeting(self, meeting_id, "recording an action")
@@ -316,6 +315,7 @@ def _create_meeting_action(self: Store, meeting_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("meeting_action", "mark_meeting_action_done")
 def _mark_meeting_action_done(self: Store, action_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_meeting_action(action_id)
@@ -339,6 +339,7 @@ def _mark_meeting_action_done(self: Store, action_id: int, fields: dict[str, Any
         update_entry(self.conn, "meeting_actions", ("done_date", "history"), (done.isoformat(), history), action_id)
 
 
+@archived_guard("meeting_action", "withdraw_meeting_action_done")
 def _withdraw_meeting_action_done(self: Store, action_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_meeting_action(action_id)
@@ -355,6 +356,7 @@ def _withdraw_meeting_action_done(self: Store, action_id: int, fields: dict[str,
         self.conn.commit()
 
 
+@archived_guard("meeting_action", "set_meeting_action_status")
 def _set_meeting_action_status(self: Store, action_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_meeting_action(action_id)
@@ -375,6 +377,7 @@ def _set_meeting_action_status(self: Store, action_id: int, status: str, reason:
         update_entry(self.conn, "meeting_actions", ("status", "history"), (status, history), action_id)
 
 
+@archived_guard("meeting_action", "correct_meeting_action")
 def _correct_meeting_action(self: Store, action_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = self.get_meeting_action(action_id)

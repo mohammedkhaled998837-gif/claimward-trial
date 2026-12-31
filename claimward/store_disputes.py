@@ -31,6 +31,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import get_entry, insert_entry, list_entries, update_entry
@@ -107,6 +108,7 @@ def _standing_row(self: Store, dispute_id: int) -> dict[str, Any]:
     return row
 
 
+@archived_guard("contract", "create_dispute")
 def _create_dispute(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -137,6 +139,7 @@ def _create_dispute(self: Store, contract_id: int, fields: dict[str, Any]) -> in
         )
 
 
+@archived_guard("dispute", "record_dispute_referral")
 def _record_dispute_referral(self: Store, dispute_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, dispute_id)
@@ -159,6 +162,7 @@ def _record_dispute_referral(self: Store, dispute_id: int, fields: dict[str, Any
         update_entry(self.conn, "disputes", ("referral_date", "history"), (referral, history), dispute_id)
 
 
+@archived_guard("dispute", "record_dispute_decision")
 def _record_dispute_decision(self: Store, dispute_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, dispute_id)
@@ -197,6 +201,7 @@ def _record_dispute_decision(self: Store, dispute_id: int, fields: dict[str, Any
         )
 
 
+@archived_guard("dispute", "record_dispute_arbitration")
 def _record_dispute_arbitration(self: Store, dispute_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, dispute_id)
@@ -235,6 +240,7 @@ def _record_dispute_arbitration(self: Store, dispute_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("dispute", "record_dispute_cost")
 def _record_dispute_cost(self: Store, dispute_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, dispute_id)
@@ -278,6 +284,7 @@ _WITHDRAWABLE = {
 }
 
 
+@archived_guard("dispute", "withdraw_dispute_fact")
 def _withdraw_dispute_fact(self: Store, dispute_id: int, fact: str, reason: str) -> None:
     columns, label = _WITHDRAWABLE[fact]
     with self.immediate():
@@ -309,6 +316,7 @@ def _withdraw_dispute_fact(self: Store, dispute_id: int, fact: str, reason: str)
         self.conn.commit()
 
 
+@archived_guard("dispute", "set_dispute_status")
 def _set_dispute_status(self: Store, dispute_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_dispute(self, dispute_id)

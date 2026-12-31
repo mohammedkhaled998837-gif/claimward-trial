@@ -13,6 +13,7 @@ from ..store_incident_notifications import (
     notification_standing,
 )
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -33,9 +34,9 @@ def _date_inputs() -> str:
 
 class IncidentNotificationsMixin(PageHost):
     def incident_notifications_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         as_of = str(query.get("as_of") or "").strip()
         rows = self.store.list_incident_notifications(contract_id)
         totals = self.store.incident_notification_totals(contract_id)
@@ -118,8 +119,6 @@ likely to have a significant adverse effect...)</p>
         return page("Incident & allegation notifications", body)
 
     def _notification_block(self, row: dict[str, Any], as_of: str) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         sea = ""
         if row["category"] == "sea_sh":
             sea = (
@@ -141,11 +140,7 @@ Standing: <strong>{esc(notification_standing(row, as_of))}</strong>{sea}</p>
 {_date_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct dates</button></form>
-<form method='post' action='/incident-notifications/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct dates</button></form>{entry_card_tail("incident-notifications", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_incident_notification(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

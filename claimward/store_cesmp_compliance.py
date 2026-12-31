@@ -22,6 +22,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import COMPLIANCE_FIELDS, blank_field, compliance_entry, reason_text, required_field, text_field
 from .store_register import (
     correct_compliance_entry,
@@ -86,6 +87,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_cesmp_compliance(self, entry_id), "C-ESMP/ESIP compliance")
 
 
+@archived_guard("contract", "create_cesmp_compliance")
 def _create_cesmp_compliance(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -105,6 +107,7 @@ def _create_cesmp_compliance(self: Store, contract_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("cesmp_compliance", "correct_cesmp_compliance")
 def _correct_cesmp_compliance(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         correct_compliance_entry(
@@ -112,6 +115,7 @@ def _correct_cesmp_compliance(self: Store, entry_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("cesmp_compliance", "set_cesmp_compliance_status")
 def _set_cesmp_compliance_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

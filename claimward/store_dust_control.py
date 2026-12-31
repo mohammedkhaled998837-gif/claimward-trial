@@ -35,6 +35,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, reason_text, required_field, text_field, whole_field
 from .store_register import (
     get_entry,
@@ -190,6 +191,7 @@ _COLUMNS = (
 )
 
 
+@archived_guard("contract", "create_dust_control")
 def _create_dust_control(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -208,6 +210,7 @@ def _create_dust_control(self: Store, contract_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("dust_control", "correct_dust_control")
 def _correct_dust_control(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -225,6 +228,7 @@ def _correct_dust_control(self: Store, entry_id: int, fields: dict[str, Any]) ->
         update_metric_entry(self.conn, "dust_control", _COLUMNS, metric, history, entry_id)
 
 
+@archived_guard("dust_control", "set_dust_control_status")
 def _set_dust_control_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "dust_control", _get_dust_control(self, entry_id), status, reason, "dust control")

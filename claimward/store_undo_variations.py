@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from .money import ZERO
+from .store_archive_guard import archived_guard
 from .store_contracts import variation_line_value
 from .store_identity import name_too_long, present, reason_too_long
 
@@ -65,6 +66,7 @@ def _claims_standing_on_vo(self: Store, vo: dict[str, Any], lines: Sequence[dict
     return standing
 
 
+@archived_guard("variation", "withdraw_variation")
 def _withdraw_variation(self: Store, vo_id: int, reason: str = "") -> bool:
     """Withdraw a VO, reversing its effect on the item list but keeping
     the record visible as superseded with its lines, value and reason.
@@ -150,6 +152,7 @@ def _withdraw_variation(self: Store, vo_id: int, reason: str = "") -> bool:
     return True
 
 
+@archived_guard("variation", "update_variation")
 def _update_variation(self: Store, vo_id: int, title: str, approval_date: str, approval_ref: str) -> None:
     text_errors = [
         e
@@ -175,6 +178,7 @@ def _update_variation(self: Store, vo_id: int, title: str, approval_date: str, a
         )
 
 
+@archived_guard("variation", "amend_variation")
 def _amend_variation(
     self: Store,
     vo_id: int,

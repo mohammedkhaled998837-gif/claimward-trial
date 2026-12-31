@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from .domain import from_jsonable
 from .money import ZERO, fmt
+from .store_archive_guard import archived_guard
 from .store_contracts import identity_key, name_too_long, reason_too_long
 from .store_identity import checked_reverse_date, future_date_error, present
 
@@ -154,6 +155,7 @@ def _before_certificate_refusal(self: Store, claim: dict[str, Any], date_paid: s
     return None
 
 
+@archived_guard("contract", "record_payment")
 def _record_payment(
     self: Store,
     contract_id: int,
@@ -284,6 +286,7 @@ def _list_payments(self: Store, contract_id: int) -> list[dict[str, Any]]:
     return out
 
 
+@archived_guard("payment", "reverse_payment")
 def _reverse_payment(self: Store, payment_id: int, reason: str, reversed_on: str = "") -> None:
     if not (reason or "").strip():
         raise ValueError("reverse reason is required; nothing changed")
@@ -304,6 +307,7 @@ def _reverse_payment(self: Store, payment_id: int, reason: str, reversed_on: str
     self.audit(row["contract_id"], "payment reversed", f"{row['reference']}: {reason.strip()}")
 
 
+@archived_guard("payment", "correct_allocation")
 def _correct_allocation(self: Store, payment_id: int, allocations: Iterable[tuple[int, Decimal]], reason: str) -> None:
     if not (reason or "").strip():
         raise ValueError("correction reason is required; nothing changed")

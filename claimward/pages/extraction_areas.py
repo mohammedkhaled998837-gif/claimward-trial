@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_extraction_areas import ENTRY_FIELDS, extraction_area_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _CORRECT_FIELDS = ENTRY_FIELDS[2:]
@@ -38,9 +39,9 @@ def _area_inputs() -> str:
 
 class ExtractionAreasMixin(PageHost):
     def extraction_areas_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_extraction_areas(contract_id)
         totals = self.store.extraction_areas_totals(contract_id)
         blocks = [self._extraction_area_block(row) for row in rows]
@@ -89,8 +90,6 @@ Appendix B(m)(iii).)</p>
         return page("Quarries, borrow/spoil areas, plants", body)
 
     def _extraction_area_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Reporting period: {esc(row["reporting_period"])}<br>
@@ -101,11 +100,7 @@ Standing: <strong>{esc(extraction_area_standing(row))}</strong></p>
 {_area_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct area</button></form>
-<form method='post' action='/extraction-areas/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct area</button></form>{entry_card_tail("extraction-areas", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_extraction_area(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_road_safety import ENTRY_FIELDS, INCIDENT_FORMS, road_safety_standing
 from .common import Form, PageHost, Response, _first, _incident_fields, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 
@@ -22,9 +23,9 @@ _CORRECT_FIELDS = (
 
 class RoadSafetyMixin(PageHost):
     def road_safety_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_road_safety(contract_id)
         totals = self.store.road_safety_totals(contract_id)
         blocks = [self._road_safety_block(row) for row in rows]
@@ -95,8 +96,6 @@ Source: World Bank SPD Small Works GCC 9.3
         return page("Road safety", body)
 
     def _road_safety_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>Use {esc(row["reference"])} — {esc(row["equipment"])}</h2>
 <p>{esc(row["road_place"])} | Third parties:
@@ -125,11 +124,7 @@ Standing: <strong>{esc(road_safety_standing(row))}</strong></p>
 <div><label>Resolution measure</label><input name='resolution_measure'></div>
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct monitoring and resolution</button></form>
-<form method='post' action='/road-safety/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct monitoring and resolution</button></form>{entry_card_tail("road-safety", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_road_safety(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

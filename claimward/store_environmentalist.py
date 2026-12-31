@@ -33,6 +33,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, text_field, whole_field
 from .store_identity import reason_too_long
 from .store_register import (
@@ -139,6 +140,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_environmentalist(self, entry_id), "environmentalist")
 
 
+@archived_guard("contract", "create_environmentalist")
 def _create_environmentalist(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -165,6 +167,7 @@ def _create_environmentalist(self: Store, contract_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("environmentalist", "correct_environmentalist")
 def _correct_environmentalist(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -183,6 +186,7 @@ def _correct_environmentalist(self: Store, entry_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("environmentalist", "set_environmentalist_status")
 def _set_environmentalist_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

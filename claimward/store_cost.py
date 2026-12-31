@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 from .domain import from_jsonable
 from .importing_table import parse_date
 from .money import ZERO, Rounding, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_identity import identity_key, name_too_long
 from .store_register import insert_entry, set_entry_status
 
@@ -100,6 +101,7 @@ def _current_cost_position(self: Store, contract_id: int) -> dict[str, Any] | No
     return standing[-1] if standing else None
 
 
+@archived_guard("contract", "create_cost_position")
 def _create_cost_position(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference, as_of_date, currency, amounts = _validated(fields)
@@ -129,6 +131,7 @@ def _create_cost_position(self: Store, contract_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("cost_position", "set_cost_position_status")
 def _set_cost_position_status(self: Store, position_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

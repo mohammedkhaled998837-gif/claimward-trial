@@ -22,6 +22,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import name_too_long
 from .store_register import (
@@ -126,6 +127,7 @@ def _get_insurance_alteration(self: Store, entry_id: int) -> dict[str, Any] | No
     return get_entry(self.conn, "insurance_alterations", entry_id)
 
 
+@archived_guard("contract", "create_insurance_alteration")
 def _create_insurance_alteration(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -153,6 +155,7 @@ def _create_insurance_alteration(self: Store, contract_id: int, fields: dict[str
         )
 
 
+@archived_guard("insurance_alteration", "correct_insurance_alteration")
 def _correct_insurance_alteration(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_insurance_alteration(self, entry_id), "insurance alteration")
@@ -168,6 +171,7 @@ def _correct_insurance_alteration(self: Store, entry_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("insurance_alteration", "set_insurance_alteration_status")
 def _set_insurance_alteration_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

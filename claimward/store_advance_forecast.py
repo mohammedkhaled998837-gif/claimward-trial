@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any
 
 from .domain import advance_total, from_jsonable
 from .money import ZERO, Rounding, parse_decimal, pct_of
+from .store_archive_guard import archived_guard
 from .store_fields import expected_date_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import insert_entry
@@ -114,6 +115,7 @@ def _get_advance_forecast(self: Store, record_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_advance_forecast")
 def _create_advance_forecast(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -145,6 +147,7 @@ def _create_advance_forecast(self: Store, contract_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("advance_forecast", "correct_advance_forecast")
 def _correct_advance_forecast(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_advance_forecast(self, record_id)
@@ -179,6 +182,7 @@ def _correct_advance_forecast(self: Store, record_id: int, fields: dict[str, Any
         self.conn.commit()
 
 
+@archived_guard("advance_forecast", "set_advance_forecast_status")
 def _set_advance_forecast_status(self: Store, record_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_advance_forecast(self, record_id)

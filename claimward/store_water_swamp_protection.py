@@ -21,6 +21,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -99,6 +100,7 @@ _COLUMNS = (
 )
 
 
+@archived_guard("contract", "create_water_swamp_protection")
 def _create_water_swamp_protection(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -111,6 +113,7 @@ def _create_water_swamp_protection(self: Store, contract_id: int, fields: dict[s
         )
 
 
+@archived_guard("water_swamp_protection", "correct_water_swamp_protection")
 def _correct_water_swamp_protection(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_water_swamp_protection(self, entry_id), "water/swamp protection")
@@ -124,6 +127,7 @@ def _correct_water_swamp_protection(self: Store, entry_id: int, fields: dict[str
         update_metric_entry(self.conn, "water_swamp_protection", _COLUMNS, metric, history, entry_id)
 
 
+@archived_guard("water_swamp_protection", "set_water_swamp_protection_status")
 def _set_water_swamp_protection_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

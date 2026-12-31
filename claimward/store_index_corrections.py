@@ -23,6 +23,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import name_too_long
 from .store_register import insert_entry, refuse_duplicate_reference, set_entry_status, update_entry
@@ -172,6 +173,7 @@ def _get_index_correction(self: Store, entry_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_index_correction")
 def _create_index_correction(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -215,6 +217,7 @@ def _create_index_correction(self: Store, contract_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("index_correction", "correct_index_correction")
 def _correct_index_correction(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_index_correction(self, entry_id)
@@ -240,6 +243,7 @@ def _correct_index_correction(self: Store, entry_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("index_correction", "set_index_correction_status")
 def _set_index_correction_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

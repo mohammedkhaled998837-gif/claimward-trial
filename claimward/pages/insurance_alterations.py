@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_insurance_alterations import ENTRY_FIELDS, insurance_alteration_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _APPROVAL_FIELDS = ENTRY_FIELDS[4:]
@@ -28,9 +29,9 @@ def _approval_inputs() -> str:
 
 class InsuranceAlterationsMixin(PageHost):
     def insurance_alterations_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_insurance_alterations(contract_id)
         totals = self.store.insurance_alteration_totals(contract_id)
         blocks = [self._insurance_alteration_block(row) for row in rows]
@@ -78,8 +79,6 @@ without the approval of the Project Manager, GCC 13.3.)</p>
         return page("Insurance alterations", body)
 
     def _insurance_alteration_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["policy_reference"])}</h2>
 <p>Alteration: {esc(row["alteration"])} ({esc(row["alteration_date"])})<br>
@@ -90,11 +89,7 @@ Standing: <strong>{esc(insurance_alteration_standing(row))}</strong></p>
 {_approval_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct approval state</button></form>
-<form method='post' action='/insurance-alterations/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct approval state</button></form>{entry_card_tail("insurance-alterations", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_insurance_alteration(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

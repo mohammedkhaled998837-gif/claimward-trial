@@ -35,6 +35,7 @@ import calendar
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, optional_date_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import (
@@ -104,6 +105,7 @@ def _get_health_safety(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "health_safety_entries", entry_id)
 
 
+@archived_guard("contract", "create_health_safety")
 def _create_health_safety(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -171,6 +173,7 @@ def _create_health_safety(self: Store, contract_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("health_safety", "approve_health_safety_manual")
 def _approve_health_safety_manual(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_health_safety(self, entry_id), "health and safety")
@@ -203,6 +206,7 @@ def _approve_health_safety_manual(self: Store, entry_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("health_safety", "withdraw_health_safety_approval")
 def _withdraw_health_safety_approval(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_health_safety(self, entry_id)
@@ -222,6 +226,7 @@ def _withdraw_health_safety_approval(self: Store, entry_id: int, reason: str) ->
         self.conn.commit()
 
 
+@archived_guard("health_safety", "complete_health_safety")
 def _complete_health_safety(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_health_safety(self, entry_id), "health and safety")
@@ -253,6 +258,7 @@ def _complete_health_safety(self: Store, entry_id: int, fields: dict[str, Any]) 
         )
 
 
+@archived_guard("health_safety", "withdraw_health_safety_completion")
 def _withdraw_health_safety_completion(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_health_safety(self, entry_id)
@@ -277,6 +283,7 @@ def _withdraw_health_safety_completion(self: Store, entry_id: int, reason: str) 
         self.conn.commit()
 
 
+@archived_guard("health_safety", "record_health_safety_return")
 def _record_health_safety_return(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_health_safety(self, entry_id), "health and safety")
@@ -312,6 +319,7 @@ def _record_health_safety_return(self: Store, entry_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("health_safety", "withdraw_health_safety_return")
 def _withdraw_health_safety_return(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_health_safety(self, entry_id)
@@ -328,6 +336,7 @@ def _withdraw_health_safety_return(self: Store, entry_id: int, reason: str) -> N
         self.conn.commit()
 
 
+@archived_guard("health_safety", "correct_health_safety")
 def _correct_health_safety(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_health_safety(self, entry_id), "health and safety")
@@ -359,6 +368,7 @@ def _correct_health_safety(self: Store, entry_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("health_safety", "set_health_safety_status")
 def _set_health_safety_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

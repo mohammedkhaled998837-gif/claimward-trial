@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 from .domain import from_jsonable
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import expected_date_field, iso_or_compact_date, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import insert_entry, update_entry
@@ -85,6 +86,7 @@ def _get_retention_forecast(self: Store, record_id: int) -> dict[str, Any] | Non
     return dict(row) if row else None
 
 
+@archived_guard("contract", "create_retention_forecast")
 def _create_retention_forecast(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -113,6 +115,7 @@ def _create_retention_forecast(self: Store, contract_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("retention_forecast", "correct_retention_forecast")
 def _correct_retention_forecast(self: Store, record_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_retention_forecast(self, record_id)
@@ -136,6 +139,7 @@ def _correct_retention_forecast(self: Store, record_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("retention_forecast", "set_retention_forecast_status")
 def _set_retention_forecast_status(self: Store, record_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_retention_forecast(self, record_id)

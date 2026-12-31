@@ -28,6 +28,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field, review_state_field
 from .store_identity import identity_key, name_too_long
 from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry
@@ -141,6 +142,7 @@ def _get_pest_nuisance(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "pest_nuisance", entry_id)
 
 
+@archived_guard("contract", "create_pest_nuisance")
 def _create_pest_nuisance(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -198,6 +200,7 @@ def _create_pest_nuisance(self: Store, contract_id: int, fields: dict[str, Any])
         )
 
 
+@archived_guard("pest_nuisance", "correct_pest_nuisance")
 def _correct_pest_nuisance(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_pest_nuisance(self, entry_id), "pest nuisance")
@@ -231,6 +234,7 @@ def _correct_pest_nuisance(self: Store, entry_id: int, fields: dict[str, Any]) -
         self.conn.commit()
 
 
+@archived_guard("pest_nuisance", "set_pest_nuisance_status")
 def _set_pest_nuisance_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

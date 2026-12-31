@@ -43,6 +43,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -271,6 +272,7 @@ def _history_quotation(quotation: dict[str, Any]) -> str:
     return text
 
 
+@archived_guard("contract", "create_variation_quotation")
 def _create_variation_quotation(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -310,6 +312,7 @@ def _create_variation_quotation(self: Store, contract_id: int, fields: dict[str,
         )
 
 
+@archived_guard("variation_quotation", "correct_variation_quotation")
 def _correct_variation_quotation(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_variation_quotation(self, entry_id), "variation quotation")
@@ -344,6 +347,7 @@ def _correct_variation_quotation(self: Store, entry_id: int, fields: dict[str, A
         self.conn.commit()
 
 
+@archived_guard("variation_quotation", "set_variation_quotation_status")
 def _set_variation_quotation_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

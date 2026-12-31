@@ -23,9 +23,10 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import required_field
 from .store_identity import field_date, identity_key, name_too_long, present, reason_too_long
-from .store_register import insert_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -59,18 +60,11 @@ _required = partial(required_field, check_length=False)
 
 
 def _list_completion_extensions(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM completion_extensions WHERE contract_id=? ORDER BY decision_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "completion_extensions", contract_id, "decision_date")
 
 
 def _get_completion_extension(self: Store, extension_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM completion_extensions WHERE id=?", (extension_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "completion_extensions", extension_id)
 
 
 def _revised_completion_date(self: Store, contract_id: int) -> str:
@@ -83,6 +77,7 @@ def _revised_completion_date(self: Store, contract_id: int) -> str:
     return str(contract.get("completion_date") or "")
 
 
+@archived_guard("contract", "create_completion_extension")
 def _create_completion_extension(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         contract = self.get_contract(contract_id)
@@ -199,6 +194,7 @@ def _create_completion_extension(self: Store, contract_id: int, fields: dict[str
         )
 
 
+@archived_guard("extension", "set_completion_extension_status")
 def _set_completion_extension_status(self: Store, extension_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = self.get_completion_extension(extension_id)

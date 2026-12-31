@@ -49,6 +49,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field
 from .store_register import refuse_duplicate_reference, set_entry_status, standing_entry
 
@@ -242,6 +243,7 @@ def _history_response(response: dict[str, Any]) -> str:
 _COLUMNS = ("response_state",) + _RESPONSE_FIELDS
 
 
+@archived_guard("contract", "create_final_account")
 def _create_final_account(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -277,6 +279,7 @@ def _create_final_account(self: Store, contract_id: int, fields: dict[str, Any])
         return cur.lastrowid
 
 
+@archived_guard("final_account", "correct_final_account")
 def _correct_final_account(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -295,6 +298,7 @@ def _correct_final_account(self: Store, entry_id: int, fields: dict[str, Any]) -
         self.conn.commit()
 
 
+@archived_guard("final_account", "set_final_account_status")
 def _set_final_account_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

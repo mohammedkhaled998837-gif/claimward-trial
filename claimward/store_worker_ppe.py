@@ -36,6 +36,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, whole_field
 from .store_identity import reason_too_long
 from .store_register import (
@@ -222,6 +223,7 @@ _COLUMNS = (
 )
 
 
+@archived_guard("contract", "create_worker_ppe")
 def _create_worker_ppe(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -239,6 +241,7 @@ def _create_worker_ppe(self: Store, contract_id: int, fields: dict[str, Any]) ->
         )
 
 
+@archived_guard("worker_ppe", "correct_worker_ppe")
 def _correct_worker_ppe(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_worker_ppe(self, entry_id), "worker PPE")
@@ -252,6 +255,7 @@ def _correct_worker_ppe(self: Store, entry_id: int, fields: dict[str, Any]) -> N
         update_metric_entry(self.conn, "worker_ppe", _COLUMNS, metric, history, entry_id)
 
 
+@archived_guard("worker_ppe", "set_worker_ppe_status")
 def _set_worker_ppe_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "worker_ppe", _get_worker_ppe(self, entry_id), status, reason, "worker PPE")

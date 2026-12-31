@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
 from .money import parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field
 from .store_identity import identity_key
 from .store_register import insert_entry, refuse_duplicate_reference
@@ -188,6 +189,7 @@ def _check_overlap(
             )
 
 
+@archived_guard("contract", "create_local_labor")
 def _create_local_labor(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -227,6 +229,7 @@ def _create_local_labor(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("local_labor", "correct_local_labor")
 def _correct_local_labor(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_local_labor(self, entry_id)
@@ -260,6 +263,7 @@ def _correct_local_labor(self: Store, entry_id: int, fields: dict[str, Any]) -> 
         self.conn.commit()
 
 
+@archived_guard("local_labor", "set_local_labor_status")
 def _set_local_labor_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_local_labor(self, entry_id)

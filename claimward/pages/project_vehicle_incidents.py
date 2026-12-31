@@ -7,7 +7,7 @@ from typing import Any
 
 from ..store_project_vehicle_incidents import ENTRY_FIELDS, project_vehicle_incident_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
-from .register import vehicle_incident_inputs
+from .register import entry_card_tail, open_contract_page, vehicle_incident_inputs
 
 _FIELDS = ENTRY_FIELDS
 _CORRECT_FIELDS = ENTRY_FIELDS[2:]
@@ -23,9 +23,9 @@ _incident_inputs = partial(
 
 class ProjectVehicleIncidentsMixin(PageHost):
     def project_vehicle_incidents_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_project_vehicle_incidents(contract_id)
         totals = self.store.project_vehicle_incidents_totals(contract_id)
         blocks = [self._project_vehicle_incident_block(row) for row in rows]
@@ -65,8 +65,6 @@ Source: World Bank SPD Small Works Appendix B(l)(i)
         return page("Project vehicle incidents", body)
 
     def _project_vehicle_incident_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Reporting period: {esc(row["reporting_period"])}<br>
@@ -77,11 +75,7 @@ Standing: <strong>{esc(project_vehicle_incident_standing(row))}</strong></p>
 {_incident_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct incident</button></form>
-<form method='post' action='/project-vehicle-incidents/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct incident</button></form>{entry_card_tail("project-vehicle-incidents", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_project_vehicle_incident(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

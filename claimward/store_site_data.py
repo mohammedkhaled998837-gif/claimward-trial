@@ -22,6 +22,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key
 from .store_register import (
@@ -71,6 +72,7 @@ def _get_site_data(self: Store, entry_id: int) -> dict[str, Any] | None:
     return get_entry(self.conn, "site_data", entry_id)
 
 
+@archived_guard("contract", "create_site_data")
 def _create_site_data(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -115,6 +117,7 @@ def _create_site_data(self: Store, contract_id: int, fields: dict[str, Any]) -> 
         )
 
 
+@archived_guard("site_data", "examine_site_data")
 def _examine_site_data(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_site_data(self, entry_id), "site data")
@@ -142,6 +145,7 @@ def _examine_site_data(self: Store, entry_id: int, fields: dict[str, Any]) -> No
         )
 
 
+@archived_guard("site_data", "withdraw_site_data_examination")
 def _withdraw_site_data_examination(self: Store, entry_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_site_data(self, entry_id)
@@ -162,6 +166,7 @@ def _withdraw_site_data_examination(self: Store, entry_id: int, reason: str) -> 
         self.conn.commit()
 
 
+@archived_guard("site_data", "correct_site_data")
 def _correct_site_data(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         correct_title_description(
@@ -169,6 +174,7 @@ def _correct_site_data(self: Store, entry_id: int, fields: dict[str, Any]) -> No
         )
 
 
+@archived_guard("site_data", "set_site_data_status")
 def _set_site_data_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "site_data", _get_site_data(self, entry_id), status, reason, "site data")

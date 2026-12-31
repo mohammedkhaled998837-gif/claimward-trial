@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 
 from .domain import from_jsonable
 from .money import ZERO, parse_decimal
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text
 from .store_register import update_entry
 
@@ -120,6 +121,7 @@ def _monthly_progress(self: Store, contract_id: int) -> list[dict[str, Any]]:
     return rows
 
 
+@archived_guard("contract", "create_monthly_progress")
 def _create_monthly_progress(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         month = _month(fields)
@@ -138,6 +140,7 @@ def _create_monthly_progress(self: Store, contract_id: int, fields: dict[str, An
         return cur.lastrowid
 
 
+@archived_guard("monthly_progress", "correct_monthly_progress")
 def _correct_monthly_progress(self: Store, progress_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_monthly_progress(self, progress_id)
@@ -153,6 +156,7 @@ def _correct_monthly_progress(self: Store, progress_id: int, fields: dict[str, A
         )
 
 
+@archived_guard("monthly_progress", "set_monthly_progress_status")
 def _set_monthly_progress_status(self: Store, progress_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_monthly_progress(self, progress_id)

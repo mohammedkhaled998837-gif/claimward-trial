@@ -24,6 +24,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .importing_table import csv_directive_offset, csv_text_and_delimiter, header_width, parse_date, value_beyond_header
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key, name_too_long, present
 from .store_register import insert_entry, update_entry
@@ -96,6 +97,7 @@ def _standing_row(self: Store, sub_id: int) -> dict[str, Any]:
     return row
 
 
+@archived_guard("contract", "create_temporary_work")
 def _create_temporary_work(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -149,6 +151,7 @@ def _create_temporary_work(self: Store, contract_id: int, fields: dict[str, Any]
         )
 
 
+@archived_guard("temporary_work", "record_temporary_works_decision")
 def _record_temporary_works_decision(self: Store, sub_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, sub_id)
@@ -181,6 +184,7 @@ def _record_temporary_works_decision(self: Store, sub_id: int, fields: dict[str,
         )
 
 
+@archived_guard("temporary_work", "withdraw_temporary_works_decision")
 def _withdraw_temporary_works_decision(self: Store, sub_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_temporary_work(self, sub_id)
@@ -201,6 +205,7 @@ def _withdraw_temporary_works_decision(self: Store, sub_id: int, reason: str) ->
         self.conn.commit()
 
 
+@archived_guard("temporary_work", "record_third_party_approval")
 def _record_third_party_approval(self: Store, sub_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, sub_id)
@@ -226,6 +231,7 @@ def _record_third_party_approval(self: Store, sub_id: int, fields: dict[str, Any
         update_entry(self.conn, "temporary_works", ("third_party_date", "history"), (third_party_date, history), sub_id)
 
 
+@archived_guard("temporary_work", "withdraw_third_party_approval")
 def _withdraw_third_party_approval(self: Store, sub_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_temporary_work(self, sub_id)
@@ -247,6 +253,7 @@ def _withdraw_third_party_approval(self: Store, sub_id: int, reason: str) -> Non
         self.conn.commit()
 
 
+@archived_guard("temporary_work", "set_temporary_works_status")
 def _set_temporary_works_status(self: Store, sub_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_temporary_work(self, sub_id)
@@ -327,6 +334,7 @@ IMPORT_COLUMNS = (
 )
 
 
+@archived_guard("contract", "import_temporary_works_csv")
 def _import_temporary_works_csv(self: Store, contract_id: int, text: str) -> int:
     """Import register rows; any error imports nothing (0 imported)."""
     offset = csv_directive_offset(text)

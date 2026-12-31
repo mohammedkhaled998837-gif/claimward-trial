@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
 from .importing_table import (
@@ -33,7 +33,7 @@ MAX_SHEET_COUNT = 1_000_000
 def _sheet_decimal(text: object) -> Decimal | None:
     try:
         value = Decimal(str(text).strip())
-    except Exception:
+    except InvalidOperation:
         return None
     return value if value.is_finite() else None
 

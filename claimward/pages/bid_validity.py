@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_bid_validity import bid_validity_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = (
     "reference",
@@ -66,9 +67,9 @@ def _entry_inputs() -> str:
 
 class BidValidityMixin(PageHost):
     def bid_validity_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_bid_validity(contract_id)
         totals = self.store.bid_validity_totals(contract_id)
         blocks = [self._bid_validity_block(row) for row in rows]
@@ -115,8 +116,6 @@ Source: World Bank SPD Small Works ITB 18
         return page("Bid validity", body)
 
     def _bid_validity_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])}</h2>
 <p>Recorded on: {esc(row["recorded_on"])}<br>
@@ -127,11 +126,7 @@ Standing: <strong>{esc(bid_validity_standing(row))}</strong></p>
 {_entry_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct bid validity</button></form>
-<form method='post' action='/bid-validity/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct bid validity</button></form>{entry_card_tail("bid-validity", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_bid_validity(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

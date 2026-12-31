@@ -6,6 +6,7 @@ from typing import Any
 
 from ..store_variation_programs import ENTRY_FIELDS, variation_programs_standing
 from .common import Form, PageHost, Response, _first, error_page, esc, page, redirect
+from .register import entry_card_tail, open_contract_page
 
 _FIELDS = ENTRY_FIELDS
 _INCLUSION_FIELDS = ENTRY_FIELDS[3:]
@@ -27,9 +28,9 @@ def _inclusion_inputs() -> str:
 
 class VariationProgramsMixin(PageHost):
     def variation_programs_page(self, contract_id: int, query: dict[str, str]) -> Response:
-        contract = self.store.get_contract(contract_id)
-        if not contract:
-            return error_page(["contract not found"], status=404)
+        contract, refusal = open_contract_page(self.store, contract_id)
+        if refusal:
+            return refusal
         rows = self.store.list_variation_programs(contract_id)
         totals = self.store.variation_programs_totals(contract_id)
         blocks = [self._variation_programs_block(row) for row in rows]
@@ -70,8 +71,6 @@ by the Contractor, GCC 42.1.)</p>
         return page("Variations in updated Program", body)
 
     def _variation_programs_block(self, row: dict[str, Any]) -> str:
-        action_name = "cancel" if row["status"] == "standing" else "restore"
-        action_label = "Cancel entry" if action_name == "cancel" else "Restore entry"
         return f"""
 <div class='card'><h2>{esc(row["reference"])} — {esc(row["variation"])}</h2>
 <p>Ordered: {esc(row["ordered_date"])}<br>
@@ -82,11 +81,7 @@ Standing: <strong>{esc(variation_programs_standing(row))}</strong></p>
 {_inclusion_inputs()}
 <div><label>Reason *</label><input name='reason' required></div>
 </div>
-<button class='secondary'>Correct inclusion</button></form>
-<form method='post' action='/variation-programs/{row["id"]}/{action_name}'>
-<input name='reason' placeholder='Reason' required>
-<button class='secondary'>{action_label}</button></form>
-<p><small>{esc(row["history"])}</small></p></div>"""
+<button class='secondary'>Correct inclusion</button></form>{entry_card_tail("variation-programs", row, [], "Cancel entry", "Restore entry")}"""
 
     def create_variation_programs(self, contract_id: int, form: Form) -> Response:
         if not self.store.get_contract(contract_id):

@@ -27,6 +27,7 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import reason_text, required_field, whole_field
 from .store_identity import reason_too_long
 from .store_register import (
@@ -125,6 +126,7 @@ def _get_induction_training(self: Store, entry_id: int) -> dict[str, Any] | None
     return get_entry(self.conn, "induction_training", entry_id)
 
 
+@archived_guard("contract", "create_induction_training")
 def _create_induction_training(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -149,6 +151,7 @@ def _create_induction_training(self: Store, contract_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("induction_training", "correct_induction_training")
 def _correct_induction_training(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_induction_training(self, entry_id), "induction training")
@@ -164,6 +167,7 @@ def _correct_induction_training(self: Store, entry_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("induction_training", "set_induction_training_status")
 def _set_induction_training_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(

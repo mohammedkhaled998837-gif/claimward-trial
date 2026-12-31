@@ -20,9 +20,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key
-from .store_register import insert_entry, update_entry
+from .store_register import get_entry, insert_entry, list_entries, update_entry
 
 if TYPE_CHECKING:
     from .store import Store
@@ -52,20 +53,14 @@ ENTRY_FIELDS = (
 
 
 def _list_subcontract_approvals(self: Store, contract_id: int) -> list[dict[str, Any]]:
-    return [
-        dict(r)
-        for r in self.conn.execute(
-            "SELECT * FROM subcontract_approvals WHERE contract_id=? ORDER BY submitted_date, id",
-            (contract_id,),
-        )
-    ]
+    return list_entries(self.conn, "subcontract_approvals", contract_id, "submitted_date")
 
 
 def _get_subcontract_approval(self: Store, approval_id: int) -> dict[str, Any] | None:
-    row = self.conn.execute("SELECT * FROM subcontract_approvals WHERE id=?", (approval_id,)).fetchone()
-    return dict(row) if row else None
+    return get_entry(self.conn, "subcontract_approvals", approval_id)
 
 
+@archived_guard("contract", "create_subcontract_approval")
 def _create_subcontract_approval(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -108,6 +103,7 @@ def _create_subcontract_approval(self: Store, contract_id: int, fields: dict[str
         )
 
 
+@archived_guard("subcontract_approval", "record_subcontract_declaration")
 def _record_subcontract_declaration(self: Store, approval_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_subcontract_approval(self, approval_id)
@@ -150,6 +146,7 @@ def _record_subcontract_declaration(self: Store, approval_id: int, fields: dict[
         )
 
 
+@archived_guard("subcontract_approval", "withdraw_subcontract_declaration")
 def _withdraw_subcontract_declaration(self: Store, approval_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_subcontract_approval(self, approval_id)
@@ -178,6 +175,7 @@ def _withdraw_subcontract_declaration(self: Store, approval_id: int, reason: str
         self.conn.commit()
 
 
+@archived_guard("subcontract_approval", "record_subcontract_decision")
 def _record_subcontract_decision(self: Store, approval_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _get_subcontract_approval(self, approval_id)
@@ -230,6 +228,7 @@ def _record_subcontract_decision(self: Store, approval_id: int, fields: dict[str
         )
 
 
+@archived_guard("subcontract_approval", "withdraw_subcontract_decision")
 def _withdraw_subcontract_decision(self: Store, approval_id: int, reason: str) -> None:
     with self.immediate():
         row = _get_subcontract_approval(self, approval_id)
@@ -252,6 +251,7 @@ def _withdraw_subcontract_decision(self: Store, approval_id: int, reason: str) -
         self.conn.commit()
 
 
+@archived_guard("subcontract_approval", "set_subcontract_approval_status")
 def _set_subcontract_approval_status(self: Store, approval_id: int, status: str, reason: str) -> None:
     with self.immediate():
         row = _get_subcontract_approval(self, approval_id)

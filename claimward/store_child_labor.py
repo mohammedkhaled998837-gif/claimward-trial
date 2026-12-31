@@ -35,6 +35,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from .store_archive_guard import archived_guard
 from .store_fields import date_field, reason_text, required_field
 from .store_identity import identity_key, name_too_long
 from .store_register import get_entry, insert_entry, list_entries, set_entry_status, standing_entry, update_entry
@@ -157,6 +158,7 @@ def _standing_row(self: Store, entry_id: int) -> dict[str, Any]:
     return standing_entry(_get_child_labor(self, entry_id), "child labor")
 
 
+@archived_guard("contract", "create_child_labor")
 def _create_child_labor(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -283,6 +285,7 @@ def _create_child_labor(self: Store, contract_id: int, fields: dict[str, Any]) -
         )
 
 
+@archived_guard("child_labor", "correct_child_labor")
 def _correct_child_labor(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = _standing_row(self, entry_id)
@@ -303,6 +306,7 @@ def _correct_child_labor(self: Store, entry_id: int, fields: dict[str, Any]) -> 
         )
 
 
+@archived_guard("child_labor", "set_child_labor_status")
 def _set_child_labor_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(self.conn, "child_labor", _get_child_labor(self, entry_id), status, reason, "child labor")

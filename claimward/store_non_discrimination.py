@@ -35,6 +35,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .importing_table import parse_date
+from .store_archive_guard import archived_guard
 from .store_fields import choice_field, date_field, reason_text, required_field, text_field
 from .store_register import (
     get_entry,
@@ -190,6 +191,7 @@ def _get_non_discrimination(self: Store, entry_id: int) -> dict[str, Any] | None
     return get_entry(self.conn, "non_discrimination", entry_id)
 
 
+@archived_guard("contract", "create_non_discrimination")
 def _create_non_discrimination(self: Store, contract_id: int, fields: dict[str, Any]) -> int | None:
     with self.immediate():
         reference = _required(fields, "reference")
@@ -230,6 +232,7 @@ def _create_non_discrimination(self: Store, contract_id: int, fields: dict[str, 
         )
 
 
+@archived_guard("non_discrimination", "correct_non_discrimination")
 def _correct_non_discrimination(self: Store, entry_id: int, fields: dict[str, Any]) -> None:
     with self.immediate():
         row = standing_entry(_get_non_discrimination(self, entry_id), "non-discrimination")
@@ -250,6 +253,7 @@ def _correct_non_discrimination(self: Store, entry_id: int, fields: dict[str, An
         )
 
 
+@archived_guard("non_discrimination", "set_non_discrimination_status")
 def _set_non_discrimination_status(self: Store, entry_id: int, status: str, reason: str) -> None:
     with self.immediate():
         set_entry_status(
