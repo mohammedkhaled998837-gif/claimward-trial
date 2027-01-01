@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "claimward"
-version = "0.3.0"
+version = "0.3.1"
 description = "Monthly payment claims for the contractor's technical office: BOQ import, measured quantities, variation orders, retention, advance recovery, delay damages, consultant deductions, final claim."
 requires-python = ">=3.10"
 license = { file = "LICENSE" }

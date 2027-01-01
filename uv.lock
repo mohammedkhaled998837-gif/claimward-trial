@@ -7,7 +7,7 @@ constraints = [{ name = "et-xmlfile", specifier = "==2.0.0" }]
 
 [[package]]
 name = "claimward"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "." }
 dependencies = [
     { name = "openpyxl" },

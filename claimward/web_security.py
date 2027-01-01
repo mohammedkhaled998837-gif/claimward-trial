@@ -15,6 +15,13 @@ from urllib.parse import urlparse
 
 from .pages.common import _first
 
+# A field that holds a date, by the last words of its name.
+_DAY_FIELD = re.compile(
+    r"(^|_)(date|on|day|from|to|until|since|as_of|start|end|deadline|due|submitted|certified|paid|issued|expiry"
+    r"|applied|requested|given)(_|$)"
+)
+_UNDASHED_DAY = re.compile(r"[12][0-9]{3}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])|[0-9]{4}-?W[0-9]{2}(-?[1-7])?")
+
 
 def target_authority_problem(raw_path: str, host: str) -> str | None:
     """Name an authority inside the request target itself.
@@ -189,6 +196,23 @@ class WebSecurityMixin:
                     f"once with different values ({shown}); send it "
                     f"once with the one value meant; nothing was saved"
                 )
+        return errors
+
+    @staticmethod
+    def _unreadable_day_errors(form: dict[str, Any] | None) -> list[str]:
+        """Date fields typed without dashes, such as 20260302.
+
+        Newer Python versions read that as a date, but the records are
+        compared as YYYY-MM-DD text, so a payment saved that way would fall
+        out of every report up to a day."""
+        errors: list[str] = []
+        for name, values in (form or {}).items():
+            if not _DAY_FIELD.search(name):
+                continue
+            for value in values if isinstance(values, list) else [values]:
+                typed = str(value).strip()
+                if _UNDASHED_DAY.fullmatch(typed):
+                    errors.append(f"{name} {typed!r} is not a date; type it as YYYY-MM-DD; nothing was saved")
         return errors
 
     # -- routing -------------------------------------------------------------

@@ -117,7 +117,7 @@ class App(
                     path = urlparse(raw_path).path.rstrip("/") or "/"
                     response = with_retry_form(response, path, form or {}, files or {}, statuses=(403,))
                 return self._inject_csrf(response)
-            duplicate_errors = self._duplicate_field_errors(form or {})
+            duplicate_errors = self._duplicate_field_errors(form or {}) or self._unreadable_day_errors(form)
             if duplicate_errors:
                 # Same-site send (the foreign checks above passed):
                 # hand the typed entry back like every other
@@ -134,7 +134,9 @@ class App(
         parsed = urlparse(raw_path)
         path = parsed.path.rstrip("/") or "/"
         raw_query = parse_qs(parsed.query, keep_blank_values=True)
-        duplicate_errors = self._duplicate_field_errors(raw_query, kind="query")
+        duplicate_errors = self._duplicate_field_errors(raw_query, kind="query") or self._unreadable_day_errors(
+            raw_query
+        )
         if duplicate_errors:
             return self._inject_csrf(error_page(duplicate_errors))
         query = {k: v[0] for k, v in raw_query.items()}

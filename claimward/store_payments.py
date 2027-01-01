@@ -186,7 +186,8 @@ def _record_payment(
         if amount <= 0:
             raise ValueError("payment amount must be positive; nothing saved")
         try:
-            date.fromisoformat(date_paid)
+            if date.fromisoformat(date_paid).isoformat() != date_paid:
+                raise ValueError(date_paid)
         except (TypeError, ValueError):
             raise ValueError(f"payment date {date_paid!r} is not YYYY-MM-DD; nothing saved")
         future = future_date_error(date_paid, "payment date")
