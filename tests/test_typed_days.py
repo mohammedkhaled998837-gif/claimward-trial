@@ -38,9 +38,14 @@ class TypedDayTest(AgingBase):
         with self.assertRaisesRegex(ValueError, "is not YYYY-MM-DD"):
             self.store.record_payment(self.cid, "P2", "20260302", Decimal("10"), [])
 
-    def test_an_address_with_an_undashed_day_is_refused(self) -> None:
-        _, _, payload, _ = self.app.handle("GET", f"/contracts/{self.cid}/aging?as_of=20260331")
-        self.assertIn("type it as YYYY-MM-DD", payload.decode())
+    def test_an_address_with_an_undashed_day_reads_the_same_day(self) -> None:
+        self.certify_claim("2026-01-01", "2026-01-31", "A", "40", "2026-02-01")
+        pages = [
+            self.app.handle("GET", f"/contracts/{self.cid}/aging?as_of={day}&edges=30,60")
+            for day in ("2026-03-31", "20260331")
+        ]
+        self.assertEqual([page[0] for page in pages], [200, 200])
+        self.assertEqual(pages[0][2], pages[1][2])
 
     def test_a_reference_or_an_amount_of_eight_digits_is_left_alone(self) -> None:
         self.assertEqual(self.app._unreadable_day_errors({"reference": ["20260302"], "amount": ["20260302"]}), [])

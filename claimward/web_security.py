@@ -20,7 +20,8 @@ _DAY_FIELD = re.compile(
     r"(^|_)(date|on|day|from|to|until|since|as_of|start|end|deadline|due|submitted|certified|paid|issued|expiry"
     r"|applied|requested|given)(_|$)"
 )
-_UNDASHED_DAY = re.compile(r"[12][0-9]{3}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])|[0-9]{4}-?W[0-9]{2}(-?[1-7])?")
+_EIGHT_DIGIT_DAY = re.compile(r"[12][0-9]{3}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])")
+_UNDASHED_DAY = re.compile(_EIGHT_DIGIT_DAY.pattern + r"|[0-9]{4}-?W[0-9]{2}(-?[1-7])?")
 
 
 def target_authority_problem(raw_path: str, host: str) -> str | None:
@@ -197,6 +198,17 @@ class WebSecurityMixin:
                     f"once with the one value meant; nothing was saved"
                 )
         return errors
+
+    @staticmethod
+    def _dashed_days(query: dict[str, list[str]]) -> dict[str, list[str]]:
+        """The day in an address is only read, so 20260302 becomes 2026-03-02."""
+        return {
+            name: [
+                f"{v[:4]}-{v[4:6]}-{v[6:]}" if _DAY_FIELD.search(name) and _EIGHT_DIGIT_DAY.fullmatch(v) else v
+                for v in values
+            ]
+            for name, values in query.items()
+        }
 
     @staticmethod
     def _unreadable_day_errors(form: dict[str, Any] | None) -> list[str]:

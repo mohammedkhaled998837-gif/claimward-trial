@@ -133,7 +133,7 @@ class App(
         files = files or {}
         parsed = urlparse(raw_path)
         path = parsed.path.rstrip("/") or "/"
-        raw_query = parse_qs(parsed.query, keep_blank_values=True)
+        raw_query = self._dashed_days(parse_qs(parsed.query, keep_blank_values=True))
         duplicate_errors = self._duplicate_field_errors(raw_query, kind="query") or self._unreadable_day_errors(
             raw_query
         )

@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A date typed without dashes, such as 20260302, is refused on every
-  form and address and by the payment register. Newer Python versions
-  accepted it and kept the text as typed, so a payment dated that way
+  form and by the payment register, and read as 2026-03-02 in an
+  address. Newer Python versions accepted it and kept the text as typed, so a payment dated that way
   was missing from receivables aging and from every report up to a day.
 
 ## [0.3.0] - 2026-12-31
